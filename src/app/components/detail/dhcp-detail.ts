@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface Pos {
   x: number;
@@ -12,6 +14,7 @@ interface Card {
   from: Pos;
   to: Pos;
   text: string;
+  /** border of the card: offered = waiting, confirmed = ok, a broadcast copy the host will ignore = idle */
   color?: string;
 }
 
@@ -28,35 +31,35 @@ const OTRO: Pos = { x: 74, y: 78 };
 
 const STEPS: DhcpStep[] = [
   {
-    cards: [{ from: CLI, to: CLI, text: '❓ src 0.0.0.0 — sin identidad' }], static: true, cfg: 'none',
+    cards: [{ from: CLI, to: CLI, text: 'src 0.0.0.0 — sin identidad' }], static: true, cfg: 'none',
     msg: 'El cliente se acaba de conectar: <strong>no tiene IP</strong> (mirá su panel: todo vacío). Solo puede hablar en <strong>broadcast</strong> — y eso hace.',
   },
   {
     cards: [
       { from: CLI, to: SRV, text: 'DISCOVER · 0.0.0.0 → 255.255.255.255' },
-      { from: CLI, to: OTRO, text: 'DISCOVER (broadcast)', color: '#ef9a9a' },
+      { from: CLI, to: OTRO, text: 'DISCOVER (broadcast)', color: 'var(--st-idle-line)' },
     ],
     cfg: 'none',
     msg: '1. <strong>DISCOVER</strong>: UDP 68→67, IP origen 0.0.0.0, destino 255.255.255.255, MAC FF:FF:FF:FF:FF:FF + un <strong>transaction ID</strong> para aparear respuestas. Le llega a TODOS los de la LAN.',
   },
   {
-    cards: [{ from: OTRO, to: OTRO, text: '🤷 no soy servidor DHCP' }], static: true, cfg: 'none',
+    cards: [{ from: OTRO, to: OTRO, text: 'no soy servidor DHCP' }], static: true, cfg: 'none',
     msg: 'El otro host lo recibe (era broadcast), ve que no es servidor DHCP y lo <strong>descarta</strong>. El servidor, en cambio, prepara una oferta…',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'OFFER · 192.168.1.10 · lease 24 h', color: '#ffd54f' }], cfg: 'offered',
+    cards: [{ from: SRV, to: CLI, text: 'OFFER · 192.168.1.10 · lease 24 h', color: 'var(--st-wait)' }], cfg: 'offered',
     msg: '2. <strong>OFFER</strong>: una IP con su <strong>lease</strong> (préstamo por tiempo limitado) + máscara + gateway + DNS. Mirá el panel: son valores <strong>ofrecidos</strong>, todavía no confirmados. Podría haber VARIOS servidores ofertando.',
   },
   {
     cards: [
       { from: CLI, to: SRV, text: 'REQUEST · "quiero 192.168.1.10"' },
-      { from: CLI, to: OTRO, text: 'REQUEST (broadcast)', color: '#ef9a9a' },
+      { from: CLI, to: OTRO, text: 'REQUEST (broadcast)', color: 'var(--st-idle-line)' },
     ],
     cfg: 'offered',
     msg: '3. <strong>REQUEST</strong>, también en broadcast: el cliente elige UNA oferta y la pide formalmente — y de paso los otros servidores DHCP se enteran de que no fueron elegidos y liberan sus ofertas.',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'ACK ✔ — configuración confirmada', color: '#7ee787' }], cfg: 'confirmed',
+    cards: [{ from: SRV, to: CLI, text: 'ACK — configuración confirmada', color: 'var(--st-ok)' }], cfg: 'confirmed',
     msg: '4. <strong>ACK</strong>: ¡confirmado! El panel se completa: <strong>IP + máscara + gateway + DNS local</strong>, todo lo necesario para empezar a hablar. DORA terminado, sin tocar un solo cable.',
   },
 ];
@@ -76,14 +79,14 @@ const CFG_ROWS: CfgRow[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🔌 DHCP en detalle: DORA + la config que se completa sola',
+  title: 'DHCP en detalle: DORA + la config que se completa sola',
   caption: 'Plug and play: de "no sé ni quién soy" a totalmente configurado, en 4 mensajes.',
-  client: '💻 Cliente',
-  server: '🗄 Servidor DHCP',
+  client: 'Cliente',
+  server: 'Servidor DHCP',
   serverSub: 'a menudo, el propio router',
-  other: '💻 Otro host',
+  other: 'Otro host',
   otherSub: 'también escucha el broadcast',
-  cfg: '📝 Config del cliente',
+  cfg: 'Config del cliente',
   cfgFoot: 'antes de vencer el lease, renueva con un REQUEST directo · en redes grandes: relay agent',
   offered: '(ofrecido)',
   noIp: 'sin IP (0.0.0.0)',
@@ -91,27 +94,27 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack — todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones — por eso los servers usan IP fija o DNS dinámico.',
-  idle: 'Presioná ▶ Play y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.',
+  idle: 'Presioná Reproducir y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🔌 DHCP in detail: DORA + the config that fills itself in',
+  title: 'DHCP in detail: DORA + the config that fills itself in',
   caption: 'Plug and play: from "I don’t even know who I am" to fully configured, in 4 messages.',
-  client: '💻 Client',
-  server: '🗄 DHCP server',
+  client: 'Client',
+  server: 'DHCP server',
   serverSub: 'often, the router itself',
-  other: '💻 Another host',
+  other: 'Another host',
   otherSub: 'also hears the broadcast',
-  cfg: '📝 Client config',
+  cfg: 'Client config',
   cfgFoot: 'before the lease expires, it renews with a direct REQUEST · in large networks: relay agent',
   offered: '(offered)',
   noIp: 'no IP (0.0.0.0)',
   words: {
-    '❓ src 0.0.0.0 — sin identidad': '❓ src 0.0.0.0 — no identity',
-    '🤷 no soy servidor DHCP': '🤷 I’m not a DHCP server',
+    'src 0.0.0.0 — sin identidad': 'src 0.0.0.0 — no identity',
+    'no soy servidor DHCP': 'I’m not a DHCP server',
     'REQUEST · "quiero 192.168.1.10"': 'REQUEST · "I want 192.168.1.10"',
-    'ACK ✔ — configuración confirmada': 'ACK ✔ — configuration confirmed',
+    'ACK — configuración confirmada': 'ACK — configuration confirmed',
     máscara: 'mask',
     'DNS local': 'local DNS',
     '24 h (renovable)': '24 h (renewable)',
@@ -125,12 +128,13 @@ const EN: typeof ES = {
     '4. <strong>ACK</strong>: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
   ],
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack — all over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions — that is why servers use a fixed IP or dynamic DNS.',
-  idle: 'Press ▶ Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
+  idle: 'Press Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
 };
 
 @Component({
   selector: 'app-dhcp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -139,16 +143,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -171,7 +166,7 @@ const EN: typeof ES = {
 
           @for (c of cards(); track $index) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
-                 [style.border-color]="c.color" [style.box-shadow]="'0 0 14px ' + c.color + '55'">
+                 [style.border-color]="c.color">
               {{ t().words[c.text] ?? c.text }}
             </div>
           }
@@ -189,86 +184,44 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 290px;
-      background: radial-gradient(ellipse at 45% 50%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: #39445f; stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 8px 12px; min-width: 110px;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); border: 1.5px solid rgba(0, 0, 0, 0.25);
+      border-radius: 10px; padding: 8px 12px; min-width: 110px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
-    .node strong { font-size: 0.8rem; color: #fff; }
-    .node small { font-size: 0.62rem; color: rgba(255, 255, 255, 0.85); font-family: Consolas, monospace; }
-    .node.clin { background: #2e7d32; }
-    .node.srvn { background: #f68c1f; }
-    .node.otron { background: #546e7a; }
-    .node.active { border-color: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
+    .node strong { font-size: 0.8rem; color: var(--text); }
+    .node small { font-size: 0.62rem; color: var(--st-idle); font-family: Consolas, monospace; }
+    .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .qcard {
       position: absolute; transform: translate(-50%, -50%); z-index: 3;
-      background: rgba(8, 12, 22, 0.96); border: 1.5px solid #ffd54f; border-radius: 8px;
-      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: #e6e9f0;
+      background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
+      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
     }
 
-    .table { width: 258px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
-    .thead { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; color: #7ee787; }
-    .trow { display: grid; grid-template-columns: 0.8fr 1.4fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; background: #1a2132; border: 1px solid #2d3750; margin-bottom: 4px; align-items: center; }
-    .trow .k { color: #5c6a8e; font-weight: 700; }
+    .table { width: 258px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
+    .trow { display: grid; grid-template-columns: 0.8fr 1.4fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 4px; align-items: center; }
+    .trow .k { color: var(--st-idle); font-weight: 700; }
     .trow .v { color: var(--text); }
-    .trow.offered .v { color: #ffd54f; font-style: italic; }
-    .trow.flash { border-color: #7ee787; box-shadow: 0 0 10px rgba(126, 231, 135, 0.3); background: #16281c; }
-    .tfoot { margin-top: auto; color: #5c6a8e; font-size: 0.62rem; font-style: italic; padding-top: 8px; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 46px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .trow.offered .v { color: var(--st-wait-fg); font-style: italic; }
+    .trow.flash { border-color: var(--st-ok); background: var(--st-ok-bg); }
+    .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; font-style: italic; padding-top: 8px; }
 
     @media (max-width: 720px) {
       .board { flex-direction: column; }
@@ -278,7 +231,6 @@ const EN: typeof ES = {
 })
 export class DhcpDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly cli = CLI;
   readonly srv = SRV;
@@ -300,7 +252,7 @@ export class DhcpDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
       text: c.text,
-      color: c.color ?? '#ffd54f',
+      color: c.color ?? 'var(--st-act)',
       x: c.from.x + (c.to.x - c.from.x) * p,
       y: c.from.y + (c.to.y - c.from.y) * p,
     }));
@@ -330,7 +282,7 @@ export class DhcpDetail extends SteppedAnim implements OnDestroy {
     }));
   });
 
-  readonly cliSub = computed(() => (this.cfgState() === 'confirmed' ? '192.168.1.10 ✔' : this.t().noIp));
+  readonly cliSub = computed(() => (this.cfgState() === 'confirmed' ? '192.168.1.10' : this.t().noIp));
 
   active(p: Pos): boolean {
     const i = this.index();

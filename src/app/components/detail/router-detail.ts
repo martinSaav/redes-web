@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 type Hl = 'term' | 'lookup' | 'fabric' | 'oqueue' | 'proc' | 'sched';
 
@@ -58,15 +60,15 @@ const STEPS: RStep[] = [
   },
   {
     seg: null, hl: ['oqueue', 'fabric'], outQ: 3, inQueue: true, contention: true,
-    msg: '<strong>El problema típico</strong>: otras entradas mandan a la <strong>MISMA salida</strong> (mirá los paquetes azules cruzando el fabric). El fabric los pasa, pero el enlace no acelera → la <strong>cola de salida crece</strong>. Acá vive el <strong>d_queue</strong>.',
+    msg: '<strong>El problema típico</strong>: otras entradas mandan a la <strong>MISMA salida</strong> (mirá los paquetes ámbar cruzando el fabric). El fabric los pasa, pero el enlace no acelera → la <strong>cola de salida crece</strong>. Acá vive el <strong>d_queue</strong>.',
   },
   {
     seg: null, hl: ['lookup'], outQ: 3, inQueue: true, inHOL: true,
-    msg: 'Y si el cuello fuera el <strong>fabric</strong>, las colas se arman en la <strong>ENTRADA</strong> → <strong>HOL blocking</strong>: el paquete del frente (rojo, espera una salida ocupada) <strong>traba al de atrás</strong> (verde), aunque la salida de ESE esté libre.',
+    msg: 'Y si el cuello fuera el <strong>fabric</strong>, las colas se arman en la <strong>ENTRADA</strong> → <strong>HOL blocking</strong>: el paquete del frente (ámbar, espera una salida ocupada) <strong>traba al de atrás</strong> (rojo, bloqueado), aunque la salida de ESE esté libre.',
   },
   {
     seg: null, hl: ['oqueue'], outQ: 3, inQueue: true, drop: true,
-    msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail) ✖</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="formula">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
+    msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail)</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="formula">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
   },
   {
     seg: [4, 5], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
@@ -88,9 +90,9 @@ const PORT_ROWS = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🔧 Adentro de un router (arquitectura del Kurose, Fig. 4.4)',
+  title: 'Adentro de un router (arquitectura del Kurose, Fig. 4.4)',
   caption: 'Puertos de entrada → switch fabric → puertos de salida, con el procesador de ruteo en el control plane.',
-  proc: '🧠 procesador de ruteo',
+  proc: 'procesador de ruteo',
   procSub: 'OSPF/BGP · o controlador SDN',
   inPort: 'puerto de entrada',
   outPort: 'puerto de salida',
@@ -99,11 +101,11 @@ const ES = {
   lookup: ['lookup +', 'reenvío'],
   queue: 'cola',
   linkOut: ['enlace', '(encap.)'],
-  hol: '⛔ HOL: el 1 espera una salida ocupada y traba al 2',
-  table: '📋 Forwarding table (copiada en el puerto)',
+  hol: 'HOL: el 1 espera una salida ocupada y traba al 2',
+  table: 'Forwarding table (copiada en el puerto)',
   cols: ['prefijo', 'salida'],
   tableFoot: 'la escribe el <b>control plane</b>; la consulta el <b>data plane</b> en ns',
-  notesHead: '🧭 Dónde se arman las colas',
+  notesHead: 'Dónde se arman las colas',
   notes: [
     '<b class="y">entrada</b> → HOL blocking (si el fabric es lento)',
     '<b class="o">salida</b> → lo común: d_queue, drops',
@@ -112,14 +114,14 @@ const ES = {
   ],
   steps: STEPS.map((s) => s.msg),
   done: '<strong>El router en una frase</strong>: el <strong>data plane</strong> (entrada → fabric → salida) mueve paquetes en <strong>nanosegundos y en hardware</strong>; el <strong>control plane</strong> (procesador de ruteo, arriba de la línea) arma las tablas en <strong>segundos y en software</strong> — con OSPF/BGP distribuido, o con un controlador SDN que se las escribe desde afuera.',
-  idle: 'Presioná ▶ Play: un paquete entra por un puerto, se le hace lookup, cruza el fabric… y en el camino aparecen las colas, el descarte y el scheduling.',
+  idle: 'Presioná Reproducir: un paquete entra por un puerto, se le hace lookup, cruza el fabric… y en el camino aparecen las colas, el descarte y el scheduling.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🔧 Inside a router (Kurose’s architecture, Fig. 4.4)',
+  title: 'Inside a router (Kurose’s architecture, Fig. 4.4)',
   caption: 'Input ports → switch fabric → output ports, with the routing processor in the control plane.',
-  proc: '🧠 routing processor',
+  proc: 'routing processor',
   procSub: 'OSPF/BGP · or SDN controller',
   inPort: 'input port',
   outPort: 'output port',
@@ -128,11 +130,11 @@ const EN: typeof ES = {
   lookup: ['lookup +', 'forward'],
   queue: 'queue',
   linkOut: ['link', '(encap.)'],
-  hol: '⛔ HOL: 1 waits for a busy output and blocks 2',
-  table: '📋 Forwarding table (copied to the port)',
+  hol: 'HOL: 1 waits for a busy output and blocks 2',
+  table: 'Forwarding table (copied to the port)',
   cols: ['prefix', 'output'],
   tableFoot: 'the <b>control plane</b> writes it; the <b>data plane</b> looks it up in ns',
-  notesHead: '🧭 Where queues build up',
+  notesHead: 'Where queues build up',
   notes: [
     '<b class="y">input</b> → HOL blocking (if the fabric is slow)',
     '<b class="o">output</b> → the common case: d_queue, drops',
@@ -145,18 +147,19 @@ const EN: typeof ES = {
     '<strong>Lookup at the input port itself</strong>, against the local copy of the forwarding table: <code>138.16.0.0/16</code> and <code>138.16.5.0/24</code> match → the longest one wins (<strong>LPM</strong>) → output 1. In hardware (<strong>TCAM</strong>): ~1 cycle, at <em>line speed</em>.',
     'It crosses the <strong>switch fabric</strong> to the chosen port. Three generations: via <strong>memory</strong> (up to RAM and back down), via a <strong>bus</strong> (one at a time) and via a <strong>crossbar</strong> (parallel transfers… as long as they don’t compete for the same output).',
     'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the yellow one.',
-    '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the blue packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
-    'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (red, waiting for a busy output) <strong>blocks the one behind it</strong> (green), even though THAT one’s output is free.',
-    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail) ✖</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
+    '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the amber packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
+    'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (amber, waiting for a busy output) <strong>blocks the one behind it</strong> (red, blocked), even though THAT one’s output is free.',
+    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
     '<strong>Scheduling</strong>: who goes first? <strong>FIFO</strong> · <strong>priority</strong> (risk: starvation) · <strong>round robin</strong> · <strong>WFQ</strong> (guarantees class i a fraction w<sub>i</sub>/Σw<sub>j</sub> of the link — the basis of QoS). The packet goes through the <strong>link (encapsulates)</strong> and the <strong>line termination</strong>, and out.',
   ],
   done: '<strong>The router in one sentence</strong>: the <strong>data plane</strong> (input → fabric → output) moves packets in <strong>nanoseconds and in hardware</strong>; the <strong>control plane</strong> (routing processor, above the line) builds the tables in <strong>seconds and in software</strong> — with distributed OSPF/BGP, or with an SDN controller that writes them from outside.',
-  idle: 'Press ▶ Play: a packet comes in through a port, gets looked up, crosses the fabric… and along the way queues, drops and scheduling show up.',
+  idle: 'Press Play: a packet comes in through a port, gets looked up, crosses the fabric… and along the way queues, drops and scheduling show up.',
 };
 
 @Component({
   selector: 'app-router-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -165,16 +168,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -183,7 +177,7 @@ const EN: typeof ES = {
           <svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet">
             <defs>
               <marker id="rarrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
-                <path d="M0,0 L5,2.5 L0,5 Z" fill="#6b7f9c" />
+                <path d="M0,0 L5,2.5 L0,5 Z" class="ahead" />
               </marker>
             </defs>
 
@@ -244,7 +238,7 @@ const EN: typeof ES = {
                           [class.mine]="s === queueView().mine" />
                   }
                   @if (showDrop()) {
-                    <text x="149" [attr.y]="p.cy + 5.5" text-anchor="middle" class="dropx">✖</text>
+                    <path [attr.d]="'M147,' + (p.cy + 0.5) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
                   }
                 } @else {
                   <rect x="128" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="qslot" />
@@ -297,7 +291,7 @@ const EN: typeof ES = {
               <div class="trow" [class.match]="r.showMatch" [class.win]="r.showWin">
                 <span class="pf">{{ r.pfx }}</span>
                 <span class="po">{{ r.out }}</span>
-                <span class="pk">{{ r.showWin ? '✔ LPM' : r.showMatch ? 'match' : '' }}</span>
+                <span class="pk">{{ r.showWin ? 'LPM' : r.showMatch ? 'match' : '' }}</span>
               </div>
             }
             <div class="tfoot" [innerHTML]="t().tableFoot"></div>
@@ -311,109 +305,75 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-width: 0;
-      background: radial-gradient(ellipse at 50% 50%, #1c2436 0%, #141a28 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden; padding: 6px;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; padding: 6px;
     }
     svg { width: 100%; height: auto; display: block; }
 
-    .divider { stroke: #3a4560; stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
-    .plane { fill: #5c6a8e; font-size: 3.6px; font-style: italic; }
+    .divider { stroke: var(--st-idle-line); stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+    .plane { fill: var(--st-idle); font-size: 3.6px; font-style: italic; }
 
-    .proc { fill: #4a2f7d; stroke: #7c3aed; stroke-width: 0.7; vector-effect: non-scaling-stroke; transition: filter 0.3s; }
-    .proc-t { fill: #fff; font-size: 4.6px; font-weight: 700; }
-    .proc-s { fill: #cbb8f0; font-size: 3.2px; }
-    g.hot .proc { filter: drop-shadow(0 0 4px rgba(167,139,250,0.9)); }
-    .ctrlarrow { stroke: #7c3aed77; stroke-width: 0.4; stroke-dasharray: 1.5 1.5; vector-effect: non-scaling-stroke; }
+    .proc { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; transition: fill 0.3s, stroke 0.3s; }
+    .proc-t { fill: var(--text); font-size: 4.6px; font-weight: 700; }
+    .proc-s { fill: var(--st-idle); font-size: 3.2px; }
+    g.hot .proc { fill: var(--st-act-bg); stroke: var(--st-act); }
+    .ctrlarrow { stroke: var(--st-idle-line); stroke-width: 0.4; stroke-dasharray: 1.5 1.5; vector-effect: non-scaling-stroke; }
 
-    .fabric { fill: #7a3d0a; stroke: #f0a83b; stroke-width: 0.8; vector-effect: non-scaling-stroke; transition: fill 0.3s, filter 0.3s; }
-    .fabric.hot { fill: #b4610f; filter: drop-shadow(0 0 5px rgba(240,168,59,0.8)); }
-    .fab-t { fill: #fff; font-size: 5px; font-weight: 800; }
-    .fab-s { fill: #f7c98a; font-size: 3.4px; }
+    .fabric { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 0.8; vector-effect: non-scaling-stroke; transition: fill 0.3s, stroke 0.3s; }
+    .fabric.hot { fill: var(--st-act-bg); stroke: var(--st-act); }
+    .fab-t { fill: var(--text); font-size: 5px; font-weight: 800; }
+    .fab-s { fill: var(--st-idle); font-size: 3.4px; }
 
-    .portframe { fill: rgba(88,166,255,0.05); stroke: #3f4c6b; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
-    .portlab { fill: #8b95b5; font-size: 3.6px; font-weight: 700; }
-    .cell { fill: #212b40; stroke: #3d4a68; stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: fill 0.3s, stroke 0.3s, filter 0.3s; }
-    .cell.hot { fill: #14406b; stroke: #58a6ff; filter: drop-shadow(0 0 4px rgba(88,166,255,0.7)); }
-    .cell-t { fill: #aeb9d4; font-size: 3.4px; }
+    .portframe { fill: none; stroke: var(--w-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .portlab { fill: var(--st-idle); font-size: 3.6px; font-weight: 700; }
+    .cell { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: fill 0.3s, stroke 0.3s; }
+    .cell.hot { fill: var(--st-act-bg); stroke: var(--st-act); }
+    .cell-t { fill: var(--text-dim); font-size: 3.4px; }
 
-    .flow { stroke: #6b7f9c; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .flow { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .ahead { fill: var(--st-idle-line); }
 
-    .qslot { fill: #0b0f19; stroke: #2d3750; stroke-width: 0.4; vector-effect: non-scaling-stroke; transition: fill 0.35s, stroke 0.35s; }
-    .qslot.full { fill: #3949ab; stroke: #7986cb; }
-    .qslot.mine { fill: #ffd54f; stroke: #b8860b; }
-    .dropx { fill: #ef5350; font-size: 6px; font-weight: 900; }
+    .qslot { fill: var(--w-stage); stroke: var(--w-line); stroke-width: 0.4; vector-effect: non-scaling-stroke; transition: fill 0.35s, stroke 0.35s; }
+    /* the backlog waits for the link; our packet is the one we follow (active) */
+    .qslot.full { fill: var(--st-wait); stroke: var(--st-wait-fg); }
+    .qslot.mine { fill: var(--st-act); stroke: var(--st-act-fg); }
+    .dropx { stroke: var(--st-dead); stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
     .holpkt { stroke-width: 0.4; vector-effect: non-scaling-stroke; }
-    .holpkt.blocked { fill: #4a1d1d; stroke: #ef5350; }
-    .holpkt.waiting { fill: #16281c; stroke: #2ea043; }
-    .holnum { font-size: 4px; font-weight: 900; fill: #e6e9f0; }
-    .holtxt { fill: #ef9a9a; font-size: 3.4px; font-weight: 700; }
-    .cpkt { fill: #3949ab; stroke: #7986cb; stroke-width: 0.4; vector-effect: non-scaling-stroke; }
+    /* HOL: the front packet waits for a busy output; the one behind is blocked */
+    .holpkt.blocked { fill: var(--st-wait-bg); stroke: var(--st-wait); }
+    .holpkt.waiting { fill: var(--st-dead-bg); stroke: var(--st-dead); stroke-dasharray: 1 0.6; }
+    .holnum { font-size: 4px; font-weight: 900; fill: var(--text); }
+    .holtxt { fill: var(--st-dead-fg); font-size: 3.4px; font-weight: 700; }
+    .cpkt { fill: var(--st-wait); stroke: var(--st-wait-fg); stroke-width: 0.4; vector-effect: non-scaling-stroke; }
 
-    .pkt { fill: #ffd54f; stroke: #b8860b; stroke-width: 0.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(255,213,79,0.8)); }
+    .pkt { fill: var(--st-act); stroke: var(--st-act-fg); stroke-width: 0.5; vector-effect: non-scaling-stroke; }
 
     .side { width: 270px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .tbl { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .thead { font-weight: 700; font-size: 0.8rem; margin-bottom: 8px; color: #ffd54f; }
+    .tbl { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
     .trow { display: grid; grid-template-columns: 1.6fr 0.5fr 0.7fr; gap: 4px; font-family: Consolas, monospace; font-size: 0.63rem; padding: 5px 6px; border-radius: 6px; align-items: center; }
-    .trow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.52rem; }
-    .trow:not(.th) { background: #1a2132; border: 1px solid #2d3750; margin-bottom: 3px; }
-    .trow.match { border-color: #d2992288; }
-    .trow.win { border-color: #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,0.3); background: #2b2a1a; }
-    .pf { color: #80d8ff; } .po { color: #cfe3ff; text-align: center; font-weight: 800; }
-    .pk { color: #ffd54f; font-size: 0.55rem; font-weight: 800; text-align: right; }
-    .tfoot { margin-top: 6px; border-top: 1px solid #232b3e; padding-top: 6px; font-size: 0.6rem; color: #8b95b5; line-height: 1.5; }
-    .tfoot ::ng-deep b { color: #cfe3ff; }
+    .trow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.52rem; }
+    .trow:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
+    /* every matching prefix is a candidate; the longest one wins */
+    .trow.match { border-color: var(--st-wait); border-style: dashed; }
+    .trow.win { border-color: var(--st-ok); border-style: solid; background: var(--st-ok-bg); }
+    .pf { color: var(--text); } .po { color: var(--text); text-align: center; font-weight: 800; }
+    .pk { color: var(--st-wait-fg); font-size: 0.55rem; font-weight: 800; text-align: right; } .trow.win .pk { color: var(--st-ok-fg); }
+    .tfoot { margin-top: 6px; border-top: 1px solid var(--w-line); padding-top: 6px; font-size: 0.6rem; color: var(--st-idle); line-height: 1.5; }
+    .tfoot ::ng-deep b { color: var(--text); }
 
-    .notes { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .nhead { font-weight: 700; font-size: 0.76rem; color: #79c0ff; margin-bottom: 6px; }
+    .notes { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .nhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
     .nline { font-size: 0.68rem; color: var(--text); line-height: 1.6; }
-    .nline ::ng-deep b.y { color: #ffd54f; } .nline ::ng-deep b.o { color: #ffb74d; } .nline ::ng-deep b.r { color: #ef9a9a; } .nline ::ng-deep b.g { color: #7ee787; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .nline ::ng-deep b { color: var(--text); } .nline ::ng-deep b.r { color: var(--st-dead-fg); }
 
     @media (max-width: 780px) {
       .board { flex-direction: column; }
@@ -423,7 +383,6 @@ const EN: typeof ES = {
 })
 export class RouterDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly portRows = PORT_ROWS;
 
@@ -432,7 +391,7 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
   }
   protected override stepTravel(i: number): number {
     const s = STEPS[i];
-    if (s.contention) return 1300; // los paquetes azules cruzan el fabric
+    if (s.contention) return 1300; // los paquetes ámbar cruzan el fabric
     return !s.seg || s.seg[0] === s.seg[1] ? 500 : 1300;
   }
   protected override stepDwell(): number {
@@ -458,7 +417,7 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     return 0;
   }
 
-  /** cuántos slots llenos y cuál es "nuestro" paquete (amarillo) */
+  /** cuántos slots llenos y cuál es "nuestro" paquete (azul) */
   readonly queueView = computed<{ filled: number; mine: number }>(() => {
     const i = this.index();
     if (i < 0 || this.finished()) return { filled: 0, mine: -1 };
@@ -484,7 +443,7 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     return !!STEPS[i].drop && this.progress() >= 1;
   }
 
-  /** paquetes azules que cruzan del puerto de entrada 2 a la cola de salida 1 */
+  /** paquetes ámbar que cruzan del puerto de entrada 2 a la cola de salida 1 */
   readonly contendPkts = computed(() => {
     const i = this.index();
     if (i < 0 || this.finished() || !STEPS[i].contention) return null;
@@ -516,7 +475,7 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const s = STEPS[i];
     if (!s.seg) return null;
     const p = this.ease(this.progress());
-    if (s.land && this.progress() >= 1) return null; // ya está adentro de la cola (slot amarillo)
+    if (s.land && this.progress() >= 1) return null; // ya está adentro de la cola (slot azul)
     const a = WP[s.seg[0]];
     const b = WP[s.seg[1]];
     return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };

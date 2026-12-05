@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface Pos {
   x: number;
@@ -85,29 +87,29 @@ const TABLE_ROWS = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🔀 NAT en detalle: headers reescritos + tabla de traducción viva',
+  title: 'NAT en detalle: headers reescritos + tabla de traducción viva',
   caption: 'Seguí los campos src/dst del datagrama: lo viejo se tacha, lo nuevo aparece en verde.',
   private: 'red privada 192.168.0.0/24',
   natSub: 'pública: 200.1.2.3',
   server: 'Servidor',
-  table: '📋 Tabla NAT',
+  table: 'Tabla NAT',
   cols: ['privado', 'público'],
   tableEmpty: '(vacía — todavía no salió nada)',
   /** packet card titles (Spanish is the key) */
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).',
-  idle: 'Presioná ▶ Play — y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.',
+  idle: 'Presioná Reproducir — y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🔀 NAT in detail: rewritten headers + a live translation table',
+  title: 'NAT in detail: rewritten headers + a live translation table',
   caption: 'Follow the src/dst fields of the datagram: the old value is struck through, the new one appears in green.',
   private: 'private network 192.168.0.0/24',
   natSub: 'public: 200.1.2.3',
   server: 'Server',
-  table: '📋 NAT table',
+  table: 'NAT table',
   cols: ['private', 'public'],
   tableEmpty: '(empty — nothing has gone out yet)',
   words: {
@@ -130,12 +132,13 @@ const EN: typeof ES = {
     'Both connections share the public IP 200.1.2.3 but with different ports: the table resolves all the return traffic.',
   ],
   done: '<strong>That is NAT</strong>: the whole private network multiplexed over one public IP using ports. Exam drawbacks: it breaks the <strong>end-to-end</strong> model (nobody can start a connection inwards without port forwarding) and it <strong>"violates" layering</strong> (a network device manipulating transport ports).',
-  idle: 'Press ▶ Play — and keep an eye on the src/dst fields of the card and the table on the right.',
+  idle: 'Press Play — and keep an eye on the src/dst fields of the card and the table on the right.',
 };
 
 @Component({
   selector: 'app-nat-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -144,16 +147,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -223,96 +217,53 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 290px;
-      background: radial-gradient(ellipse at 40% 50%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
-    .zone { position: absolute; top: 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.4px; padding: 2px 10px; border-radius: 10px; }
-    .zone.private { left: 10px; color: #7ee787; background: rgba(46, 160, 67, 0.12); border: 1px solid #2ea04355; }
-    .zone.public { right: 10px; color: #79c0ff; background: rgba(31, 111, 235, 0.12); border: 1px solid #1f6feb55; }
-    .divider { position: absolute; left: 63%; top: 0; bottom: 0; border-left: 2px dashed #39445f; }
+    .zone { position: absolute; top: 8px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; padding: 2px 10px; border-radius: 999px; color: var(--st-idle); border: 1px solid var(--st-idle-line); }
+    .zone.private { left: 10px; }
+    .zone.public { right: 10px; }
+    .divider { position: absolute; left: 63%; top: 0; bottom: 0; border-left: 2px dashed var(--st-idle-line); }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 8px 12px; min-width: 96px;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); border: 1.5px solid rgba(0, 0, 0, 0.25);
+      border-radius: 10px; padding: 8px 12px; min-width: 96px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
-    .node strong { font-size: 0.82rem; color: #fff; }
-    .node small { font-size: 0.66rem; color: rgba(255, 255, 255, 0.85); font-family: Consolas, monospace; }
-    .node.host { background: #2e7d32; }
-    .node.natbox { background: #f68c1f; }
-    .node.srv { background: #1565c0; }
-    .node.active { border-color: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
+    .node strong { font-size: 0.82rem; color: var(--text); }
+    .node small { font-size: 0.66rem; color: var(--st-idle); font-family: Consolas, monospace; }
+    .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .packet {
       position: absolute; transform: translate(-50%, -50%); z-index: 3;
-      background: rgba(8, 12, 22, 0.96); border: 1.5px solid #ffd54f; border-radius: 9px;
+      background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 9px;
       padding: 6px 10px; min-width: 190px;
-      box-shadow: 0 0 16px rgba(255, 213, 79, 0.35);
       font-family: Consolas, monospace;
       transition: none;
     }
-    .packet.back { border-color: #7ee787; box-shadow: 0 0 16px rgba(126, 231, 135, 0.35); }
-    .ptitle { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.4px; color: #8b95b5; text-transform: uppercase; margin-bottom: 3px; }
+    .ptitle { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.4px; color: var(--st-act-fg); text-transform: uppercase; margin-bottom: 3px; }
     .pfield { display: flex; gap: 6px; align-items: baseline; font-size: 0.74rem; flex-wrap: wrap; }
-    .k { color: #5c6a8e; width: 22px; }
-    .v { color: #e6e9f0; }
-    .old { color: #ef5350; text-decoration: line-through; }
-    .new { color: #7ee787; font-weight: 700; }
+    .k { color: var(--st-idle); width: 22px; }
+    .v { color: var(--text); }
+    /* the address NAT throws away vs the one it writes in */
+    .old { color: var(--st-dead-fg); text-decoration: line-through; }
+    .new { color: var(--st-ok-fg); font-weight: 700; }
 
-    .table { width: 250px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; align-self: stretch; }
-    .thead { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; color: #ffd54f; }
+    .table { width: 250px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: stretch; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
     .trow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; color: var(--text); }
-    .trow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.62rem; padding-bottom: 2px; }
-    .trow:not(.th) { background: #1a2132; margin-bottom: 4px; border: 1px solid #2d3750; }
-    .trow.flash { border-color: #ffd54f; box-shadow: 0 0 10px rgba(255, 213, 79, 0.3); background: #2b2a1a; }
-    .tempty { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 8px; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 46px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .trow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.62rem; padding-bottom: 2px; }
+    .trow:not(.th) { background: var(--w-stage); margin-bottom: 4px; border: 1px solid var(--w-line); }
+    .trow.flash { border-color: var(--st-act); background: var(--st-act-bg); }
+    .tempty { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 8px; }
 
     @media (max-width: 720px) {
       .board { flex-direction: column; }
@@ -322,7 +273,6 @@ const EN: typeof ES = {
 })
 export class NatDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly host1 = HOST1;
   readonly host2 = HOST2;

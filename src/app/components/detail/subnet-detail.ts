@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { Icon } from '../kit/icon';
 
 interface Parsed {
   ok: boolean;
@@ -32,10 +33,12 @@ interface Bit {
 }
 
 const ES = {
-  title: '🧮 Subnetting interactivo: pedís N subredes, se pintan los bits',
+  title: 'Subnetting interactivo: pedís N subredes, se pintan los bits',
   caption: 'Cuántos bits “pedís prestados” a la parte de host, y cómo queda cada subred.',
   base: 'Red base (CIDR)',
   wanted: 'Subredes que necesito',
+  fewerNets: 'Menos subredes',
+  moreNets: 'Más subredes',
   errs: {
     format: 'Formato inválido. Usá algo como 192.168.1.0/24',
     octet: 'Cada octeto debe estar entre 0 y 255.',
@@ -43,9 +46,9 @@ const ES = {
   } as Record<ParseError, string>,
   tooMany: (want: number, prefix: number, newPrefix: number) =>
     `No entran ${want} subredes en un /${prefix}: harían falta /${newPrefix} (más de 32 bits).`,
-  borrowed: (n: number) => `🔑 <b>${n}</b> bit${n === 1 ? '' : 's'} prestado${n === 1 ? '' : 's'}`,
-  subnets: (n: number, b: number) => `🧩 <b>${n}</b> subredes (2<sup>${b}</sup>)`,
-  hosts: (n: number) => `💻 <b>${n}</b> hosts útiles c/u`,
+  borrowed: (n: number) => `<b>${n}</b> bit${n === 1 ? '' : 's'} prestado${n === 1 ? '' : 's'}`,
+  subnets: (n: number, b: number) => `<b>${n}</b> subredes (2<sup>${b}</sup>)`,
+  hosts: (n: number) => `<b>${n}</b> hosts útiles c/u`,
   block: (n: number) => `bloque de ${n} direcciones`,
   bitsOf: 'Bits de la subred',
   net: 'red',
@@ -57,14 +60,16 @@ const ES = {
   subnetsOf: 'Subredes de',
   cols: ['#', 'red / CIDR', 'rango de hosts', 'broadcast'],
   more: (n: number) => `… y ${n} subredes más (mismo patrón)`,
-  tip: '🎯 Para el oral: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta con la máscara más larga (la más específica).',
+  tip: 'Para el oral: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta con la máscara más larga (la más específica).',
 };
 
 const EN: typeof ES = {
-  title: '🧮 Interactive subnetting: ask for N subnets, the bits light up',
+  title: 'Interactive subnetting: ask for N subnets, the bits light up',
   caption: 'How many bits you “borrow” from the host part, and what each subnet looks like.',
   base: 'Base network (CIDR)',
   wanted: 'Subnets I need',
+  fewerNets: 'Fewer subnets',
+  moreNets: 'More subnets',
   errs: {
     format: 'Invalid format. Use something like 192.168.1.0/24',
     octet: 'Each octet must be between 0 and 255.',
@@ -72,9 +77,9 @@ const EN: typeof ES = {
   },
   tooMany: (want, prefix, newPrefix) =>
     `${want} subnets don’t fit in a /${prefix}: you would need a /${newPrefix} (more than 32 bits).`,
-  borrowed: (n) => `🔑 <b>${n}</b> bit${n === 1 ? '' : 's'} borrowed`,
-  subnets: (n, b) => `🧩 <b>${n}</b> subnets (2<sup>${b}</sup>)`,
-  hosts: (n) => `💻 <b>${n}</b> usable hosts each`,
+  borrowed: (n) => `<b>${n}</b> bit${n === 1 ? '' : 's'} borrowed`,
+  subnets: (n, b) => `<b>${n}</b> subnets (2<sup>${b}</sup>)`,
+  hosts: (n) => `<b>${n}</b> usable hosts each`,
   block: (n) => `block of ${n} addresses`,
   bitsOf: 'Bits of subnet',
   net: 'network',
@@ -86,11 +91,12 @@ const EN: typeof ES = {
   subnetsOf: 'Subnets of',
   cols: ['#', 'network / CIDR', 'host range', 'broadcast'],
   more: (n) => `… and ${n} more subnets (same pattern)`,
-  tip: '🎯 For the oral exam: subnetting is <b>stealing bits from the host to create hierarchy</b>. Each borrowed bit <b>doubles</b> the number of subnets and <b>halves</b> the hosts. The router uses <b>Longest Prefix Match</b>: the route with the longest mask (the most specific one) wins.',
+  tip: 'For the oral exam: subnetting is <b>stealing bits from the host to create hierarchy</b>. Each borrowed bit <b>doubles</b> the number of subnets and <b>halves</b> the hosts. The router uses <b>Longest Prefix Match</b>: the route with the longest mask (the most specific one) wins.',
 };
 
 @Component({
   selector: 'app-subnet-detail',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -106,27 +112,27 @@ const EN: typeof ES = {
           <span>{{ t().base }}</span>
           <input class="ipin" [value]="baseInput()" (input)="onBase($event)" spellcheck="false" />
         </label>
-        <div class="presets">
+        <div class="seg presets" role="group" [attr.aria-label]="t().base">
           @for (p of presets; track p) {
-            <button class="pbtn" [class.on]="baseInput() === p" (click)="setBase(p)">{{ p }}</button>
+            <button type="button" [class.on]="baseInput() === p" [attr.aria-pressed]="baseInput() === p" (click)="setBase(p)">{{ p }}</button>
           }
         </div>
         <label class="fld">
           <span>{{ t().wanted }}</span>
           <div class="stepper">
-            <button class="sbtn" (click)="bump(-1)">−</button>
+            <button type="button" class="btn icon small" (click)="bump(-1)" [title]="t().fewerNets" [attr.aria-label]="t().fewerNets"><app-icon name="minus" /></button>
             <span class="snum">{{ wanted() }}</span>
-            <button class="sbtn" (click)="bump(1)">+</button>
+            <button type="button" class="btn icon small" (click)="bump(1)" [title]="t().moreNets" [attr.aria-label]="t().moreNets"><app-icon name="plus" /></button>
           </div>
         </label>
       </div>
 
       @if (parsed(); as base) {
         @if (!base.ok) {
-          <div class="badge err">⚠️ {{ t().errs[base.err!] }}</div>
+          <div class="alert">{{ t().errs[base.err!] }}</div>
         } @else if (calc(); as c) {
           @if (!c.valid) {
-            <div class="badge err">⚠️ {{ t().tooMany(c.want, c.prefix, c.newPrefix) }}</div>
+            <div class="alert">{{ t().tooMany(c.want, c.prefix, c.newPrefix) }}</div>
           } @else {
             <div class="summary">
               <div class="pill">/{{ base.prefix }} → <b>/{{ c.newPrefix }}</b></div>
@@ -156,9 +162,9 @@ const EN: typeof ES = {
                   </div>
                 </div>
                 <div class="legend">
-                  <span><i class="sw net"></i> {{ t().legNet(base.prefix) }}</span>
-                  <span><i class="sw sub"></i> {{ t().legSub(c.borrowed) }}</span>
-                  <span><i class="sw host"></i> {{ t().legHost(32 - c.newPrefix) }}</span>
+                  <span class="chip net">{{ t().legNet(base.prefix) }}</span>
+                  <span class="chip act">{{ t().legSub(c.borrowed) }}</span>
+                  <span class="chip">{{ t().legHost(32 - c.newPrefix) }}</span>
                 </div>
                 <div class="note" [innerHTML]="t().note"></div>
               </div>
@@ -187,66 +193,55 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-
     .ctlbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
     .fld { display: flex; flex-direction: column; gap: 5px; }
     .fld > span { font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.03em; }
-    .ipin { background: #0b0f19; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: #7ee787; font-family: Consolas, monospace; font-size: 0.95rem; width: 190px; }
-    .ipin:focus { outline: none; border-color: #1f6feb; }
-    .presets { display: flex; gap: 4px; flex-wrap: wrap; align-self: flex-end; padding-bottom: 2px; }
-    .pbtn { background: #0b0f19; color: var(--text-dim); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; cursor: pointer; font-family: Consolas, monospace; font-size: 0.72rem; }
-    .pbtn.on, .pbtn:hover { border-color: #1f6feb; color: #fff; }
-    .stepper { display: flex; align-items: center; gap: 4px; background: #0b0f19; border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
-    .sbtn { background: var(--panel-2); color: #fff; border: 1px solid var(--border); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 1.1rem; font-weight: 700; }
-    .sbtn:hover { background: #2d3750; }
-    .snum { min-width: 44px; text-align: center; font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 700; color: #ffd54f; }
-
-    .badge { border-radius: 8px; padding: 10px 14px; font-size: 0.9rem; }
-    .badge.err { background: rgba(239,83,80,0.12); border: 1px solid #b23b3b; color: #ef9a9a; }
+    .ipin { background: var(--w-stage); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-family: Consolas, monospace; font-size: 0.95rem; width: 190px; }
+    .ipin:focus { outline: none; border-color: var(--st-act); }
+    .presets { align-self: flex-end; }
+    .presets button { font-family: Consolas, monospace; font-size: 0.72rem; }
+    .stepper { display: flex; align-items: center; gap: 4px; background: var(--w-stage); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
+    .stepper .btn.icon { width: 30px; }
+    .snum { min-width: 44px; text-align: center; font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 700; color: var(--text); }
 
     .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .pill { background: #10151f; border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; color: var(--text); }
-    .pill ::ng-deep b { color: #ffd54f; } .pill ::ng-deep sup { font-size: 0.6em; } .pill.dim { color: var(--text-dim); }
+    .pill { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; color: var(--text); }
+    .pill ::ng-deep b { color: var(--text); } .pill ::ng-deep sup { font-size: 0.6em; } .pill.dim { color: var(--text-dim); }
 
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
-    .bitpanel { flex: 1; min-width: 300px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .bphead { font-size: 0.82rem; color: #ffd54f; font-weight: 700; margin-bottom: 10px; }
-    .bphead b { color: #fff; }
+    .bitpanel { flex: 1; min-width: 300px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
+    .bphead { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); font-weight: 700; margin-bottom: 10px; }
+    .bphead b { color: var(--text); }
     .bitrow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .blab { width: 74px; flex-shrink: 0; font-size: 0.7rem; color: var(--text-dim); text-align: right; }
     .bits { display: flex; flex-wrap: wrap; gap: 2px; }
     .bit { width: 17px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 700; border-radius: 3px; }
-    .bit.net { background: #14335c; color: #79c0ff; }
-    .bit.sub { background: #4a3a12; color: #ffd54f; }
-    .bit.host { background: #232b3e; color: #6b7695; }
+    /* the original network bits are fixed; the borrowed subnet bits are the ones in play; host bits stay free */
+    .bit.net { background: var(--st-idle-line); color: var(--text); }
+    .bit.sub { background: var(--st-act-bg); color: var(--st-act-fg); box-shadow: inset 0 0 0 1px var(--st-act); }
+    .bit.host { background: var(--w-stage); color: var(--st-idle); box-shadow: inset 0 0 0 1px var(--w-line); }
     .bit.gap { margin-right: 9px; position: relative; }
-    .bit.gap::after { content: '.'; position: absolute; right: -7px; bottom: 2px; color: #4a5878; font-weight: 900; }
-    .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.68rem; color: var(--text-dim); margin: 10px 0 8px; }
-    .legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-    .sw.net { background: #14335c; } .sw.sub { background: #4a3a12; } .sw.host { background: #232b3e; }
-    .note { font-size: 0.72rem; color: #8b95b5; line-height: 1.55; border-top: 1px solid #232b3e; padding-top: 8px; }
-    .note ::ng-deep b { color: #cfe3ff; }
+    .bit.gap::after { content: '.'; position: absolute; right: -7px; bottom: 2px; color: var(--st-idle); font-weight: 900; }
+    .legend { margin: 10px 0 8px; }
+    .legend .chip.net { background: var(--st-idle-line); color: var(--text); }
+    .note { font-size: 0.72rem; color: var(--text-dim); line-height: 1.55; border-top: 1px solid var(--w-line); padding-top: 8px; }
+    .note ::ng-deep b { color: var(--text); }
 
-    .tblpanel { width: 380px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .tphead { font-size: 0.82rem; color: #7ee787; font-weight: 700; margin-bottom: 8px; }
+    .tblpanel { width: 380px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
+    .tphead { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); font-weight: 700; margin-bottom: 8px; }
     .srow { display: grid; grid-template-columns: 0.4fr 1.5fr 2fr 1.3fr; gap: 4px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 5px 6px; border-radius: 6px; align-items: center; cursor: pointer; }
-    .srow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.54rem; cursor: default; }
-    .srow:not(.th) { background: #1a2132; border: 1px solid #2d3750; margin-bottom: 3px; }
-    .srow:not(.th):hover { border-color: #4a5878; }
-    .srow.sel { border-color: #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,0.3); background: #2b2a1a; }
-    .si { color: #5c6a8e; text-align: center; }
-    .sc { color: #ffd54f; font-weight: 700; }
-    .sr { color: #cfe3ff; }
-    .sb { color: #ef9a9a; }
-    .more { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 6px; }
+    .srow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.54rem; cursor: default; }
+    .srow:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
+    .srow:not(.th):hover { border-color: var(--st-idle-line); }
+    .srow.sel { border-color: var(--st-act); background: var(--st-act-bg); }
+    .si { color: var(--st-idle); text-align: center; }
+    .sc { color: var(--text); font-weight: 700; }
+    .sr { color: var(--text-dim); }
+    .sb { color: var(--text-dim); }
+    .more { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 6px; }
 
-    .tip { margin-top: 14px; background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
-    .tip ::ng-deep b { color: #fff; }
+    .tip { margin-top: 14px; background: var(--w-card); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
+    .tip ::ng-deep b { color: var(--text); }
 
     @media (max-width: 760px) {
       .tblpanel { width: 100%; }

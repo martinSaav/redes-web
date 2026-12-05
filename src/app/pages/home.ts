@@ -1,6 +1,30 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SECTIONS } from '../data/content';
+import { Section } from '../data/content';
+import { I18n, injectText } from '../i18n';
+
+const ES = {
+  tag: 'Kurose &amp; Ross · Computer Networking, 8ª ed. · Final oral FIUBA',
+  title: 'Redes',
+  titleHi: 'capa por capa',
+  sub: `El resumen completo de la materia, organizado por capas del modelo TCP/IP + seguridad,
+    con <strong>animaciones interactivas</strong> de los protocolos clave: DNS, TCP, DHCP, NAT,
+    ARP, traceroute, TLS y el viaje completo de una petición web.`,
+  all: 'Todas las secciones',
+  topics: (n: number) => `${n} temas`,
+  anims: (n: number) => `${n} animación${n > 1 ? 'es' : ''}`,
+};
+const EN: typeof ES = {
+  tag: 'Kurose &amp; Ross · Computer Networking, 8th ed. · FIUBA oral final',
+  title: 'Networks',
+  titleHi: 'layer by layer',
+  sub: `The complete course summary, organized by the layers of the TCP/IP model + security,
+    with <strong>interactive animations</strong> of the key protocols: DNS, TCP, DHCP, NAT,
+    ARP, traceroute, TLS and the full journey of a web request.`,
+  all: 'All sections',
+  topics: (n: number) => `${n} topics`,
+  anims: (n: number) => `${n} animation${n > 1 ? 's' : ''}`,
+};
 
 @Component({
   selector: 'app-home',
@@ -8,15 +32,11 @@ import { SECTIONS } from '../data/content';
   imports: [RouterLink],
   template: `
     <div class="hero">
-      <div class="hero-tag">Kurose &amp; Ross · Computer Networking, 8ª ed. · Final oral FIUBA</div>
-      <h1>Redes <span class="grad">capa por capa</span></h1>
-      <p class="sub">
-        El resumen completo de la materia, organizado por capas del modelo TCP/IP + seguridad,
-        con <strong>animaciones interactivas</strong> de los protocolos clave: DNS, TCP, DHCP, NAT,
-        ARP, traceroute, TLS y el viaje completo de una petición web.
-      </p>
+      <div class="hero-tag" [innerHTML]="t().tag"></div>
+      <h1>{{ t().title }} <span class="grad">{{ t().titleHi }}</span></h1>
+      <p class="sub" [innerHTML]="t().sub"></p>
       <div class="stack">
-        @for (s of layers; track s.slug) {
+        @for (s of layers(); track s.slug) {
           <a class="layer" [routerLink]="['/s', s.slug]" [style.--c]="s.color">
             <span class="icon">{{ s.icon }}</span>
             <span class="name">{{ s.title }}</span>
@@ -26,9 +46,9 @@ import { SECTIONS } from '../data/content';
       </div>
     </div>
 
-    <h2 class="grid-title">Todas las secciones</h2>
+    <h2 class="grid-title">{{ t().all }}</h2>
     <div class="grid">
-      @for (s of sections; track s.slug) {
+      @for (s of sections(); track s.slug) {
         <a class="card" [routerLink]="['/s', s.slug]" [style.--c]="s.color">
           <div class="card-top">
             <span class="card-icon">{{ s.icon }}</span>
@@ -37,9 +57,9 @@ import { SECTIONS } from '../data/content';
           <div class="card-title">{{ s.title }}</div>
           <div class="card-tag">{{ s.tagline }}</div>
           <div class="card-meta">
-            {{ s.topics.length }} temas
-            @if (animCount(s.slug); as n) {
-              · {{ n }} animación{{ n > 1 ? 'es' : '' }} ▶
+            {{ t().topics(s.topics.length) }}
+            @if (animCount(s); as n) {
+              · {{ t().anims(n) }} ▶
             }
           </div>
         </a>
@@ -132,24 +152,14 @@ import { SECTIONS } from '../data/content';
   `,
 })
 export class Home {
-  readonly sections = SECTIONS;
-  // pila de capas estilo modelo TCP/IP (de aplicación hacia abajo) + extras
-  readonly layers = [
-    this.find('aplicacion'),
-    this.find('transporte'),
-    this.find('red-data'),
-    this.find('red-control'),
-    this.find('enlace'),
-    this.find('wireless'),
-    this.find('seguridad'),
-  ];
+  readonly sections = inject(I18n).sections;
+  readonly t = injectText(ES, EN);
 
-  private find(slug: string) {
-    return SECTIONS.find((s) => s.slug === slug)!;
-  }
+  // a TCP/IP-style layer stack (from application downwards) + extras
+  private static readonly STACK = ['aplicacion', 'transporte', 'red-data', 'red-control', 'enlace', 'wireless', 'seguridad'];
+  readonly layers = computed(() => Home.STACK.map((slug) => this.sections().find((s) => s.slug === slug)!));
 
-  animCount(slug: string): number {
-    const s = SECTIONS.find((x) => x.slug === slug)!;
+  animCount(s: Section): number {
     return s.topics.filter((t) => t.widget).length;
   }
 }

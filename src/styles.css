@@ -90,6 +90,10 @@ code {
   color: var(--red);
 }
 
+/* callout labels in English */
+:root:lang(en) .topic-body .tip::before { content: '🎯 For the oral exam: '; }
+:root:lang(en) .topic-body .warn::before { content: '⚠️ Pitfall: '; }
+
 .topic-body .formula {
   display: inline-block;
   background: #0b0f19;

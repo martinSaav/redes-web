@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -118,6 +120,90 @@ const CHECKS: CheckItem[] = [
   { name: 'HTTP', at: 14, hint: 'GET → 200 OK' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🚀 Un día en la vida de una petición web — versión completa',
+  caption: 'De enchufar la notebook a ver la página: cada paso con su capa y su protocolo. El checklist se completa solo.',
+  cloud: '☁ Internet · routers con OSPF/BGP',
+  lan: '🏠 tu LAN',
+  laptop: 'Notebook',
+  unconfigured: 'sin configurar',
+  layer2: 'capa 2',
+  localDns: '📡 DNS Local',
+  ispResolver: 'resolver del ISP',
+  dnsTree: '🏛 Jerarquía DNS',
+  checkHead: '✅ La materia entera, en un click',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Checklist completo</strong>: DHCP, switch, ARP, DNS con caché, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP y HTTP — en 30 segundos de navegación pasó el programa entero. Si contás este relato de corrido, nombrando en cada paso <strong>la capa y el protocolo</strong>, demostraste que entendés cómo encaja TODO: exactamente lo que busca un oral integrador.',
+  idle: 'Presioná ▶ Play (o saltá de fase con los botones). Consejo para el oral: en cada paso, decí en voz alta la CAPA y el PROTOCOLO — el badge de colores te marca cuál toca.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🚀 A day in the life of a web request — the full version',
+  caption: 'From plugging in the laptop to seeing the page: each step with its layer and its protocol. The checklist fills itself in.',
+  cloud: '☁ Internet · routers running OSPF/BGP',
+  lan: '🏠 your LAN',
+  laptop: 'Laptop',
+  unconfigured: 'not configured',
+  layer2: 'layer 2',
+  localDns: '📡 Local DNS',
+  ispResolver: 'the ISP’s resolver',
+  dnsTree: '🏛 DNS hierarchy',
+  checkHead: '✅ The whole course, in one click',
+  words: {
+    '❓ sin IP · sin gateway · sin DNS': '❓ no IP · no gateway · no DNS',
+    'ARP: ¿MAC de 192.168.1.1?': 'ARP: MAC of 192.168.1.1?',
+    'UDP/53: ¿A de www.google.com?': 'UDP/53: A record of www.google.com?',
+    'iterativas: root → .com → auth': 'iterative: root → .com → auth',
+    'respuesta (queda cacheada)': 'response (gets cached)',
+    'GET / (cifrado) 🔒': 'GET / (encrypted) 🔒',
+    '🎨 renderizando…': '🎨 rendering…',
+    'Arranque': 'Boot',
+    'Aplicación · DHCP/UDP': 'Application · DHCP/UDP',
+    'Enlace · ARP': 'Link · ARP',
+    'Aplicación · DNS/UDP': 'Application · DNS/UDP',
+    'Aplicación · DNS': 'Application · DNS',
+    'Aplicación · DNS + CDN': 'Application · DNS + CDN',
+    'Transporte · TCP': 'Transport · TCP',
+    'Seguridad · TLS': 'Security · TLS',
+    'Todas las capas juntas': 'All layers together',
+    'Aplicación · HTTP': 'Application · HTTP',
+    'DNS + caché': 'DNS + cache',
+    'Ruteo OSPF + BGP': 'OSPF + BGP routing',
+    'IP + máscara + gateway + DNS': 'IP + mask + gateway + DNS',
+    'floodea broadcast, aprende MACs': 'floods broadcasts, learns MACs',
+    'IP → MAC del gateway': 'IP → gateway’s MAC',
+    'recursiva + iterativas, UDP/53': 'recursive + iterative, UDP/53',
+    'privada ↔ pública por puerto': 'private ↔ public by port',
+    'el server más cercano a vos': 'the server closest to you',
+    'certificado + claves de sesión': 'certificate + session keys',
+    'en cada router del camino': 'at every router along the way',
+    'la tabla ya estaba lista': 'the table was already built',
+  },
+  steps: [
+    'The freshly plugged-in laptop <strong>knows NOTHING</strong>: not its IP, not who the gateway is, not which DNS to use. Goal: load <strong>https://www.google.com</strong>. Watch the checklist on the right: it will fill itself in.',
+    '<strong>DHCP DISCOVER</strong> as a broadcast: UDP 68→67, source IP 0.0.0.0 → destination 255.255.255.255, destination MAC FF:FF:FF:FF:FF:FF. The <strong>switch</strong> in the middle floods the broadcast — and along the way <strong>learns</strong> which port the laptop lives on.',
+    'Full <strong>DORA</strong> cycle: the laptop gets <strong>IP 192.168.1.10</strong>, a /24 mask, <strong>gateway 192.168.1.1</strong> and the IP of the <strong>local DNS</strong> — with a renewable lease. Now it can talk.',
+    'To send frames outward it needs the <strong>GATEWAY’s MAC</strong> — not the final destination’s: the ARP broadcast <strong>doesn’t leave the LAN</strong>. Broadcast query: "who has 192.168.1.1?".',
+    'The router replies by unicast with its MAC; the laptop <strong>caches</strong> it (~20 min). Now it can encapsulate frames addressed to the gateway.',
+    'The <strong>DNS query</strong> travels in a frame with the <strong>gateway’s MAC</strong> but the <strong>local DNS’s IP</strong> (two layers, two destinations!). When crossing the router, <strong>NAT</strong> rewrites the private source → public and records it in its table.',
+    '<strong>Cache MISS</strong> at the Local server → <strong>ITERATIVE</strong> resolution against the hierarchy: the root refers to the .com TLD, the TLD to Google’s authoritative server.',
+    'The authoritative server answers — and the IP <strong>was chosen for you by the CDN</strong>: the cluster closest to your resolver (sometimes an anycast IP). DNS also doing global load balancing along the way.',
+    'The Local server <strong>caches with a TTL</strong> and answers. The laptop now has the <strong>destination IP</strong>. Only now can HTTP begin… but first: connection and security.',
+    '<strong>Three-way handshake</strong> to port 443: a SYN with a random ISN. The laptop is now in SYN_SENT.',
+    'The server answers SYN-ACK and <strong>allocates buffers and variables</strong> (SYN_RCVD) — the state a SYN flood exploits, mitigated with SYN cookies.',
+    'Final ACK: the connection is <strong>ESTABLISHED</strong> at both ends. The network in between keeps NOTHING: the state lives only on the hosts.',
+    '<strong>TLS handshake</strong> over the connection: the server presents its <strong>certificate</strong> (validated against a root CA in the trust store — this stops MITM), the laptop sends the <strong>encrypted PMS</strong> with the server’s public key, and both derive the <strong>4 session keys</strong>.',
+    'The <strong>GET</strong> goes down the stack: TCP segment → IP datagram → Ethernet frame. At <strong>EVERY router</strong>: <strong>LPM</strong> lookup, <strong>TTL−1</strong> (if it hits 0: ICMP Time Exceeded), <strong>MAC rewritten</strong> per link — the IP never changes. The route was already set up by the control plane: <strong>OSPF</strong> inside each AS, <strong>BGP</strong> between ASes.',
+    'The response comes back: <strong>TCP</strong> guarantees order and recovers losses (with its congestion control regulating the rate), <strong>NAT</strong> undoes the translation, <strong>TLS</strong> decrypts and checks integrity.',
+    'The browser <strong>renders the page</strong>. About ~200 ms went by — and you used literally <strong>the whole course syllabus</strong>.',
+  ],
+  done: '<strong>Checklist complete</strong>: DHCP, switch, ARP, DNS with caching, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP and HTTP — 30 seconds of browsing covered the entire syllabus. If you can tell this story straight through, naming <strong>the layer and the protocol</strong> at each step, you have shown you understand how EVERYTHING fits together: exactly what a comprehensive oral exam is looking for.',
+  idle: 'Press ▶ Play (or jump between phases with the buttons). Tip for the oral exam: at each step, say the LAYER and the PROTOCOL out loud — the colored badge tells you which one applies.',
+};
+
 @Component({
   selector: 'app-day-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,13 +211,13 @@ const CHECKS: CheckItem[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🚀 Un día en la vida de una petición web — versión completa</div>
-          <div class="caption">De enchufar la notebook a ver la página: cada paso con su capa y su protocolo. El checklist se completa solo.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -158,23 +244,23 @@ const CHECKS: CheckItem[] = [
             <line [attr.x1]="gw.x" [attr.y1]="gw.y" [attr.x2]="srv.x" [attr.y2]="srv.y" />
           </svg>
 
-          <div class="cloud">☁ Internet · routers con OSPF/BGP</div>
-          <div class="lan">🏠 tu LAN</div>
+          <div class="cloud">{{ t().cloud }}</div>
+          <div class="lan">{{ t().lan }}</div>
 
           <div class="node nbn" [class.active]="active(nb)" [style.left.%]="nb.x" [style.top.%]="nb.y">
-            <strong>💻 Notebook</strong><small>{{ nbSub() }}</small>
+            <strong>💻 {{ t().laptop }}</strong><small>{{ nbSub() }}</small>
           </div>
           <div class="node swn" [class.active]="active(sw)" [style.left.%]="sw.x" [style.top.%]="sw.y">
-            <strong>🔁 Switch</strong><small>capa 2</small>
+            <strong>🔁 Switch</strong><small>{{ t().layer2 }}</small>
           </div>
           <div class="node gwn" [class.active]="active(gw)" [style.left.%]="gw.x" [style.top.%]="gw.y">
             <strong>📶 Gateway</strong><small>DHCP + NAT</small>
           </div>
           <div class="node dnsn" [class.active]="active(dns)" [style.left.%]="dns.x" [style.top.%]="dns.y">
-            <strong>📡 DNS Local</strong><small>resolver del ISP</small>
+            <strong>{{ t().localDns }}</strong><small>{{ t().ispResolver }}</small>
           </div>
           <div class="node jern" [class.active]="active(jer)" [style.left.%]="jer.x" [style.top.%]="jer.y">
-            <strong>🏛 Jerarquía DNS</strong><small>root → TLD → auth</small>
+            <strong>{{ t().dnsTree }}</strong><small>root → TLD → auth</small>
           </div>
           <div class="node srvn" [class.active]="active(srv)" [style.left.%]="srv.x" [style.top.%]="srv.y">
             <strong>🌍 Google</strong><small>cluster CDN · :443</small>
@@ -183,18 +269,18 @@ const CHECKS: CheckItem[] = [
           @if (card(); as c) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color" [style.box-shadow]="'0 0 14px ' + c.color + '55'">
-              {{ c.text }}
+              {{ word(c.text) }}
             </div>
           }
         </div>
 
         <div class="checklist">
-          <div class="chead">✅ La materia entera, en un click</div>
+          <div class="chead">{{ t().checkHead }}</div>
           @for (c of checkStates(); track c.name) {
             <div class="citem" [class.done]="c.done" [class.just]="c.just">
               <span class="cbox">{{ c.done ? '✔' : '' }}</span>
-              <span class="cname">{{ c.name }}</span>
-              <span class="chint">{{ c.hint }}</span>
+              <span class="cname">{{ word(c.name) }}</span>
+              <span class="chint">{{ word(c.hint) }}</span>
             </div>
           }
         </div>
@@ -202,7 +288,7 @@ const CHECKS: CheckItem[] = [
 
       <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
         @if (index() >= 0 && !finished()) {
-          <span class="layerbadge" [style.background]="curLayerColor()">{{ curLayer() }}</span>
+          <span class="layerbadge" [style.background]="curLayerColor()">{{ word(curLayer()) }}</span>
           <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
         }
         @if (finished()) {
@@ -308,6 +394,8 @@ const CHECKS: CheckItem[] = [
   `,
 })
 export class DayDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly nb = NB;
   readonly sw = SW;
@@ -356,7 +444,7 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
 
   readonly nbSub = computed(() => {
     const i = this.index();
-    if (i < 2) return 'sin configurar';
+    if (i < 2) return this.t().unconfigured;
     return '192.168.1.10';
   });
 
@@ -387,13 +475,16 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
     return i >= 0 ? STEPS[i].layerColor : '#64748b';
   }
 
+  word(s: string): string {
+    return this.t().words[s] ?? s;
+  }
+
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Checklist completo</strong>: DHCP, switch, ARP, DNS con caché, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP y HTTP — en 30 segundos de navegación pasó el programa entero. Si contás este relato de corrido, nombrando en cada paso <strong>la capa y el protocolo</strong>, demostraste que entendés cómo encaja TODO: exactamente lo que busca un oral integrador.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play (o saltá de fase con los botones). Consejo para el oral: en cada paso, decí en voz alta la CAPA y el PROTOCOLO — el badge de colores te marca cuál toca.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

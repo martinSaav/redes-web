@@ -40,6 +40,10 @@ code {
   color: #7ee787;
   white-space: nowrap;
 }
+/* on narrow screens a long code breaks instead of widening the page */
+@media (max-width: 720px) {
+  code { white-space: normal; overflow-wrap: anywhere; }
+}
 
 /* Contenido de los temas (innerHTML) */
 .topic-body p { margin: 0 0 12px; color: var(--text); }

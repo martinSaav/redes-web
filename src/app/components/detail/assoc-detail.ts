@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Asociación 802.11 (Kurose cap. 7): scanning PASIVO (beacons) vs ACTIVO (probe request/response),
    luego association request/response y DHCP. Dos APs en canales distintos. */

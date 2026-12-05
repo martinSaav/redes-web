@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 type As = 'AS1' | 'AS2' | 'AS3' | 'AS4';
 

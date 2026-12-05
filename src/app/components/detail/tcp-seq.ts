@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 interface SeqMsg {
   from: 'c' | 's';

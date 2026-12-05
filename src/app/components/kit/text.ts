@@ -1,29 +1,30 @@
-// Strings shared by every animated widget (the step controls).
+// Strings shared by every animated widget (the step controls and footer).
 // Each widget spreads these into its own ES/EN dictionaries:
 //   readonly t = injectText({ ...COMMON_ES, ... }, { ...COMMON_EN, ... });
 
 export const COMMON_ES = {
-  play: '▶ Play',
-  pause: '⏸ Pausa',
-  replay: '↺ Repetir',
+  play: 'Reproducir',
+  pause: 'Pausa',
+  replay: 'Repetir',
   reset: 'Reiniciar',
-  autoPlay: '▶ Auto',
-  autoPause: '⏸ Auto',
+  autoPlay: 'Auto',
+  autoPause: 'Pausa',
   speed: 'Velocidad',
   prevStep: 'Paso anterior',
   nextStep: 'Paso siguiente',
   goToStep: (i: number) => `Ir al paso ${i}`,
   end: 'fin',
+  /** decimal separator of the speeds (0,5×) */
   decimal: ',',
 };
 
 export const COMMON_EN: typeof COMMON_ES = {
-  play: '▶ Play',
-  pause: '⏸ Pause',
-  replay: '↺ Replay',
+  play: 'Play',
+  pause: 'Pause',
+  replay: 'Replay',
   reset: 'Reset',
-  autoPlay: '▶ Auto',
-  autoPause: '⏸ Auto',
+  autoPlay: 'Auto',
+  autoPause: 'Pause',
   speed: 'Speed',
   prevStep: 'Previous step',
   nextStep: 'Next step',

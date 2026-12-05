@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /*
  * Carrera HTTP/1.1 vs HTTP/2 sobre UNA conexión persistente.

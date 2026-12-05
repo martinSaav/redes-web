@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Firewalls (Kurose cap. 8): filtro stateless vs stateful (tabla de conexiones),
    application gateway/proxy, arquitectura DMZ e IDS vs IPS. */

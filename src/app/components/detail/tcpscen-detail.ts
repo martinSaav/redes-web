@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Los escenarios de retransmisión de TCP, con los mismos números del libro
    (Kurose 8ª ed., §3.5.4, Figs. 3.34–3.37 y Tabla 3.2 / RFC 5681). */

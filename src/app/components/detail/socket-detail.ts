@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Programación con sockets (Kurose 8ª ed., §2.7, Figs. 2.27–2.29).
    El código es el del libro (la app que pasa una frase a mayúsculas, puerto 12000);

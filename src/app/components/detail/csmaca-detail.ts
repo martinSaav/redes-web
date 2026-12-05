@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* CSMA/CA con tiempos (Kurose cap. 7): DIFS, backoff aleatorio que se CONGELA
    con el canal ocupado (≠ Ethernet), SIFS más corto que DIFS → el ACK tiene prioridad. */

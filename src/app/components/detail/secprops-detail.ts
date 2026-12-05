@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Las 5 propiedades de seguridad (Kurose cap. 8): cada una es INDEPENDIENTE
    y se consigue con un mecanismo distinto. Cifrar no resuelve todo. */

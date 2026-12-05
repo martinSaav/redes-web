@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Las tres implementaciones del switching fabric (Kurose 4.2.2):
    por memoria (1ª gen), por bus (2ª gen) y por crossbar / red de interconexión (3ª gen). */

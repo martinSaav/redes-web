@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Convergencia de Distance-Vector (Bellman-Ford) — ejemplo clásico de Kurose (Fig. 5.6):
    3 nodos x, y, z. Costos: c(x,y)=2, c(y,z)=1, c(x,z)=7.

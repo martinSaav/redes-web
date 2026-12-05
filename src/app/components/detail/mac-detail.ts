@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES } from '../text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
 
 type Mode = 'tdma' | 'fdma' | 'aloha';
 type SlotOutcome = 'idle' | 'success' | 'collision' | 'reserved-idle' | 'reserved-used';

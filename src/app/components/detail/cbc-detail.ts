@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Modos de operación de un cifrador de bloque: ECB (inseguro) vs CBC (encadenado con IV).
    El clásico "problema del pingüino": con ECB, bloques iguales → cifrados iguales. */

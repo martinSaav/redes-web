@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* La escalera de protocolos de autenticación (Kurose cap. 8): ap1.0 → ap5.0.
    Cada versión cae por un ataque distinto; el nonce es lo que frena el replay. */

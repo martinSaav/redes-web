@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES } from '../text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
 
 interface Flight {
   id: number;

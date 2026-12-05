@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../text';
+import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 
 /* Integridad y autenticación (Kurose cap. 8): hash → MAC/HMAC → firma digital → certificados/PKI.
    El punto fino: HMAC NO da no repudio (secreto compartido); la firma SÍ (clave privada). */

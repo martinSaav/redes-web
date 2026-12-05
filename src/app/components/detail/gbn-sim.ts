@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { Icon } from '../kit/icon';
 
 interface Flight {
   id: number;
@@ -25,12 +26,12 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
 
 const ES = {
   ...COMMON_ES,
-  title: '🎮 Simulador: Go-Back-N vs Selective Repeat',
+  title: 'Simulador: Go-Back-N vs Selective Repeat',
   caption: 'Vos manejás la red: <strong>hacé click en un paquete en vuelo para perderlo</strong> y mirá cómo reacciona cada protocolo.',
-  send: '📤 Enviar',
+  send: 'Enviar',
   sender: 'EMISOR',
   window: 'ventana',
-  hint: '— el canal · click en un paquete = 💥 se pierde —',
+  hint: '— el canal · click en un paquete = se pierde —',
   lose: 'Click para perder este paquete',
   receiver: 'RECEPTOR',
   expect: 'espero',
@@ -39,47 +40,47 @@ const ES = {
   legReady: 'usable (en ventana)',
   legBuf: 'buffereado fuera de orden',
   legTmr: 'timer RTO corriendo',
-  intro: 'Elegí el modo, mandá paquetes con 📤 (o activá ▶ Auto) y rompé la red haciendo click en los paquetes en vuelo. Compará después con el otro modo.',
+  intro: 'Elegí el modo, mandá paquetes con Enviar (o activá Auto) y rompé la red haciendo click en los paquetes en vuelo. Compará después con el otro modo.',
   gbnIntro: '<strong>Go-Back-N</strong>: receptor simple (solo acepta EN ORDEN), UN timer, ACKs acumulativos. Ante timeout retransmite TODA la ventana.',
   srIntro: '<strong>Selective Repeat</strong>: el receptor BUFFEREA fuera de orden, ACKs individuales, un timer POR paquete. Retransmite solo lo perdido.',
-  resetMsg: 'Simulación reiniciada. Mandá paquetes con 📤 o activá ▶ Auto.',
+  resetMsg: 'Simulación reiniciada. Mandá paquetes con Enviar o activá Auto.',
   sent: (seq: number, inFlight: number, max: number) =>
-    '📤 Emisor: sale <strong>pkt' + seq + '</strong>. En vuelo sin confirmar: ' + inFlight + ' (máx ' + max + ').',
-  lost: (what: string) => '💥 ¡Perdiste <strong>' + what + '</strong>! Ahora mirá cómo se recupera el protocolo…',
-  srTimeout: (seq: number) => '⏰ Timeout de <strong>pkt' + seq + '</strong> → SR retransmite <strong>SOLO ese</strong> (timer individual).',
+    'Emisor: sale <strong>pkt' + seq + '</strong>. En vuelo sin confirmar: ' + inFlight + ' (máx ' + max + ').',
+  lost: (what: string) => '¡Perdiste <strong>' + what + '</strong>! Ahora mirá cómo se recupera el protocolo…',
+  srTimeout: (seq: number) => 'Timeout de <strong>pkt' + seq + '</strong> → SR retransmite <strong>SOLO ese</strong> (timer individual).',
   gbnTimeout: (from: number, last: number) =>
-    '⏰ <strong>TIMEOUT</strong> → GBN retransmite <strong>TODA la ventana</strong>: pkt' + from + '…pkt' + last + ' ("volvé N atrás"), aunque algunos hayan llegado bien.',
+    '<strong>TIMEOUT</strong> → GBN retransmite <strong>TODA la ventana</strong>: pkt' + from + '…pkt' + last + ' ("volvé N atrás"), aunque algunos hayan llegado bien.',
   gbnInOrder: (seq: number) =>
-    '📥 Receptor: <strong>pkt' + seq + '</strong> EN ORDEN → entregado a la app. Mando <strong>ACK' + seq + '</strong> (acumulativo).',
-  gbnDup: (seq: number, ack: number) => '📥 Receptor: pkt' + seq + ' duplicado (ya lo tenía) → re-ACK' + ack + '.',
+    'Receptor: <strong>pkt' + seq + '</strong> EN ORDEN → entregado a la app. Mando <strong>ACK' + seq + '</strong> (acumulativo).',
+  gbnDup: (seq: number, ack: number) => 'Receptor: pkt' + seq + ' duplicado (ya lo tenía) → re-ACK' + ack + '.',
   gbnOut: (seq: number, exp: number) =>
-    '📥 Receptor GBN: <strong>pkt' + seq + ' FUERA de orden</strong> (esperaba pkt' + exp + ') → <strong>DESCARTADO</strong> (no bufferea) + re-ACK' + (exp - 1) + ' duplicado.',
+    'Receptor GBN: <strong>pkt' + seq + ' FUERA de orden</strong> (esperaba pkt' + exp + ') → <strong>DESCARTADO</strong> (no bufferea) + re-ACK' + (exp - 1) + ' duplicado.',
   gbnOutFirst: (seq: number) =>
-    '📥 Receptor GBN: pkt' + seq + ' fuera de orden (esperaba pkt0) → descartado. No hay nada en orden que re-ACKear.',
+    'Receptor GBN: pkt' + seq + ' fuera de orden (esperaba pkt0) → descartado. No hay nada en orden que re-ACKear.',
   srInOrder: (seq: number) =>
-    '📥 Receptor SR: <strong>pkt' + seq + '</strong> en orden → ACK' + seq + ' individual. Entrego todo lo contiguo.',
+    'Receptor SR: <strong>pkt' + seq + '</strong> en orden → ACK' + seq + ' individual. Entrego todo lo contiguo.',
   srOut: (seq: number) =>
-    '📥 Receptor SR: pkt' + seq + ' fuera de orden → <strong>lo BUFFEREO</strong> (violeta) y mando ACK' + seq + ' individual.',
-  srDup: (seq: number) => '📥 Receptor SR: pkt' + seq + ' duplicado → re-ACK' + seq + ' igual (el ACK anterior pudo perderse).',
+    'Receptor SR: pkt' + seq + ' fuera de orden → <strong>lo BUFFEREO</strong> (ámbar: espera el hueco) y mando ACK' + seq + ' individual.',
+  srDup: (seq: number) => 'Receptor SR: pkt' + seq + ' duplicado → re-ACK' + seq + ' igual (el ACK anterior pudo perderse).',
   gbnAck: (seq: number) =>
-    '✅ Emisor: llega <strong>ACK' + seq + '</strong> acumulativo → la ventana desliza: base=' + (seq + 1) + '.',
+    'Emisor: llega <strong>ACK' + seq + '</strong> acumulativo → la ventana desliza: base=' + (seq + 1) + '.',
   gbnOldAck: (seq: number) =>
-    '✅ Emisor: ACK' + seq + ' duplicado/viejo — no mueve la ventana (en TCP, 3 de estos disparan fast retransmit).',
-  srAckSlide: (seq: number, b: number) => '✅ Emisor SR: ACK' + seq + ' individual → base desliza hasta ' + b + '.',
+    'Emisor: ACK' + seq + ' duplicado/viejo — no mueve la ventana (en TCP, 3 de estos disparan fast retransmit).',
+  srAckSlide: (seq: number, b: number) => 'Emisor SR: ACK' + seq + ' individual → base desliza hasta ' + b + '.',
   srAckWait: (seq: number, b: number) =>
-    '✅ Emisor SR: ACK' + seq + ' individual → marcado, pero la base espera a pkt' + b + '.',
+    'Emisor SR: ACK' + seq + ' individual → marcado, pero la base espera a pkt' + b + '.',
   done: (total: number, other: string) =>
-    '🎉 <strong>Transferencia completa</strong>: los ' + total + ' paquetes entregados EN ORDEN a la aplicación. Probá el mismo caos en el otro modo (' + other + ') y compará cuántas retransmisiones hubo.',
+    '<strong>Transferencia completa</strong>: los ' + total + ' paquetes entregados EN ORDEN a la aplicación. Probá el mismo caos en el otro modo (' + other + ') y compará cuántas retransmisiones hubo.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🎮 Simulator: Go-Back-N vs Selective Repeat',
+  title: 'Simulator: Go-Back-N vs Selective Repeat',
   caption: 'You run the network: <strong>click a packet in flight to lose it</strong> and watch how each protocol reacts.',
-  send: '📤 Send',
+  send: 'Send',
   sender: 'SENDER',
   window: 'window',
-  hint: '— the channel · click a packet = 💥 it gets lost —',
+  hint: '— the channel · click a packet = it gets lost —',
   lose: 'Click to lose this packet',
   receiver: 'RECEIVER',
   expect: 'expecting',
@@ -88,42 +89,43 @@ const EN: typeof ES = {
   legReady: 'usable (in window)',
   legBuf: 'buffered out of order',
   legTmr: 'RTO timer running',
-  intro: 'Pick the mode, send packets with 📤 (or turn on ▶ Auto) and break the network by clicking packets in flight. Then compare with the other mode.',
+  intro: 'Pick the mode, send packets with Send (or turn on Auto) and break the network by clicking packets in flight. Then compare with the other mode.',
   gbnIntro: '<strong>Go-Back-N</strong>: a simple receiver (it only accepts IN ORDER), ONE timer, cumulative ACKs. On timeout it retransmits the WHOLE window.',
   srIntro: '<strong>Selective Repeat</strong>: the receiver BUFFERS out of order, individual ACKs, one timer PER packet. It retransmits only what was lost.',
-  resetMsg: 'Simulation reset. Send packets with 📤 or turn on ▶ Auto.',
+  resetMsg: 'Simulation reset. Send packets with Send or turn on Auto.',
   sent: (seq, inFlight, max) =>
-    '📤 Sender: <strong>pkt' + seq + '</strong> goes out. In flight, unacknowledged: ' + inFlight + ' (max ' + max + ').',
-  lost: (what) => '💥 You lost <strong>' + what + '</strong>! Now watch how the protocol recovers…',
-  srTimeout: (seq) => '⏰ Timeout of <strong>pkt' + seq + '</strong> → SR retransmits <strong>ONLY that one</strong> (individual timer).',
+    'Sender: <strong>pkt' + seq + '</strong> goes out. In flight, unacknowledged: ' + inFlight + ' (max ' + max + ').',
+  lost: (what) => 'You lost <strong>' + what + '</strong>! Now watch how the protocol recovers…',
+  srTimeout: (seq) => 'Timeout of <strong>pkt' + seq + '</strong> → SR retransmits <strong>ONLY that one</strong> (individual timer).',
   gbnTimeout: (from, last) =>
-    '⏰ <strong>TIMEOUT</strong> → GBN retransmits <strong>THE WHOLE window</strong>: pkt' + from + '…pkt' + last + ' ("go back N"), even if some of them arrived fine.',
+    '<strong>TIMEOUT</strong> → GBN retransmits <strong>THE WHOLE window</strong>: pkt' + from + '…pkt' + last + ' ("go back N"), even if some of them arrived fine.',
   gbnInOrder: (seq) =>
-    '📥 Receiver: <strong>pkt' + seq + '</strong> IN ORDER → delivered to the app. I send <strong>ACK' + seq + '</strong> (cumulative).',
-  gbnDup: (seq, ack) => '📥 Receiver: pkt' + seq + ' duplicate (I already had it) → re-ACK' + ack + '.',
+    'Receiver: <strong>pkt' + seq + '</strong> IN ORDER → delivered to the app. I send <strong>ACK' + seq + '</strong> (cumulative).',
+  gbnDup: (seq, ack) => 'Receiver: pkt' + seq + ' duplicate (I already had it) → re-ACK' + ack + '.',
   gbnOut: (seq, exp) =>
-    '📥 GBN receiver: <strong>pkt' + seq + ' OUT of order</strong> (expected pkt' + exp + ') → <strong>DISCARDED</strong> (no buffering) + duplicate re-ACK' + (exp - 1) + '.',
+    'GBN receiver: <strong>pkt' + seq + ' OUT of order</strong> (expected pkt' + exp + ') → <strong>DISCARDED</strong> (no buffering) + duplicate re-ACK' + (exp - 1) + '.',
   gbnOutFirst: (seq) =>
-    '📥 GBN receiver: pkt' + seq + ' out of order (expected pkt0) → discarded. There is nothing in order to re-ACK.',
+    'GBN receiver: pkt' + seq + ' out of order (expected pkt0) → discarded. There is nothing in order to re-ACK.',
   srInOrder: (seq) =>
-    '📥 SR receiver: <strong>pkt' + seq + '</strong> in order → individual ACK' + seq + '. I deliver everything contiguous.',
+    'SR receiver: <strong>pkt' + seq + '</strong> in order → individual ACK' + seq + '. I deliver everything contiguous.',
   srOut: (seq) =>
-    '📥 SR receiver: pkt' + seq + ' out of order → <strong>I BUFFER it</strong> (purple) and send an individual ACK' + seq + '.',
-  srDup: (seq) => '📥 SR receiver: pkt' + seq + ' duplicate → re-ACK' + seq + ' anyway (the previous ACK may have been lost).',
+    'SR receiver: pkt' + seq + ' out of order → <strong>I BUFFER it</strong> (amber: waiting for the gap) and send an individual ACK' + seq + '.',
+  srDup: (seq) => 'SR receiver: pkt' + seq + ' duplicate → re-ACK' + seq + ' anyway (the previous ACK may have been lost).',
   gbnAck: (seq) =>
-    '✅ Sender: cumulative <strong>ACK' + seq + '</strong> arrives → the window slides: base=' + (seq + 1) + '.',
+    'Sender: cumulative <strong>ACK' + seq + '</strong> arrives → the window slides: base=' + (seq + 1) + '.',
   gbnOldAck: (seq) =>
-    '✅ Sender: duplicate/old ACK' + seq + ' — it does not move the window (in TCP, 3 of these trigger fast retransmit).',
-  srAckSlide: (seq, b) => '✅ SR sender: individual ACK' + seq + ' → base slides up to ' + b + '.',
-  srAckWait: (seq, b) => '✅ SR sender: individual ACK' + seq + ' → marked, but the base waits for pkt' + b + '.',
+    'Sender: duplicate/old ACK' + seq + ' — it does not move the window (in TCP, 3 of these trigger fast retransmit).',
+  srAckSlide: (seq, b) => 'SR sender: individual ACK' + seq + ' → base slides up to ' + b + '.',
+  srAckWait: (seq, b) => 'SR sender: individual ACK' + seq + ' → marked, but the base waits for pkt' + b + '.',
   done: (total, other) =>
-    '🎉 <strong>Transfer complete</strong>: all ' + total + ' packets delivered IN ORDER to the application. Try the same chaos in the other mode (' + other + ') and compare how many retransmissions there were.',
+    '<strong>Transfer complete</strong>: all ' + total + ' packets delivered IN ORDER to the application. Try the same chaos in the other mode (' + other + ') and compare how many retransmissions there were.',
 };
 
 type Text = typeof ES;
 
 @Component({
   selector: 'app-gbn-sim',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -133,18 +135,22 @@ type Text = typeof ES;
           <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'gbn'" (click)="setMode('gbn')">GBN</button>
-            <button [class.on]="mode() === 'sr'" (click)="setMode('sr')">SR</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'gbn'" [attr.aria-pressed]="mode() === 'gbn'" (click)="setMode('gbn')">GBN</button>
+            <button type="button" [class.on]="mode() === 'sr'" [attr.aria-pressed]="mode() === 'sr'" (click)="setMode('sr')">SR</button>
           </div>
-          <button class="ctl send" (click)="send()" [disabled]="!canSend()">{{ t().send }}</button>
-          <button class="ctl" [class.autoOn]="auto()" (click)="toggleAuto()">
-            {{ auto() ? t().autoPause : t().autoPlay }}
+          <button type="button" class="btn primary" (click)="send()" [disabled]="!canSend()">
+            <app-icon name="next" /> {{ t().send }}
           </button>
-          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
-          <div class="speeds">
+          <button type="button" class="btn" [attr.aria-pressed]="auto()" (click)="toggleAuto()">
+            <app-icon [name]="auto() ? 'pause' : 'play'" /> {{ auto() ? t().autoPause : t().autoPlay }}
+          </button>
+          <button type="button" class="btn icon" (click)="reset()" [title]="t().reset" [attr.aria-label]="t().reset">
+            <app-icon name="reset" />
+          </button>
+          <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
             }
           </div>
         </div>
@@ -225,13 +231,13 @@ type Text = typeof ES;
       </div>
 
       <div class="legend">
-        <span><i class="lg ok"></i> {{ t().legOk }}</span>
-        <span><i class="lg sent"></i> {{ t().legSent }}</span>
-        <span><i class="lg ready"></i> {{ t().legReady }}</span>
+        <span class="chip ok">{{ t().legOk }}</span>
+        <span class="chip act">{{ t().legSent }}</span>
+        <span class="chip">{{ t().legReady }}</span>
         @if (mode() === 'sr') {
-          <span><i class="lg buf"></i> {{ t().legBuf }}</span>
+          <span class="chip want">{{ t().legBuf }}</span>
         }
-        <span><i class="lg tmr"></i> {{ t().legTmr }}</span>
+        <span class="chip want">{{ t().legTmr }}</span>
       </div>
 
       <div class="status" [class.done]="done()">
@@ -240,74 +246,51 @@ type Text = typeof ES;
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; max-width: 460px; }
-    .caption ::ng-deep strong { color: #ffd54f; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-weight: 700; font-size: 0.88rem; }
-    .mode button.on { background: #7c3aed; color: #fff; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.send { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; }
-    .ctl.send:hover:not(:disabled) { background: #388bfd; }
-    .ctl.autoOn { background: #2ea043; border-color: #2ea043; color: #fff; font-weight: 700; }
-    .speeds { display: flex; gap: 2px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
+    .caption ::ng-deep strong { color: var(--text); }
 
-    .board { background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .board { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 14px; }
     .strip-row { display: flex; align-items: center; gap: 12px; }
     .side-label { width: 92px; flex-shrink: 0; font-size: 0.72rem; font-weight: 800; color: var(--text-dim); letter-spacing: 0.5px; display: flex; flex-direction: column; }
-    .side-label small { font-weight: 500; color: #5c6a8e; font-family: Consolas, monospace; font-size: 0.68rem; }
+    .side-label small { font-weight: 500; color: var(--st-idle); font-family: Consolas, monospace; font-size: 0.68rem; }
     .strip { position: relative; flex: 1; display: flex; gap: 0; padding: 8px 0; }
     .sq {
       position: relative; flex: 1; margin: 0 3px; height: 44px; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 1rem; font-family: Consolas, monospace;
-      background: #1a2132; color: #5c6a8e; border: 1.5px solid #2d3750;
+      background: var(--w-card); color: var(--st-idle); border: 1.5px solid var(--w-line);
       transition: background 0.25s, border-color 0.25s, color 0.25s;
     }
-    .sq.ok { background: #1d3b26; border-color: #2ea043; color: #7ee787; }
-    .sq.sent { background: #3b3418; border-color: #d29922; color: #ffd54f; }
-    .sq.ready { background: #172036; border-color: #1f6feb; border-style: dashed; color: #79c0ff; }
-    .sq.buf { background: #2d1d47; border-color: #a78bfa; color: #d2b9ff; }
-    .tbar { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 4px; background: #0b0f19; border-radius: 2px; overflow: hidden; }
-    .tfill { height: 100%; background: #ef5350; border-radius: 2px; }
-    .pointer { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); color: #ffd54f; font-size: 0.75rem; }
+    .sq.ok { background: var(--st-ok-bg); border-color: var(--st-ok); color: var(--st-ok-fg); }
+    .sq.sent { background: var(--st-act-bg); border-color: var(--st-act); color: var(--st-act-fg); }
+    .sq.ready { background: var(--w-card); border-color: var(--st-idle-line); border-style: dashed; color: var(--text); }
+    .sq.buf { background: var(--st-wait-bg); border-color: var(--st-wait); color: var(--st-wait-fg); }
+    .tbar { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 4px; background: var(--w-stage); border-radius: 2px; overflow: hidden; }
+    .tfill { height: 100%; background: var(--st-wait); border-radius: 2px; }
+    .pointer { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); color: var(--text); font-size: 0.75rem; }
     .window {
-      position: absolute; top: 0; bottom: 0; border: 2px solid #ffd54f; border-radius: 11px;
+      position: absolute; top: 0; bottom: 0; border: 2px solid var(--text-dim); border-radius: 11px;
       pointer-events: none; transition: left 0.45s ease, width 0.45s ease; z-index: 2;
     }
-    .window.rwin { border-color: #a78bfa; }
-    .wlabel { position: absolute; top: -10px; left: 8px; background: #171e2e; color: #ffd54f; font-size: 0.66rem; font-weight: 700; padding: 0 6px; border-radius: 4px; }
+    .window.rwin { border-style: dashed; }
+    .wlabel { position: absolute; top: -10px; left: 8px; background: var(--w-stage); color: var(--text); font-size: 0.66rem; font-weight: 700; padding: 0 6px; border-radius: 4px; }
 
-    .channel { position: relative; height: 190px; margin: 6px 0 6px 104px; border-top: 1px dashed #2d3750; border-bottom: 1px dashed #2d3750; }
-    .channel-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #39445f; font-size: 0.75rem; white-space: nowrap; pointer-events: none; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+    .channel { position: relative; height: 190px; margin: 6px 0 6px 104px; border-top: 1px dashed var(--w-line); border-bottom: 1px dashed var(--w-line); }
+    .channel-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--st-idle); font-size: 0.75rem; white-space: nowrap; pointer-events: none; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
     .flight {
       position: absolute; transform: translateX(-50%); z-index: 3;
-      background: #ffd54f; color: #1a1a1a; border: none; border-radius: 7px;
+      background: var(--st-act-bg); color: var(--st-act-fg); border: 1.5px solid var(--st-act); border-radius: 7px;
       font-family: Consolas, monospace; font-weight: 800; font-size: 0.78rem;
-      padding: 5px 8px; cursor: crosshair; box-shadow: 0 0 12px rgba(255, 213, 79, 0.5);
+      padding: 5px 8px; cursor: crosshair;
     }
-    .flight.ack { background: #7ee787; box-shadow: 0 0 12px rgba(126, 231, 135, 0.5); }
-    .flight.retx { background: #ef9a9a; box-shadow: 0 0 12px rgba(239, 154, 154, 0.6); }
-    .flight.lost { cursor: default; }
-    .flight:hover:not(.lost) { outline: 2px solid #fff; }
+    .flight.ack { background: var(--st-ok-bg); border-color: var(--st-ok); color: var(--st-ok-fg); }
+    /* a retransmission is still data in flight: dashed, same state */
+    .flight.retx { border-style: dashed; }
+    .flight.lost { cursor: default; background: var(--st-dead-bg); border-color: var(--st-dead); border-style: dashed; color: var(--st-dead-fg); }
+    .flight:hover:not(.lost) { outline: 2px solid var(--text); }
 
-    .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 0.78rem; color: var(--text-dim); }
-    .lg { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; border: 1.5px solid transparent; }
-    .lg.ok { background: #1d3b26; border-color: #2ea043; }
-    .lg.sent { background: #3b3418; border-color: #d29922; }
-    .lg.ready { background: #172036; border-color: #1f6feb; border-style: dashed; }
-    .lg.buf { background: #2d1d47; border-color: #a78bfa; }
-    .lg.tmr { background: #ef5350; }
+    .legend { margin-top: 10px; }
 
-    .status { margin-top: 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 46px; font-size: 0.93rem; display: flex; align-items: center; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
+    .status { margin-top: 10px; min-height: 46px; display: flex; align-items: center; }
   `,
 })
 export class GbnSim implements OnDestroy {

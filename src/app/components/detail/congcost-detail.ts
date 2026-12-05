@@ -40,8 +40,10 @@ const COSTS = [
 ];
 
 const ES = {
-  title: '📉 Causas y costos de la congestión (§3.6.1)',
+  title: 'Causas y costos de la congestión (§3.6.1)',
   caption: 'Movés la carga ofrecida y ves qué le pasa al throughput — las curvas de las Figs. 3.44, 3.46 y 3.48.',
+  mode: 'Escenario',
+  variant: 'Variante',
   scs: ['1 · Buffer infinito', '2 · Buffer finito', '3 · Multisalto'],
   bufInf: 'buffer ∞',
   bufFin: 'buffer finito',
@@ -58,7 +60,7 @@ const ES = {
   delay: 'demora',
   delayLegend: 'demora (crece sin cota en R/2)',
   delays: ['∞ (la cola crece sin límite)', 'baja', 'moderada', 'alta', 'enorme'],
-  costsHead: '💸 Los costos de la congestión — los que aparecen en este escenario se encienden',
+  costsHead: 'Los costos de la congestión — los que aparecen en este escenario se encienden',
   costs: COSTS.map((c) => c.t),
   s1: '<strong>Escenario 1</strong> (Figs. 3.43–3.44): A y B comparten un enlace de capacidad <strong>R</strong> a través de un router con <strong>buffer infinito</strong>, sin retransmisiones. Hasta <strong>R/2</strong> todo lo que entra sale: el throughput es igual a la tasa de envío. Pero fijate la curva roja: <strong>a medida que te acercás a R/2 la demora se dispara</strong>. Aun en el caso ideal, operar cerca de la capacidad tiene un costo: <strong>colas enormes</strong>.',
   s1Over: 'Pasaste <strong>R/2</strong>: el throughput <strong>se clava en R/2</strong> (el enlace se reparte entre dos conexiones) y la cola <strong>crece sin límite</strong> → demora infinita. Mandar más rápido no sirve para nada: solo agranda la cola.',
@@ -71,8 +73,10 @@ const ES = {
 };
 
 const EN: typeof ES = {
-  title: '📉 Causes and costs of congestion (§3.6.1)',
+  title: 'Causes and costs of congestion (§3.6.1)',
   caption: 'Move the offered load and see what happens to the throughput — the curves of Figs. 3.44, 3.46 and 3.48.',
+  mode: 'Scenario',
+  variant: 'Variant',
   scs: ['1 · Infinite buffer', '2 · Finite buffer', '3 · Multihop'],
   bufInf: 'buffer ∞',
   bufFin: 'finite buffer',
@@ -89,7 +93,7 @@ const EN: typeof ES = {
   delay: 'delay',
   delayLegend: 'delay (grows without bound at R/2)',
   delays: ['∞ (the queue grows without limit)', 'low', 'moderate', 'high', 'huge'],
-  costsHead: '💸 The costs of congestion — the ones that show up in this scenario light up',
+  costsHead: 'The costs of congestion — the ones that show up in this scenario light up',
   costs: [
     'Huge queuing delays as you approach the link capacity',
     'Retransmissions are needed to make up for packets dropped because the buffer was full',
@@ -116,10 +120,10 @@ const EN: typeof ES = {
           <div class="title">{{ t().title }}</div>
           <div class="caption">{{ t().caption }}</div>
         </div>
-        <div class="mode">
-          <button [class.on]="sc() === 1" (click)="setSc(1)">{{ t().scs[0] }}</button>
-          <button [class.on]="sc() === 2" (click)="setSc(2)">{{ t().scs[1] }}</button>
-          <button [class.on]="sc() === 3" (click)="setSc(3)">{{ t().scs[2] }}</button>
+        <div class="seg" role="group" [attr.aria-label]="t().mode">
+          <button type="button" [class.on]="sc() === 1" [attr.aria-pressed]="sc() === 1" (click)="setSc(1)">{{ t().scs[0] }}</button>
+          <button type="button" [class.on]="sc() === 2" [attr.aria-pressed]="sc() === 2" (click)="setSc(2)">{{ t().scs[1] }}</button>
+          <button type="button" [class.on]="sc() === 3" [attr.aria-pressed]="sc() === 3" (click)="setSc(3)">{{ t().scs[2] }}</button>
         </div>
       </div>
 
@@ -162,10 +166,10 @@ const EN: typeof ES = {
               <input type="range" min="0" [attr.max]="maxX()" step="0.005" [value]="x()" (input)="onX($event)" />
             </label>
             @if (sc() === 2) {
-              <div class="subs">
-                <button [class.on]="sub() === 'a'" (click)="sub.set('a')">{{ t().subs[0] }}</button>
-                <button [class.on]="sub() === 'b'" (click)="sub.set('b')">{{ t().subs[1] }}</button>
-                <button [class.on]="sub() === 'c'" (click)="sub.set('c')">{{ t().subs[2] }}</button>
+              <div class="seg subs" role="group" [attr.aria-label]="t().variant">
+                <button type="button" [class.on]="sub() === 'a'" [attr.aria-pressed]="sub() === 'a'" (click)="sub.set('a')">{{ t().subs[0] }}</button>
+                <button type="button" [class.on]="sub() === 'b'" [attr.aria-pressed]="sub() === 'b'" (click)="sub.set('b')">{{ t().subs[1] }}</button>
+                <button type="button" [class.on]="sub() === 'c'" [attr.aria-pressed]="sub() === 'c'" (click)="sub.set('c')">{{ t().subs[2] }}</button>
               </div>
             }
           </div>
@@ -238,63 +242,55 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; max-width: 520px; }
-    .mode { display: flex; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 0.76rem; }
-    .mode button.on { background: #f59e0b; color: #1a1205; }
-
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
     .left { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-    .right { flex: 1 1 300px; min-width: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+    .right { flex: 1 1 300px; min-width: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px; }
 
-    .topo { width: 100%; height: auto; background: radial-gradient(ellipse at 50% 50%, #1d2538 0%, #151b29 80%); border: 1px solid var(--border); border-radius: 10px; }
-    .hn { fill: #fff; font-size: 12px; font-weight: 800; text-anchor: middle; }
-    .ln { stroke-width: 2.2; } .ln.a { stroke: #79c0ff; } .ln.b { stroke: #c792ea; }
-    .rtr { fill: #37455f; stroke: #4a5878; stroke-width: 1.2; } .rtr.hot { stroke: #ff6b6b; stroke-width: 2; fill: #3d2a2a; }
-    .rl { fill: #fff; font-size: 9px; font-weight: 700; text-anchor: middle; }
-    .rs { fill: #ffd54f; font-size: 7.5px; text-anchor: middle; }
-    .cap { fill: #8b95b5; font-size: 8px; text-anchor: middle; }
-    .ring { fill: none; stroke: #4a5878; stroke-width: 1.2; }
-    .path { fill: none; stroke-width: 2.4; } .path.ac { stroke: #79c0ff; } .path.bd { stroke: #c792ea; stroke-dasharray: 4 3; }
-    .leg { fill: #9aa4bf; font-size: 8.5px; text-anchor: middle; }
-    .leg .ac { fill: #79c0ff; font-weight: 700; } .leg .bd { fill: #c792ea; font-weight: 700; }
+    .topo { width: 100%; height: auto; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; }
+    .hn { fill: var(--text); font-size: 12px; font-weight: 800; text-anchor: middle; }
+    /* both flows carry traffic: same state, told apart by the dash */
+    .ln { stroke-width: 2.2; stroke: var(--st-act); } .ln.b { stroke-dasharray: 5 3; }
+    .rtr { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.2; } .rtr.hot { stroke: var(--st-dead); stroke-width: 2; fill: var(--st-dead-bg); }
+    .rl { fill: var(--text); font-size: 9px; font-weight: 700; text-anchor: middle; }
+    .rs { fill: var(--st-idle); font-size: 7.5px; text-anchor: middle; }
+    .cap { fill: var(--st-idle); font-size: 8px; text-anchor: middle; }
+    .ring { fill: none; stroke: var(--st-idle-line); stroke-width: 1.2; }
+    .path { fill: none; stroke-width: 2.4; stroke: var(--st-act); } .path.bd { stroke-dasharray: 4 3; }
+    .leg { fill: var(--st-idle); font-size: 8.5px; text-anchor: middle; }
+    .leg .ac, .leg .bd { fill: var(--text); font-weight: 700; }
 
-    .ctrl { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .ctrl { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
     .ctrl label { display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem; color: var(--text-dim); }
-    .ctrl b { color: #ffd54f; font-family: Consolas, monospace; }
-    .ctrl input { width: 100%; accent-color: #f59e0b; }
-    .subs { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-    .subs button { text-align: left; background: #161d2b; border: 1px solid #232b3e; color: var(--text-dim); border-radius: 6px; padding: 6px 8px; cursor: pointer; font-size: 0.72rem; }
-    .subs button.on { border-color: #f59e0b; color: #fff; background: #2b2412; }
+    .ctrl b { color: var(--text); font-family: Consolas, monospace; }
+    .ctrl input { width: 100%; accent-color: var(--st-act); }
+    .seg.subs { display: flex; flex-direction: column; align-items: stretch; margin-top: 8px; }
+    .seg.subs button { text-align: left; }
 
-    .readout { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .readout { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 10px; }
     .ro { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; padding: 3px 0; }
-    .ro span { color: var(--text-dim); } .ro b { color: #7ee787; font-family: Consolas, monospace; text-align: right; }
-    .ro b.bad { color: #ff8a80; }
+    .ro span { color: var(--text-dim); } .ro b { color: var(--text); font-family: Consolas, monospace; text-align: right; }
+    .ro b.bad { color: var(--st-dead-fg); }
 
     .chart { width: 100%; height: auto; display: block; }
-    .ax { stroke: #5c6a8e; stroke-width: 1.2; }
-    .grid { stroke: #2d3750; stroke-width: 1; stroke-dasharray: 3 3; }
-    .tk { fill: #8b95b5; font-size: 9px; text-anchor: middle; font-family: Consolas, monospace; } .tk.end { text-anchor: end; }
-    .axl { fill: #8b95b5; font-size: 9px; text-anchor: middle; }
+    .ax { stroke: var(--st-idle-line); stroke-width: 1.2; }
+    .grid { stroke: var(--w-line); stroke-width: 1; stroke-dasharray: 3 3; }
+    .tk { fill: var(--st-idle); font-size: 9px; text-anchor: middle; font-family: Consolas, monospace; } .tk.end { text-anchor: end; }
+    .axl { fill: var(--st-idle); font-size: 9px; text-anchor: middle; }
     .curve { fill: none; stroke-width: 2.4; transition: opacity 0.2s; }
-    .curve.thr { stroke: #79c0ff; } .curve.dly { stroke: #ff8a80; }
+    /* throughput is traffic getting through; the delay curve is the trouble */
+    .curve.thr { stroke: var(--st-act); } .curve.dly { stroke: var(--st-dead); }
     .curve.dim { opacity: 0.22; }
-    .clab { fill: #cfe3ff; font-size: 9px; font-weight: 700; } .clab.dim { opacity: 0.35; }
-    .cur { stroke: #ffd54f; stroke-width: 1; stroke-dasharray: 2 2; }
-    .dot { fill: #ffd54f; stroke: #1a1205; stroke-width: 1.5; }
+    .clab { fill: var(--text); font-size: 9px; font-weight: 700; } .clab.dim { opacity: 0.35; }
+    .cur { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 2 2; }
+    .dot { fill: var(--text); stroke: var(--w-stage); stroke-width: 1.5; }
     .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.68rem; color: var(--text-dim); margin-top: 4px; }
-    .lt, .ld { display: inline-block; width: 14px; height: 3px; border-radius: 2px; } .lt { background: #79c0ff; } .ld { background: #ff8a80; }
+    .lt, .ld { display: inline-block; width: 14px; height: 3px; border-radius: 2px; } .lt { background: var(--st-act); } .ld { background: var(--st-dead); }
 
-    .status { margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 0.93rem; line-height: 1.5; }
-    .costs { margin-top: 10px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .chead { font-weight: 700; font-size: 0.78rem; color: #fff; margin-bottom: 7px; }
-    .cost { display: flex; gap: 8px; align-items: flex-start; font-size: 0.74rem; line-height: 1.4; padding: 6px 8px; border-radius: 6px; border: 1px solid #232b3e; background: #161d2b; margin-bottom: 4px; opacity: 0.4; transition: opacity 0.3s, border-color 0.3s; color: var(--text); }
-    .cost.on { opacity: 1; border-color: #ff8a8088; background: #241a1d; }
-    .cn { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; background: #3d2a2a; color: #ff8a80; font-weight: 800; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; }
+    .costs { margin-top: 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .chead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 7px; }
+    .cost { display: flex; gap: 8px; align-items: flex-start; font-size: 0.74rem; line-height: 1.4; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--w-line); background: var(--w-stage); margin-bottom: 4px; opacity: 0.4; transition: opacity 0.3s, border-color 0.3s; color: var(--text); }
+    .cost.on { opacity: 1; border-color: var(--st-dead); background: var(--st-dead-bg); }
+    .cn { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--st-dead); color: var(--st-dead-fg); font-weight: 800; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; }
   `,
 })
 export class CongcostDetail {

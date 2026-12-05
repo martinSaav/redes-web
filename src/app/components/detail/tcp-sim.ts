@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { Icon } from '../kit/icon';
 
 interface Flight {
   id: number;
@@ -26,18 +27,18 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
 
 const ES = {
   ...COMMON_ES,
-  title: '🎮 Simulador TCP: cliente ↔ servidor, en vivo',
+  title: 'Simulador TCP: cliente ↔ servidor, en vivo',
   caption:
     'Vos manejás la red: <strong>hacé click en un segmento en vuelo para perderlo</strong> y mirá si TCP se recupera con <strong>3 ACKs duplicados (fast retransmit)</strong> o por <strong>timeout</strong>.',
-  send: '📤 Enviar',
+  send: 'Enviar',
   window: 'ventana',
   phase: 'fase',
   dupAcks: 'ACKs duplicados',
   spark: 'cwnd en el tiempo',
-  client: '💻 CLIENTE',
-  hint: '— el canal · click en un segmento o ACK = 💥 se pierde —',
+  client: 'CLIENTE',
+  hint: '— el canal · click en un segmento o ACK = se pierde —',
   lose: 'Click para perder',
-  server: '🖥 SERVIDOR',
+  server: 'SERVIDOR',
   expects: 'espera',
   legOk: 'ACKeado',
   legSent: 'enviado, sin ACK',
@@ -46,48 +47,48 @@ const ES = {
   legDel: 'entregado a la app',
   legTmr: 'timer RTO corriendo',
   intro:
-    'Arrancá con ▶ Auto (o mandá segmentos con 📤). Cuando haya varios en vuelo, hacé <strong>click en uno</strong> para perderlo y observá el cwnd y los ACKs duplicados.',
+    'Arrancá con Auto (o mandá segmentos con Enviar). Cuando haya varios en vuelo, hacé <strong>click en uno</strong> para perderlo y observá el cwnd y los ACKs duplicados.',
   sent: (seq: number, inFlight: number, win: number) =>
-    '📤 Cliente: sale <strong>seq ' + seq + '</strong>. En vuelo: ' + inFlight + ' (ventana ' + win + ').',
+    'Cliente: sale <strong>seq ' + seq + '</strong>. En vuelo: ' + inFlight + ' (ventana ' + win + ').',
   lost: (what: string) =>
-    '💥 ¡Perdiste <strong>' + what + '</strong>! Mirá qué gatilla: 3 ACKs duplicados (fast retransmit) o, si el flujo se corta, un timeout.',
+    '¡Perdiste <strong>' + what + '</strong>! Mirá qué gatilla: 3 ACKs duplicados (fast retransmit) o, si el flujo se corta, un timeout.',
   inOrder: (seq: number, r: number) =>
-    '📥 Servidor: <strong>seq ' + seq + '</strong> en orden → entrego a la app y ACKeo pidiendo <strong>' + r + '</strong> (acumulativo).',
+    'Servidor: <strong>seq ' + seq + '</strong> en orden → entrego a la app y ACKeo pidiendo <strong>' + r + '</strong> (acumulativo).',
   outOfOrder: (seq: number, r: number) =>
-    '📥 Servidor: seq ' + seq + ' fuera de orden → lo <strong>BUFFEREO</strong> (violeta) y mando <strong>ACK duplicado</strong> pidiendo ' + r + '.',
+    'Servidor: seq ' + seq + ' fuera de orden → lo <strong>BUFFEREO</strong> (ámbar: espera el hueco) y mando <strong>ACK duplicado</strong> pidiendo ' + r + '.',
   leaveFr: (ack: number, ss: number) =>
-    '✅ Cliente: ACK ' + ack + ' confirma la retransmisión → sale de <strong>fast recovery</strong>, cwnd = ssthresh = ' + ss + ' (congestion avoidance).',
+    'Cliente: ACK ' + ack + ' confirma la retransmisión → sale de <strong>fast recovery</strong>, cwnd = ssthresh = ' + ss + ' (congestion avoidance).',
   ss: (ack: number, cwnd: number) =>
-    '✅ Cliente: ACK ' + ack + ' nuevo → <strong>slow start</strong>: cwnd = ' + cwnd + ' (se duplica cada RTT).',
+    'Cliente: ACK ' + ack + ' nuevo → <strong>slow start</strong>: cwnd = ' + cwnd + ' (se duplica cada RTT).',
   ca: (ack: number, cwnd: string) =>
-    '✅ Cliente: ACK ' + ack + ' nuevo → <strong>congestion avoidance</strong>: cwnd sube +1/cwnd (≈ ' + cwnd + ').',
+    'Cliente: ACK ' + ack + ' nuevo → <strong>congestion avoidance</strong>: cwnd sube +1/cwnd (≈ ' + cwnd + ').',
   fastRetx: (base: number, nss: number, cwnd: number) =>
-    '⚡ <strong>3 ACKs duplicados</strong> → <strong>FAST RETRANSMIT</strong> de seq ' + base + ' sin esperar timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + cwnd + ' (fast recovery). Es la señal LEVE: los ACKs siguen fluyendo.',
+    '<strong>3 ACKs duplicados</strong> → <strong>FAST RETRANSMIT</strong> de seq ' + base + ' sin esperar timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + cwnd + ' (fast recovery). Es la señal LEVE: los ACKs siguen fluyendo.',
   inflate: (d: number, cwnd: number) =>
-    '✅ Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
+    'Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
   dup: (ack: number, d: number) =>
-    '✅ Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit — todavía falta.',
+    'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit — todavía falta.',
   timeout: (base: number, nss: number) =>
-    '⏰ <strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.',
+    '<strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.',
   done: (n: number) =>
-    '🎉 <strong>Transferencia completa</strong>: los ' + n + ' segmentos entregados en orden. Fijate en la curva de cwnd: el arranque exponencial (slow start) y los "dientes de sierra" que dejó cada pérdida (AIMD).',
-  resetMsg: 'Reiniciado. Arrancá con ▶ Auto y, cuando la ventana crezca, tirá un segmento para ver fast retransmit vs timeout.',
+    '<strong>Transferencia completa</strong>: los ' + n + ' segmentos entregados en orden. Fijate en la curva de cwnd: el arranque exponencial (slow start) y los "dientes de sierra" que dejó cada pérdida (AIMD).',
+  resetMsg: 'Reiniciado. Arrancá con Auto y, cuando la ventana crezca, tirá un segmento para ver fast retransmit vs timeout.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🎮 TCP simulator: client ↔ server, live',
+  title: 'TCP simulator: client ↔ server, live',
   caption:
     'You run the network: <strong>click a segment in flight to lose it</strong> and see whether TCP recovers with <strong>3 duplicate ACKs (fast retransmit)</strong> or through a <strong>timeout</strong>.',
-  send: '📤 Send',
+  send: 'Send',
   window: 'window',
   phase: 'phase',
   dupAcks: 'duplicate ACKs',
   spark: 'cwnd over time',
-  client: '💻 CLIENT',
-  hint: '— the channel · click a segment or ACK = 💥 it gets lost —',
+  client: 'CLIENT',
+  hint: '— the channel · click a segment or ACK = it gets lost —',
   lose: 'Click to lose it',
-  server: '🖥 SERVER',
+  server: 'SERVER',
   expects: 'expects',
   legOk: 'ACKed',
   legSent: 'sent, not ACKed',
@@ -96,38 +97,39 @@ const EN: typeof ES = {
   legDel: 'delivered to the app',
   legTmr: 'RTO timer running',
   intro:
-    'Start with ▶ Auto (or send segments with 📤). When several are in flight, <strong>click one</strong> to lose it and watch cwnd and the duplicate ACKs.',
+    'Start with Auto (or send segments with Send). When several are in flight, <strong>click one</strong> to lose it and watch cwnd and the duplicate ACKs.',
   sent: (seq, inFlight, win) =>
-    '📤 Client: <strong>seq ' + seq + '</strong> goes out. In flight: ' + inFlight + ' (window ' + win + ').',
+    'Client: <strong>seq ' + seq + '</strong> goes out. In flight: ' + inFlight + ' (window ' + win + ').',
   lost: (what) =>
-    '💥 You lost <strong>' + what + '</strong>! See what it triggers: 3 duplicate ACKs (fast retransmit) or, if the flow stops, a timeout.',
+    'You lost <strong>' + what + '</strong>! See what it triggers: 3 duplicate ACKs (fast retransmit) or, if the flow stops, a timeout.',
   inOrder: (seq, r) =>
-    '📥 Server: <strong>seq ' + seq + '</strong> in order → I deliver it to the app and ACK asking for <strong>' + r + '</strong> (cumulative).',
+    'Server: <strong>seq ' + seq + '</strong> in order → I deliver it to the app and ACK asking for <strong>' + r + '</strong> (cumulative).',
   outOfOrder: (seq, r) =>
-    '📥 Server: seq ' + seq + ' out of order → I <strong>BUFFER</strong> it (purple) and send a <strong>duplicate ACK</strong> asking for ' + r + '.',
+    'Server: seq ' + seq + ' out of order → I <strong>BUFFER</strong> it (amber: waiting for the gap) and send a <strong>duplicate ACK</strong> asking for ' + r + '.',
   leaveFr: (ack, ss) =>
-    '✅ Client: ACK ' + ack + ' confirms the retransmission → leaves <strong>fast recovery</strong>, cwnd = ssthresh = ' + ss + ' (congestion avoidance).',
+    'Client: ACK ' + ack + ' confirms the retransmission → leaves <strong>fast recovery</strong>, cwnd = ssthresh = ' + ss + ' (congestion avoidance).',
   ss: (ack, cwnd) =>
-    '✅ Client: new ACK ' + ack + ' → <strong>slow start</strong>: cwnd = ' + cwnd + ' (it doubles every RTT).',
+    'Client: new ACK ' + ack + ' → <strong>slow start</strong>: cwnd = ' + cwnd + ' (it doubles every RTT).',
   ca: (ack, cwnd) =>
-    '✅ Client: new ACK ' + ack + ' → <strong>congestion avoidance</strong>: cwnd grows by +1/cwnd (≈ ' + cwnd + ').',
+    'Client: new ACK ' + ack + ' → <strong>congestion avoidance</strong>: cwnd grows by +1/cwnd (≈ ' + cwnd + ').',
   fastRetx: (base, nss, cwnd) =>
-    '⚡ <strong>3 duplicate ACKs</strong> → <strong>FAST RETRANSMIT</strong> of seq ' + base + ' without waiting for a timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + cwnd + ' (fast recovery). It is the MILD signal: ACKs keep flowing.',
+    '<strong>3 duplicate ACKs</strong> → <strong>FAST RETRANSMIT</strong> of seq ' + base + ' without waiting for a timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + cwnd + ' (fast recovery). It is the MILD signal: ACKs keep flowing.',
   inflate: (d, cwnd) =>
-    '✅ Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
+    'Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
   dup: (ack, d) =>
-    '✅ Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires — not there yet.',
+    'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires — not there yet.',
   timeout: (base, nss) =>
-    '⏰ <strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). Not enough ACKs arrived for fast retransmit.',
+    '<strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). Not enough ACKs arrived for fast retransmit.',
   done: (n) =>
-    '🎉 <strong>Transfer complete</strong>: all ' + n + ' segments delivered in order. Look at the cwnd curve: the exponential start (slow start) and the "sawtooth" each loss left behind (AIMD).',
-  resetMsg: 'Reset. Start with ▶ Auto and, once the window grows, drop a segment to see fast retransmit vs timeout.',
+    '<strong>Transfer complete</strong>: all ' + n + ' segments delivered in order. Look at the cwnd curve: the exponential start (slow start) and the "sawtooth" each loss left behind (AIMD).',
+  resetMsg: 'Reset. Start with Auto and, once the window grows, drop a segment to see fast retransmit vs timeout.',
 };
 
 type Text = typeof ES;
 
 @Component({
   selector: 'app-tcp-sim',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -137,14 +139,18 @@ type Text = typeof ES;
           <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
-          <button class="ctl send" (click)="send()" [disabled]="!canSend()">{{ t().send }}</button>
-          <button class="ctl" [class.autoOn]="auto()" (click)="toggleAuto()">
-            {{ auto() ? t().autoPause : t().autoPlay }}
+          <button type="button" class="btn primary" (click)="send()" [disabled]="!canSend()">
+            <app-icon name="next" /> {{ t().send }}
           </button>
-          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
-          <div class="speeds">
+          <button type="button" class="btn" [attr.aria-pressed]="auto()" (click)="toggleAuto()">
+            <app-icon [name]="auto() ? 'pause' : 'play'" /> {{ auto() ? t().autoPause : t().autoPlay }}
+          </button>
+          <button type="button" class="btn icon" (click)="reset()" [title]="t().reset" [attr.aria-label]="t().reset">
+            <app-icon name="reset" />
+          </button>
+          <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
             }
           </div>
         </div>
@@ -167,7 +173,7 @@ type Text = typeof ES;
           </div>
           <div class="metric">
             <span class="mlab">{{ t().phase }}</span>
-            <span class="phase" [class]="phase()">{{ phaseLabel() }}</span>
+            <span class="chip phase" [class.act]="phase() !== 'fr'" [class.want]="phase() === 'fr'">{{ phaseLabel() }}</span>
           </div>
           <div class="metric">
             <span class="mlab">{{ t().dupAcks }}</span>
@@ -184,7 +190,7 @@ type Text = typeof ES;
               <circle [attr.cx]="m.x" [attr.cy]="m.y" r="2.4" [class]="m.cls" />
             }
           </svg>
-          <div class="sparklab">{{ t().spark }} · <i class="dot fr"></i> fast retransmit · <i class="dot to"></i> timeout</div>
+          <div class="sparklab">{{ t().spark }} · <i class="mk fr"></i> fast retransmit · <i class="mk to"></i> timeout</div>
         </div>
       </div>
 
@@ -252,12 +258,12 @@ type Text = typeof ES;
       </div>
 
       <div class="legend">
-        <span><i class="lg ok"></i> {{ t().legOk }}</span>
-        <span><i class="lg sent"></i> {{ t().legSent }}</span>
-        <span><i class="lg ready"></i> {{ t().legReady }}</span>
-        <span><i class="lg buf"></i> {{ t().legBuf }}</span>
-        <span><i class="lg del"></i> {{ t().legDel }}</span>
-        <span><i class="lg tmr"></i> {{ t().legTmr }}</span>
+        <span class="chip ok">{{ t().legOk }}</span>
+        <span class="chip act">{{ t().legSent }}</span>
+        <span class="chip">{{ t().legReady }}</span>
+        <span class="chip want">{{ t().legBuf }}</span>
+        <span class="chip ok">{{ t().legDel }}</span>
+        <span class="chip want">{{ t().legTmr }}</span>
       </div>
 
       <div class="status" [class.done]="done()">
@@ -266,96 +272,73 @@ type Text = typeof ES;
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; max-width: 500px; }
-    .caption ::ng-deep strong { color: #ffd54f; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.send { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; }
-    .ctl.send:hover:not(:disabled) { background: #388bfd; }
-    .ctl.autoOn { background: #2ea043; border-color: #2ea043; color: #fff; font-weight: 700; }
-    .speeds { display: flex; gap: 2px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
+    .caption ::ng-deep strong { color: var(--text); }
 
     .cpanel { display: flex; gap: 12px; align-items: stretch; margin-bottom: 12px; flex-wrap: wrap; }
     .metrics { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 300px; }
-    .metric { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; justify-content: center; min-width: 92px; }
+    .metric { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; justify-content: center; min-width: 92px; }
     .metric.big { min-width: 110px; }
-    .mlab { font-size: 0.6rem; color: #5c6a8e; text-transform: uppercase; letter-spacing: 0.03em; }
-    .mval { font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 800; color: #cfe3ff; }
-    .mval small { font-size: 0.6rem; color: #5c6a8e; font-weight: 500; }
-    .mval.cw { font-size: 1.5rem; color: #7ee787; }
-    .mval.dup { color: #8b95b5; }
-    .mval.dup.hot { color: #ffd54f; }
-    .phase { font-size: 0.78rem; font-weight: 800; padding: 3px 8px; border-radius: 7px; text-align: center; width: fit-content; }
-    .phase.ss { background: #16281c; color: #7ee787; border: 1px solid #2ea043; }
-    .phase.ca { background: #14243d; color: #79c0ff; border: 1px solid #1f6feb; }
-    .phase.fr { background: #2d1d47; color: #d2b9ff; border: 1px solid #a78bfa; }
+    .mlab { font-size: 0.6rem; color: var(--st-idle); text-transform: uppercase; letter-spacing: 0.03em; }
+    .mval { font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .mval small { font-size: 0.6rem; color: var(--st-idle); font-weight: 500; }
+    .mval.cw { font-size: 1.5rem; color: var(--text); }
+    .mval.dup { color: var(--st-idle); }
+    .mval.dup.hot { color: var(--st-wait-fg); }
+    .phase { width: fit-content; }
 
-    .spark { width: 260px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+    .spark { width: 260px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
     .spark svg { width: 100%; height: 62px; }
-    .ssline { stroke: #a78bfa; stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
-    .cwline { fill: none; stroke: #7ee787; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-    circle.fr { fill: #a78bfa; } circle.to { fill: #ef5350; }
-    .sparklab { font-size: 0.58rem; color: #5c6a8e; margin-top: 4px; }
-    .sparklab .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; vertical-align: 0; margin: 0 1px 0 4px; }
-    .sparklab .dot.fr { background: #a78bfa; } .sparklab .dot.to { background: #ef5350; }
+    .ssline { stroke: var(--st-idle); stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+    .cwline { fill: none; stroke: var(--st-act); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+    /* fast retransmit recovers (waiting for the gap); a timeout is the hard failure */
+    circle.fr { fill: var(--st-wait); } circle.to { fill: var(--st-dead); }
+    .sparklab { font-size: 0.58rem; color: var(--st-idle); margin-top: 4px; }
+    .sparklab .mk { display: inline-block; width: 7px; height: 7px; border-radius: 50%; vertical-align: 0; margin: 0 1px 0 4px; }
+    .sparklab .mk.fr { background: var(--st-wait); } .sparklab .mk.to { background: var(--st-dead); }
 
-    .board { background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; padding: 14px; overflow: hidden; }
+    .board { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 14px; overflow: hidden; }
     .strip-row { display: flex; align-items: center; gap: 12px; }
     .side-label { width: 100px; flex-shrink: 0; font-size: 0.74rem; font-weight: 800; color: var(--text-dim); display: flex; flex-direction: column; }
-    .side-label small { font-weight: 500; color: #5c6a8e; font-family: Consolas, monospace; font-size: 0.64rem; }
+    .side-label small { font-weight: 500; color: var(--st-idle); font-family: Consolas, monospace; font-size: 0.64rem; }
     .strip { position: relative; flex: 1; display: flex; gap: 0; padding: 8px 0; }
     .sq {
       position: relative; flex: 1; margin: 0 2px; height: 40px; border-radius: 7px;
       display: flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 0.8rem; font-family: Consolas, monospace;
-      background: #1a2132; color: #5c6a8e; border: 1.5px solid #2d3750;
+      background: var(--w-card); color: var(--st-idle); border: 1.5px solid var(--w-line);
       transition: background 0.25s, border-color 0.25s, color 0.25s;
     }
-    .sq.ok { background: #1d3b26; border-color: #2ea043; color: #7ee787; }
-    .sq.sent { background: #3b3418; border-color: #d29922; color: #ffd54f; }
-    .sq.ready { background: #172036; border-color: #1f6feb; border-style: dashed; color: #79c0ff; }
-    .sq.buf { background: #2d1d47; border-color: #a78bfa; color: #d2b9ff; }
-    .sq.del { background: #14331f; border-color: #2ea043; color: #7ee787; }
-    .tbar { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; background: #0b0f19; border-radius: 2px; overflow: hidden; }
-    .tfill { height: 100%; background: #ef5350; border-radius: 2px; }
-    .pointer { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); color: #ffd54f; font-size: 0.7rem; }
+    .sq.ok { background: var(--st-ok-bg); border-color: var(--st-ok); color: var(--st-ok-fg); }
+    .sq.sent { background: var(--st-act-bg); border-color: var(--st-act); color: var(--st-act-fg); }
+    .sq.ready { background: var(--w-card); border-color: var(--st-idle-line); border-style: dashed; color: var(--text); }
+    .sq.buf { background: var(--st-wait-bg); border-color: var(--st-wait); color: var(--st-wait-fg); }
+    .sq.del { background: var(--st-ok-bg); border-color: var(--st-ok); color: var(--st-ok-fg); }
+    .tbar { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; background: var(--w-stage); border-radius: 2px; overflow: hidden; }
+    .tfill { height: 100%; background: var(--st-wait); border-radius: 2px; }
+    .pointer { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); color: var(--text); font-size: 0.7rem; }
     .window {
-      position: absolute; top: 0; bottom: 0; border: 2px solid #ffd54f; border-radius: 10px;
+      position: absolute; top: 0; bottom: 0; border: 2px solid var(--text-dim); border-radius: 10px;
       pointer-events: none; transition: left 0.45s ease, width 0.45s ease; z-index: 2;
     }
-    .wlabel { position: absolute; top: -10px; left: 6px; background: #171e2e; color: #ffd54f; font-size: 0.62rem; font-weight: 700; padding: 0 5px; border-radius: 4px; white-space: nowrap; }
+    .wlabel { position: absolute; top: -10px; left: 6px; background: var(--w-stage); color: var(--text); font-size: 0.62rem; font-weight: 700; padding: 0 5px; border-radius: 4px; white-space: nowrap; }
 
-    .channel { position: relative; height: 190px; margin: 6px 0 6px 112px; border-top: 1px dashed #2d3750; border-bottom: 1px dashed #2d3750; }
-    .channel-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #39445f; font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
+    .channel { position: relative; height: 190px; margin: 6px 0 6px 112px; border-top: 1px dashed var(--w-line); border-bottom: 1px dashed var(--w-line); }
+    .channel-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--st-idle); font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
     .flight {
       position: absolute; transform: translateX(-50%); z-index: 3;
-      background: #ffd54f; color: #1a1a1a; border: none; border-radius: 6px;
+      background: var(--st-act-bg); color: var(--st-act-fg); border: 1.5px solid var(--st-act); border-radius: 6px;
       font-family: Consolas, monospace; font-weight: 800; font-size: 0.72rem;
-      padding: 4px 7px; cursor: crosshair; box-shadow: 0 0 12px rgba(255, 213, 79, 0.5); white-space: nowrap;
+      padding: 4px 7px; cursor: crosshair; white-space: nowrap;
     }
-    .flight.ack { background: #7ee787; box-shadow: 0 0 12px rgba(126, 231, 135, 0.5); }
-    .flight.retx { background: #ef9a9a; box-shadow: 0 0 12px rgba(239, 154, 154, 0.6); }
-    .flight.lost { cursor: default; }
-    .flight:hover:not(.lost) { outline: 2px solid #fff; }
+    .flight.ack { background: var(--st-ok-bg); border-color: var(--st-ok); color: var(--st-ok-fg); }
+    /* a retransmission is still data in flight: dashed, same state */
+    .flight.retx { border-style: dashed; }
+    .flight.lost { cursor: default; background: var(--st-dead-bg); border-color: var(--st-dead); border-style: dashed; color: var(--st-dead-fg); }
+    .flight:hover:not(.lost) { outline: 2px solid var(--text); }
 
-    .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 0.75rem; color: var(--text-dim); }
-    .lg { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: -2px; margin-right: 5px; border: 1.5px solid transparent; }
-    .lg.ok { background: #1d3b26; border-color: #2ea043; }
-    .lg.sent { background: #3b3418; border-color: #d29922; }
-    .lg.ready { background: #172036; border-color: #1f6feb; border-style: dashed; }
-    .lg.buf { background: #2d1d47; border-color: #a78bfa; }
-    .lg.del { background: #14331f; border-color: #2ea043; }
-    .lg.tmr { background: #ef5350; }
+    .legend { margin-top: 10px; }
 
-    .status { margin-top: 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 46px; font-size: 0.93rem; display: flex; align-items: center; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
+    .status { margin-top: 10px; min-height: 46px; display: flex; align-items: center; }
   `,
 })
 export class TcpSim implements OnDestroy {

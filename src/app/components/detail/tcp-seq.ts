@@ -6,14 +6,16 @@ import {
   signal,
 } from '@angular/core';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { Icon } from '../kit/icon';
 
 interface SeqMsg {
   from: 'c' | 's';
   t0: number;
   t1: number;
   label: string;
-  color: string;
+  /** an ACK reports back (ok); every other segment is in flight (active) */
+  ack?: boolean;
   lost?: boolean;
 }
 interface SeqState {
@@ -27,20 +29,20 @@ interface SeqAnn {
 }
 
 const MSGS: SeqMsg[] = [
-  { from: 'c', t0: 500, t1: 2000, label: 'SYN · seq=100', color: '#ffd54f' },
-  { from: 's', t0: 2600, t1: 4100, label: 'SYN-ACK · seq=300, ack=101', color: '#ffd54f' },
-  { from: 'c', t0: 4700, t1: 6200, label: 'ACK · ack=301', color: '#ffd54f' },
-  { from: 'c', t0: 7000, t1: 8500, label: 'DATA · seq=101 · 500 B', color: '#80d8ff' },
-  { from: 'c', t0: 7700, t1: 9200, label: 'DATA · seq=601 · 500 B', color: '#80d8ff' },
-  { from: 's', t0: 9100, t1: 10600, label: 'ACK · ack=601', color: '#a5d6a7' },
-  { from: 's', t0: 9800, t1: 11300, label: 'ACK · ack=1101', color: '#a5d6a7' },
-  { from: 'c', t0: 12200, t1: 13700, label: 'DATA · seq=1101 · 500 B', color: '#80d8ff', lost: true },
-  { from: 'c', t0: 17200, t1: 18700, label: 'DATA · seq=1101 ↻ retransmisión', color: '#ef9a9a' },
-  { from: 's', t0: 19200, t1: 20700, label: 'ACK · ack=1601', color: '#a5d6a7' },
-  { from: 'c', t0: 21600, t1: 23100, label: 'FIN · seq=1601', color: '#ce93d8' },
-  { from: 's', t0: 23700, t1: 25200, label: 'ACK · ack=1602', color: '#ce93d8' },
-  { from: 's', t0: 25800, t1: 27300, label: 'FIN · seq=801', color: '#ce93d8' },
-  { from: 'c', t0: 27900, t1: 29400, label: 'ACK · ack=802', color: '#ce93d8' },
+  { from: 'c', t0: 500, t1: 2000, label: 'SYN · seq=100' },
+  { from: 's', t0: 2600, t1: 4100, label: 'SYN-ACK · seq=300, ack=101' },
+  { from: 'c', t0: 4700, t1: 6200, label: 'ACK · ack=301', ack: true },
+  { from: 'c', t0: 7000, t1: 8500, label: 'DATA · seq=101 · 500 B' },
+  { from: 'c', t0: 7700, t1: 9200, label: 'DATA · seq=601 · 500 B' },
+  { from: 's', t0: 9100, t1: 10600, label: 'ACK · ack=601', ack: true },
+  { from: 's', t0: 9800, t1: 11300, label: 'ACK · ack=1101', ack: true },
+  { from: 'c', t0: 12200, t1: 13700, label: 'DATA · seq=1101 · 500 B', lost: true },
+  { from: 'c', t0: 17200, t1: 18700, label: 'DATA · seq=1101 ↻ retransmisión' },
+  { from: 's', t0: 19200, t1: 20700, label: 'ACK · ack=1601', ack: true },
+  { from: 'c', t0: 21600, t1: 23100, label: 'FIN · seq=1601' },
+  { from: 's', t0: 23700, t1: 25200, label: 'ACK · ack=1602', ack: true },
+  { from: 's', t0: 25800, t1: 27300, label: 'FIN · seq=801' },
+  { from: 'c', t0: 27900, t1: 29400, label: 'ACK · ack=802', ack: true },
 ];
 
 const STATES: SeqState[] = [
@@ -65,9 +67,9 @@ const ANNS: SeqAnn[] = [
   { t: 4700, text: '3. <strong>ACK</strong> (ack=301): ambos <strong>ESTABLISHED</strong>. ¿Por qué 3 vías? Cada lado confirma que el otro recibió su ISN, y un SYN viejo duplicado no crea conexiones fantasma.' },
   { t: 6800, text: '<strong>Fase 2 — Datos</strong>: TCP numera <strong>BYTES</strong>, no segmentos. Dos segmentos de 500 bytes salen pipelined: seq=101 y seq=601.' },
   { t: 9100, text: 'ACKs <strong>acumulativos</strong>: ack=601 significa "recibí todo hasta el byte 600, espero el 601". ack=1101 confirma los dos de una.' },
-  { t: 11900, text: '<strong>Fase 3 — Pérdida</strong>: sale seq=1101 y el <strong>timer RTO</strong> arranca a correr (barra roja a la izquierda). RTO = EstimatedRTT + 4·DevRTT.' },
-  { t: 13800, text: '💥 El segmento <strong>se perdió</strong> en la red. El cliente no lo sabe: solo hay silencio — el ACK que no llega. El timer sigue consumiéndose…' },
-  { t: 17000, text: '⏰ <strong>TIMEOUT</strong>: venció el RTO. Retransmite el segmento más viejo sin confirmar y <strong>duplica el RTO</strong> (backoff exponencial — si la red anda mal, no la martilles).' },
+  { t: 11900, text: '<strong>Fase 3 — Pérdida</strong>: sale seq=1101 y el <strong>timer RTO</strong> arranca a correr (barra ámbar a la izquierda). RTO = EstimatedRTT + 4·DevRTT.' },
+  { t: 13800, text: 'El segmento <strong>se perdió</strong> en la red. El cliente no lo sabe: solo hay silencio — el ACK que no llega. El timer sigue consumiéndose…' },
+  { t: 17000, text: '<strong>TIMEOUT</strong>: venció el RTO. Retransmite el segmento más viejo sin confirmar y <strong>duplica el RTO</strong> (backoff exponencial — si la red anda mal, no la martilles).' },
   { t: 19300, text: 'ack=1601 confirma la retransmisión. Recuperado sin intervención de nadie: eso es <strong>transferencia confiable</strong> sobre una red que pierde paquetes.' },
   { t: 21500, text: '<strong>Fase 4 — Cierre en 4 vías</strong>: TCP es full-duplex, así que <strong>cada dirección se cierra por separado</strong>. El cliente manda FIN → FIN_WAIT_1.' },
   { t: 23700, text: 'El server ACKea el FIN y queda en <strong>CLOSE_WAIT</strong>: su dirección sigue abierta, puede terminar de mandar lo que le quede.' },
@@ -83,23 +85,25 @@ const XS = 565;
 
 const ES = {
   ...COMMON_ES,
-  title: '▶ TCP en detalle: diagrama de secuencia completo',
+  title: 'TCP en detalle: diagrama de secuencia completo',
   caption: 'Handshake · datos con seq/ack reales · pérdida + timeout · cierre en 4 vías. Los estados cambian en vivo.',
-  phases: ['🤝 Handshake', '📦 Datos', '💥 Pérdida', '👋 Cierre'],
+  phase: 'Fase',
+  phases: ['Handshake', 'Datos', 'Pérdida', 'Cierre'],
   client: 'Cliente',
   server: 'Servidor',
   time: 'tiempo ↓',
   retx: 'retransmisión',
   anns: ANNS.map((a) => a.text),
   done: '<strong>Ciclo de vida completo.</strong> Conexión establecida (3 vías), datos numerados por byte con ACKs acumulativos, una pérdida recuperada por timeout, y cierre ordenado en 4 vías con TIME_WAIT. Todo el estado vive SOLO en los extremos: la red nunca se enteró.',
-  idle: 'Presioná ▶ Play — o saltá directo a una fase con los botones de arriba. El diagrama se va acumulando: al final tenés la foto completa para repasar.',
+  idle: 'Presioná Reproducir — o saltá directo a una fase con los botones de arriba. El diagrama se va acumulando: al final tenés la foto completa para repasar.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '▶ TCP in detail: the complete sequence diagram',
+  title: 'TCP in detail: the complete sequence diagram',
   caption: 'Handshake · data with real seq/ack · loss + timeout · 4-way close. The states change live.',
-  phases: ['🤝 Handshake', '📦 Data', '💥 Loss', '👋 Close'],
+  phase: 'Phase',
+  phases: ['Handshake', 'Data', 'Loss', 'Close'],
   client: 'Client',
   server: 'Server',
   time: 'time ↓',
@@ -111,9 +115,9 @@ const EN: typeof ES = {
     '3. <strong>ACK</strong> (ack=301): both <strong>ESTABLISHED</strong>. Why 3 ways? Each side confirms that the other received its ISN, and an old duplicate SYN does not create ghost connections.',
     '<strong>Phase 2 — Data</strong>: TCP numbers <strong>BYTES</strong>, not segments. Two 500-byte segments go out pipelined: seq=101 and seq=601.',
     '<strong>Cumulative</strong> ACKs: ack=601 means "I got everything up to byte 600, I expect 601". ack=1101 confirms both at once.',
-    '<strong>Phase 3 — Loss</strong>: seq=1101 goes out and the <strong>RTO timer</strong> starts running (red bar on the left). RTO = EstimatedRTT + 4·DevRTT.',
-    '💥 The segment <strong>was lost</strong> in the network. The client does not know it: there is only silence — the ACK that never comes. The timer keeps running down…',
-    '⏰ <strong>TIMEOUT</strong>: the RTO expired. It retransmits the oldest unacknowledged segment and <strong>doubles the RTO</strong> (exponential backoff — if the network is struggling, don’t hammer it).',
+    '<strong>Phase 3 — Loss</strong>: seq=1101 goes out and the <strong>RTO timer</strong> starts running (amber bar on the left). RTO = EstimatedRTT + 4·DevRTT.',
+    'The segment <strong>was lost</strong> in the network. The client does not know it: there is only silence — the ACK that never comes. The timer keeps running down…',
+    '<strong>TIMEOUT</strong>: the RTO expired. It retransmits the oldest unacknowledged segment and <strong>doubles the RTO</strong> (exponential backoff — if the network is struggling, don’t hammer it).',
     'ack=1601 confirms the retransmission. Recovered without anyone stepping in: that is <strong>reliable transfer</strong> over a network that loses packets.',
     '<strong>Phase 4 — 4-way close</strong>: TCP is full-duplex, so <strong>each direction is closed separately</strong>. The client sends FIN → FIN_WAIT_1.',
     'The server ACKs the FIN and stays in <strong>CLOSE_WAIT</strong>: its direction is still open, it can finish sending whatever it has left.',
@@ -121,11 +125,12 @@ const EN: typeof ES = {
     'Final ACK. The client waits in <strong>TIME_WAIT</strong> (~2·MSL): it can re-ACK if the ACK gets lost, and it lets stray segments die before the 4-tuple is reused.',
   ],
   done: '<strong>Complete life cycle.</strong> Connection established (3-way), data numbered by byte with cumulative ACKs, a loss recovered by timeout, and an orderly 4-way close with TIME_WAIT. All the state lives ONLY at the ends: the network never knew.',
-  idle: 'Press ▶ Play — or jump straight to a phase with the buttons above. The diagram builds up: at the end you have the full picture to review.',
+  idle: 'Press Play — or jump straight to a phase with the buttons above. The diagram builds up: at the end you have the full picture to review.',
 };
 
 @Component({
   selector: 'app-tcp-seq',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -135,21 +140,29 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
+          <button type="button" class="btn primary" (click)="toggle()">
+            @if (playing()) {
+              <app-icon name="pause" /> {{ t().pause }}
+            } @else if (finished()) {
+              <app-icon name="reset" /> {{ t().replay }}
+            } @else {
+              <app-icon name="play" /> {{ t().play }}
+            }
           </button>
-          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
-          <div class="speeds">
+          <button type="button" class="btn icon" (click)="reset()" [title]="t().reset" [attr.aria-label]="t().reset">
+            <app-icon name="reset" />
+          </button>
+          <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
             }
           </div>
         </div>
       </div>
 
-      <div class="phases">
+      <div class="seg phases" role="group" [attr.aria-label]="t().phase">
         @for (ph of phases; track ph.t; let pi = $index) {
-          <button class="phase" [class.on]="currentPhase() === ph.t" (click)="jumpTo(ph.t)">
+          <button type="button" [class.on]="currentPhase() === ph.t" [attr.aria-pressed]="currentPhase() === ph.t" (click)="jumpTo(ph.t)">
             {{ t().phases[pi] }}
           </button>
         }
@@ -157,31 +170,31 @@ const EN: typeof ES = {
 
       <svg viewBox="0 0 780 810" preserveAspectRatio="xMidYMid meet">
         <!-- cabeceras -->
-        <rect [attr.x]="xc - 70" y="18" width="140" height="40" rx="9" fill="#4caf50" />
-        <text [attr.x]="xc" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">{{ t().client }}</text>
-        <rect [attr.x]="xs - 70" y="18" width="140" height="40" rx="9" fill="#1976d2" />
-        <text [attr.x]="xs" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">{{ t().server }}</text>
+        <rect [attr.x]="xc - 70" y="18" width="140" height="40" rx="9" class="host" />
+        <text [attr.x]="xc" y="43" text-anchor="middle" class="hname">{{ t().client }}</text>
+        <rect [attr.x]="xs - 70" y="18" width="140" height="40" rx="9" class="host" />
+        <text [attr.x]="xs" y="43" text-anchor="middle" class="hname">{{ t().server }}</text>
 
         <!-- badges de estado actual -->
-        <rect [attr.x]="xc - 66" y="64" width="132" height="22" rx="11" fill="#0b0f19" stroke="#4caf50" />
-        <text [attr.x]="xc" y="79" text-anchor="middle" fill="#7ee787" font-size="11.5" font-weight="700" font-family="Consolas, monospace">{{ stateOf('c') }}</text>
-        <rect [attr.x]="xs - 66" y="64" width="132" height="22" rx="11" fill="#0b0f19" stroke="#1976d2" />
-        <text [attr.x]="xs" y="79" text-anchor="middle" fill="#79c0ff" font-size="11.5" font-weight="700" font-family="Consolas, monospace">{{ stateOf('s') }}</text>
+        <rect [attr.x]="xc - 66" y="64" width="132" height="22" rx="11" class="badge" />
+        <text [attr.x]="xc" y="79" text-anchor="middle" class="btext">{{ stateOf('c') }}</text>
+        <rect [attr.x]="xs - 66" y="64" width="132" height="22" rx="11" class="badge" />
+        <text [attr.x]="xs" y="79" text-anchor="middle" class="btext">{{ stateOf('s') }}</text>
 
         <!-- líneas de vida -->
-        <line [attr.x1]="xc" [attr.y1]="yTop - 6" [attr.x2]="xc" [attr.y2]="timeY()" stroke="#3d4a6b" stroke-width="2.5" />
-        <line [attr.x1]="xs" [attr.y1]="yTop - 6" [attr.x2]="xs" [attr.y2]="timeY()" stroke="#3d4a6b" stroke-width="2.5" />
-        <text x="30" y="98" fill="#5c6a8e" font-size="10.5">{{ t().time }}</text>
+        <line [attr.x1]="xc" [attr.y1]="yTop - 6" [attr.x2]="xc" [attr.y2]="timeY()" class="life" />
+        <line [attr.x1]="xs" [attr.y1]="yTop - 6" [attr.x2]="xs" [attr.y2]="timeY()" class="life" />
+        <text x="30" y="98" class="tlab">{{ t().time }}</text>
 
         <!-- cambios de estado sobre las líneas de vida -->
         @for (st of visibleStates(); track st.t + st.side) {
           <g>
-            <circle [attr.cx]="st.x" [attr.cy]="st.y" r="3.5" [attr.fill]="st.side === 'c' ? '#4caf50' : '#1976d2'" />
+            <circle [attr.cx]="st.x" [attr.cy]="st.y" r="3.5" class="sdot" />
             <text
               [attr.x]="st.side === 'c' ? st.x - 10 : st.x + 10"
               [attr.y]="st.y + 4"
               [attr.text-anchor]="st.side === 'c' ? 'end' : 'start'"
-              fill="#8b95b5" font-size="10.5" font-family="Consolas, monospace"
+              class="slab"
             >{{ st.state }}</text>
           </g>
         }
@@ -190,11 +203,11 @@ const EN: typeof ES = {
         @if (timerVisible()) {
           <g>
             <rect [attr.x]="xc - 96" [attr.y]="timerY0" width="10" [attr.height]="timerH" rx="4"
-                  fill="#0b0f19" stroke="#5c3030" />
-            <rect [attr.x]="xc - 96" [attr.y]="timerY0" width="10" [attr.height]="timerFillH()" rx="4" fill="#ef5350" />
-            <text [attr.x]="xc - 91" [attr.y]="timerY0 - 8" text-anchor="middle" fill="#ef9a9a" font-size="11" font-weight="700">RTO</text>
+                  class="tbox" />
+            <rect [attr.x]="xc - 96" [attr.y]="timerY0" width="10" [attr.height]="timerFillH()" rx="4" class="tfill" />
+            <text [attr.x]="xc - 91" [attr.y]="timerY0 - 8" text-anchor="middle" class="tname">RTO</text>
             @if (timerExpired()) {
-              <text [attr.x]="xc - 91" [attr.y]="timerY0 + timerH + 20" text-anchor="middle" font-size="15">⏰</text>
+              <text [attr.x]="xc - 91" [attr.y]="timerY0 + timerH + 20" text-anchor="middle" class="tout">TIMEOUT</text>
             }
           </g>
         }
@@ -203,19 +216,19 @@ const EN: typeof ES = {
         @for (m of visibleMsgs(); track m.key) {
           <g>
             <line [attr.x1]="m.x0" [attr.y1]="m.y0" [attr.x2]="m.xTip" [attr.y2]="m.yTip"
-                  [attr.stroke]="m.color" stroke-width="2.4" [attr.opacity]="m.opacity"
+                  [style.stroke]="m.color" stroke-width="2.4" [attr.opacity]="m.opacity"
                   [attr.stroke-dasharray]="m.lost ? '7 5' : null" />
             @if (m.showHead) {
-              <polygon [attr.points]="m.headPts" [attr.fill]="m.color" [attr.opacity]="m.opacity" />
+              <polygon [attr.points]="m.headPts" [style.fill]="m.color" [attr.opacity]="m.opacity" />
             }
             @if (m.lostMark) {
-              <text [attr.x]="m.xTip" [attr.y]="m.yTip + 8" text-anchor="middle" fill="#ef5350" font-size="24" font-weight="900">✖</text>
+              <path [attr.d]="cross(m.xTip, m.yTip)" class="lostx" />
             }
             @if (m.labelVisible) {
               <g [attr.opacity]="m.opacity">
                 <rect [attr.x]="m.labelX - m.labelW / 2" [attr.y]="m.labelY - 13" [attr.width]="m.labelW" height="19" rx="5"
-                      fill="rgba(10,14,24,0.94)" stroke="#3d4a6b" stroke-width="0.8" />
-                <text [attr.x]="m.labelX" [attr.y]="m.labelY" text-anchor="middle" [attr.fill]="m.color"
+                      class="lbox" />
+                <text [attr.x]="m.labelX" [attr.y]="m.labelY" text-anchor="middle" [style.fill]="m.color"
                       font-size="11" font-weight="600" font-family="Consolas, monospace">{{ m.label }}</text>
               </g>
             }
@@ -229,35 +242,36 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover { background: #2d3750; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .ctl.play:hover { background: #388bfd; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-    .phases { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-    .phase { background: var(--panel-2); color: var(--text-dim); border: 1px solid var(--border); border-radius: 16px; padding: 5px 14px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
-    .phase:hover { color: var(--text); border-color: #58a6ff; }
-    .phase.on { background: #1f6feb22; color: #79c0ff; border-color: #1f6feb; }
-    svg { width: 100%; height: auto; display: block; background: radial-gradient(ellipse at 50% 30%, #202a40 0%, #171e2e 75%); border: 1px solid var(--border); border-radius: 10px; }
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
+    .phases { margin-bottom: 10px; }
+    svg { width: 100%; height: auto; display: block; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; }
+    .host { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.5; }
+    .hname { fill: var(--text); font-size: 15px; font-weight: 700; }
+    .badge { fill: var(--w-stage); stroke: var(--st-idle-line); }
+    .btext { fill: var(--text); font-size: 11.5px; font-weight: 700; font-family: Consolas, monospace; }
+    .life { stroke: var(--st-idle-line); stroke-width: 2.5; }
+    .tlab { fill: var(--st-idle); font-size: 10.5px; }
+    .sdot { fill: var(--text-dim); }
+    .slab { fill: var(--st-idle); font-size: 10.5px; font-family: Consolas, monospace; }
+    /* the RTO timer runs while the sender waits for the ACK */
+    .tbox { fill: var(--w-stage); stroke: var(--st-wait); }
+    .tfill { fill: var(--st-wait); }
+    .tname { fill: var(--st-wait-fg); font-size: 11px; font-weight: 700; }
+    .tout { fill: var(--st-dead-fg); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
+    .lostx { stroke: var(--st-dead); stroke-width: 3.5; stroke-linecap: round; }
+    .lbox { fill: var(--w-card); stroke: var(--w-line); stroke-width: 0.8; }
+    .status { display: flex; align-items: center; gap: 10px; min-height: 50px; }
   `,
 })
 export class TcpSeq implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly xc = XC;
   readonly xs = XS;
   readonly yTop = Y_TOP;
   readonly speedOptions = [0.5, 1, 1.5, 2];
+
+  cross(x: number, y: number): string {
+    return `M${x - 7},${y - 7} L${x + 7},${y + 7} M${x + 7},${y - 7} L${x - 7},${y + 7}`;
+  }
 
   readonly phases = [
     { t: 0 },
@@ -347,7 +361,7 @@ export class TcpSeq implements OnDestroy {
       const labelY = (y0 + y1) / 2 - 9;
       return {
         key: idx,
-        color: m.color,
+        color: m.lost && rawP >= 0.62 ? 'var(--st-dead)' : m.ack ? 'var(--st-ok)' : 'var(--st-act)',
         lost: !!m.lost,
         x0,
         y0,

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 /* Los escenarios de retransmisión de TCP, con los mismos números del libro
    (Kurose 8ª ed., §3.5.4, Figs. 3.34–3.37 y Tabla 3.2 / RFC 5681). */
@@ -40,7 +42,7 @@ const LOST: Step[] = [
   {
     add: [{ from: 'B', y0: 96, y1: 148, label: 'ACK=100', kind: 'ack', lost: true }],
     brackets: [{ y0: 40, y1: 172, label: 'timeout', tone: 'run' }],
-    marks: [{ side: 'B', y: 92, text: 'recibe 92–99 ✔', tone: 'good' }],
+    marks: [{ side: 'B', y: 92, text: 'recibe 92–99', tone: 'good' }],
     state: { sendBase: '92', nextSeq: '100', timer: 'corriendo (seq 92)', timeout: '0,75 s' },
     row: 0,
     msg: 'B recibe bien los datos y contesta <strong>ACK=100</strong> ("espero el byte 100")… pero <strong>el ACK se pierde</strong> en la red.',
@@ -51,7 +53,7 @@ const LOST: Step[] = [
       { y0: 40, y1: 172, label: 'timeout', tone: 'fired' },
       { y0: 172, y1: 320, label: 'timeout ×2', tone: 'run' },
     ],
-    marks: [{ side: 'A', y: 172, text: '⏰ venció el timer', tone: 'bad' }],
+    marks: [{ side: 'A', y: 172, text: 'venció el timer', tone: 'bad' }],
     state: { sendBase: '92', nextSeq: '100', timer: 'reiniciado (seq 92)', timeout: '1,5 s (×2)' },
     msg: 'A nunca recibió el ACK → <strong>vence el timer y retransmite Seq=92</strong>. Ojo al panel: el <strong>TimeoutInterval se DUPLICA</strong> (0,75 → 1,5 s). Ante un timeout no se recalcula con EstimatedRTT: se duplica, porque probablemente hay congestión.',
   },
@@ -70,7 +72,7 @@ const LOST: Step[] = [
       { y0: 40, y1: 172, label: 'timeout', tone: 'fired' },
       { y0: 172, y1: 280, label: 'timeout ×2', tone: 'stop' },
     ],
-    marks: [{ side: 'A', y: 280, text: 'SendBase = 100 ✔', tone: 'good' }],
+    marks: [{ side: 'A', y: 280, text: 'SendBase = 100', tone: 'good' }],
     state: { sendBase: '100', nextSeq: '100', timer: 'apagado', timeout: 'vuelve a EstimatedRTT + 4·DevRTT' },
     msg: 'Llega el ACK=100: <strong>SendBase = 100</strong>, no queda nada sin confirmar y <strong>se apaga el timer</strong>. Moraleja: los números de secuencia son los que permiten <strong>retransmitir sin duplicar datos</strong> en el receptor.',
   },
@@ -96,7 +98,7 @@ const PREMATURE: Step[] = [
       { from: 'B', y0: 112, y1: 194, label: 'ACK=120', kind: 'ack' },
     ],
     brackets: [{ y0: 36, y1: 150, label: 'timeout seq 92', tone: 'run' }],
-    marks: [{ side: 'B', y: 108, text: 'recibe los dos ✔', tone: 'good' }],
+    marks: [{ side: 'B', y: 108, text: 'recibe los dos', tone: 'good' }],
     state: { sendBase: '92', nextSeq: '120', timer: 'corriendo (seq 92)', timeout: '0,75 s' },
     msg: 'B recibe todo bien y manda <strong>ACK=100</strong> y <strong>ACK=120</strong>. Pero los ACKs vienen <strong>demorados</strong> (colas en el camino): fijate que van a llegar <strong>después</strong> de que venza el timer.',
   },
@@ -106,7 +108,7 @@ const PREMATURE: Step[] = [
       { y0: 36, y1: 150, label: 'timeout seq 92', tone: 'fired' },
       { y0: 150, y1: 300, label: 'timeout ×2', tone: 'run' },
     ],
-    marks: [{ side: 'A', y: 150, text: '⏰ timeout prematuro', tone: 'bad' }],
+    marks: [{ side: 'A', y: 150, text: 'timeout prematuro', tone: 'bad' }],
     state: { sendBase: '92', nextSeq: '120', timer: 'reiniciado (seq 92)', timeout: '1,5 s (×2)' },
     msg: 'Vence el timer <strong>antes</strong> de que lleguen los ACKs → A <strong>retransmite SOLO el segmento más viejo</strong> (Seq=92), reinicia el timer y lo <strong>duplica</strong>. Es una retransmisión <strong>innecesaria</strong>: no se había perdido nada.',
   },
@@ -115,7 +117,7 @@ const PREMATURE: Step[] = [
       { y0: 36, y1: 150, label: 'timeout seq 92', tone: 'fired' },
       { y0: 150, y1: 194, label: 'timeout ×2', tone: 'stop' },
     ],
-    marks: [{ side: 'A', y: 194, text: 'SendBase = 120 ✔', tone: 'good' }],
+    marks: [{ side: 'A', y: 194, text: 'SendBase = 120', tone: 'good' }],
     state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '1,5 s' },
     msg: 'Llegan <strong>ACK=100</strong> y enseguida <strong>ACK=120</strong> → <strong>SendBase = 120</strong>. Como el ACK=120 llegó <strong>antes del nuevo timeout</strong>, el <strong>segmento 100 NO se retransmite</strong> (es justo el título de la figura).',
   },
@@ -151,13 +153,13 @@ const CUMULATIVE: Step[] = [
       { from: 'B', y0: 112, y1: 164, label: 'ACK=120', kind: 'ack' },
     ],
     brackets: [{ y0: 36, y1: 230, label: 'timeout seq 92', tone: 'run' }],
-    marks: [{ side: 'B', y: 108, text: 'recibe los dos ✔', tone: 'good' }],
+    marks: [{ side: 'B', y: 108, text: 'recibe los dos', tone: 'good' }],
     state: { sendBase: '92', nextSeq: '120', timer: 'corriendo (seq 92)', timeout: '0,75 s' },
     msg: 'B manda ACK=100 y ACK=120. <strong>El ACK=100 se pierde</strong>… pero el ACK=120 llega <strong>antes del timeout</strong>.',
   },
   {
     brackets: [{ y0: 36, y1: 164, label: 'timeout seq 92', tone: 'stop' }],
-    marks: [{ side: 'A', y: 164, text: 'SendBase = 120 ✔', tone: 'good' }],
+    marks: [{ side: 'A', y: 164, text: 'SendBase = 120', tone: 'good' }],
     state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '0,75 s' },
     msg: '<strong>ACK=120 significa "recibí TODO hasta el byte 119"</strong> — incluido lo que confirmaba el ACK perdido. A no retransmite <strong>ninguno</strong> de los dos segmentos. Esa es la ventaja del <strong>ACK acumulativo</strong>: un ACK posterior tapa la pérdida de uno anterior.',
   },
@@ -183,7 +185,7 @@ const FAST: Step[] = [
   {
     add: [{ from: 'B', y0: 80, y1: 132, label: 'ack=100', kind: 'ack' }],
     brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    marks: [{ side: 'B', y: 78, text: 'recibe 92 ✔', tone: 'good' }],
+    marks: [{ side: 'B', y: 78, text: 'recibe 92', tone: 'good' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 0 },
     row: 0,
     msg: 'B recibe el 92 en orden → <strong>ack=100</strong>. A avanza SendBase a 100 y el timer queda para el segmento 100.',
@@ -203,7 +205,7 @@ const FAST: Step[] = [
   {
     add: [{ from: 'A', y0: 184, y1: 238, label: 'seq=100, 20 B', kind: 'retx' }],
     brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    marks: [{ side: 'A', y: 184, text: '⚡ fast retransmit', tone: 'bad' }],
+    marks: [{ side: 'A', y: 184, text: 'fast retransmit', tone: 'bad' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 3 },
     msg: 'Con el <strong>tercer ACK duplicado</strong>, A <strong>retransmite seq=100 de inmediato</strong> — mirá el corchete: el timeout todavía está lejísimos. ¿Por qué 3 y no 1? Porque un duplicado suelto puede ser solo un <strong>reordenamiento</strong>.',
   },
@@ -212,7 +214,7 @@ const FAST: Step[] = [
     brackets: [{ y0: 132, y1: 294, label: 'timeout seq 100', tone: 'stop' }],
     marks: [
       { side: 'B', y: 238, text: 'tapa el hueco', tone: 'good' },
-      { side: 'A', y: 294, text: 'SendBase = 157 ✔', tone: 'good' },
+      { side: 'A', y: 294, text: 'SendBase = 157', tone: 'good' },
     ],
     state: { sendBase: '157', nextSeq: '157', timer: 'apagado', timeout: '0,75 s', dup: 0 },
     row: 3,
@@ -229,14 +231,14 @@ const TABLE = [
 
 const ES = {
   ...COMMON_ES,
-  title: '⏱ TCP: los escenarios de retransmisión (Figs. 3.34–3.37)',
+  title: 'TCP: los escenarios de retransmisión (Figs. 3.34–3.37)',
   caption: 'Los mismos segmentos y números del libro, paso a paso.',
   modes: { lost: 'ACK perdido', premature: 'Timeout prematuro', cumulative: 'ACK acumulativo', fast: 'Fast retransmit' },
   time: 'tiempo ↓',
   loss: '(pérdida)',
-  sender: '📤 Estado del emisor (A)',
+  sender: 'Estado del emisor (A)',
   dupAcks: 'ACKs duplicados',
-  tableHead: '📥 Tabla 3.2 — cuándo ACKea el receptor (RFC 5681)',
+  tableHead: 'Tabla 3.2 — cuándo ACKea el receptor (RFC 5681)',
   table: TABLE,
   /** state values and marks that change with the language (Spanish is the key) */
   words: {} as Record<string, string>,
@@ -247,19 +249,19 @@ const ES = {
     cumulative: '<strong>ACK acumulativo</strong>: ACK=n confirma <em>todo</em> hasta n−1, así que un ACK posterior compensa la pérdida de uno anterior y no se retransmite nada. Seguí con <strong>Fast retransmit</strong>.',
     fast: '<strong>Fast retransmit</strong>: 3 ACKs duplicados = "se perdió el segmento siguiente al ACKeado" → se retransmite <strong>antes</strong> del timeout. El receptor guardó los fuera de orden, y un único ACK acumulativo (157) cerró todo.',
   },
-  idle: 'Presioná ▶ Play. Recorré los cuatro escenarios en orden: son las cuatro figuras del libro.',
+  idle: 'Presioná Reproducir. Recorré los cuatro escenarios en orden: son las cuatro figuras del libro.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '⏱ TCP: the retransmission scenarios (Figs. 3.34–3.37)',
+  title: 'TCP: the retransmission scenarios (Figs. 3.34–3.37)',
   caption: 'The same segments and numbers as the book, step by step.',
   modes: { lost: 'Lost ACK', premature: 'Premature timeout', cumulative: 'Cumulative ACK', fast: 'Fast retransmit' },
   time: 'time ↓',
   loss: '(loss)',
-  sender: '📤 Sender state (A)',
+  sender: 'Sender state (A)',
   dupAcks: 'Duplicate ACKs',
-  tableHead: '📥 Table 3.2 — when the receiver ACKs (RFC 5681)',
+  tableHead: 'Table 3.2 — when the receiver ACKs (RFC 5681)',
   table: [
     ['Arrives in order, everything before already ACKed', 'Delayed ACK: waits up to 500 ms for another segment'],
     ['Arrives in order and another one is waiting for its ACK', 'Sends a single cumulative ACK for both RIGHT AWAY'],
@@ -276,11 +278,11 @@ const EN: typeof ES = {
     '1,5 s': '1.5 s',
     '1,5 s (×2)': '1.5 s (×2)',
     'vuelve a EstimatedRTT + 4·DevRTT': 'back to EstimatedRTT + 4·DevRTT',
-    'recibe 92–99 ✔': 'receives 92–99 ✔',
-    'recibe 92 ✔': 'receives 92 ✔',
-    'recibe los dos ✔': 'receives both ✔',
-    '⏰ venció el timer': '⏰ the timer expired',
-    '⏰ timeout prematuro': '⏰ premature timeout',
+    'recibe 92–99': 'receives 92–99',
+    'recibe 92': 'receives 92',
+    'recibe los dos': 'receives both',
+    'venció el timer': 'the timer expired',
+    'timeout prematuro': 'premature timeout',
     'duplicado → descarta': 'duplicate → discards',
     'hueco: falta el 100': 'gap: 100 is missing',
     'tapa el hueco': 'fills the gap',
@@ -323,12 +325,13 @@ const EN: typeof ES = {
     cumulative: '<strong>Cumulative ACK</strong>: ACK=n confirms <em>everything</em> up to n−1, so a later ACK makes up for the loss of an earlier one and nothing is retransmitted. Continue with <strong>Fast retransmit</strong>.',
     fast: '<strong>Fast retransmit</strong>: 3 duplicate ACKs = "the segment after the ACKed one was lost" → it is retransmitted <strong>before</strong> the timeout. The receiver kept the out-of-order ones, and a single cumulative ACK (157) closed everything.',
   },
-  idle: 'Press ▶ Play. Go through the four scenarios in order: they are the four figures of the book.',
+  idle: 'Press Play. Go through the four scenarios in order: they are the four figures of the book.',
 };
 
 @Component({
   selector: 'app-tcpscen-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -337,22 +340,13 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'lost'" (click)="setMode('lost')">{{ t().modes.lost }}</button>
-            <button [class.on]="mode() === 'premature'" (click)="setMode('premature')">{{ t().modes.premature }}</button>
-            <button [class.on]="mode() === 'cumulative'" (click)="setMode('cumulative')">{{ t().modes.cumulative }}</button>
-            <button [class.on]="mode() === 'fast'" (click)="setMode('fast')">{{ t().modes.fast }}</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'lost'" [attr.aria-pressed]="mode() === 'lost'" (click)="setMode('lost')">{{ t().modes.lost }}</button>
+            <button type="button" [class.on]="mode() === 'premature'" [attr.aria-pressed]="mode() === 'premature'" (click)="setMode('premature')">{{ t().modes.premature }}</button>
+            <button type="button" [class.on]="mode() === 'cumulative'" [attr.aria-pressed]="mode() === 'cumulative'" (click)="setMode('cumulative')">{{ t().modes.cumulative }}</button>
+            <button type="button" [class.on]="mode() === 'fast'" [attr.aria-pressed]="mode() === 'fast'" (click)="setMode('fast')">{{ t().modes.fast }}</button>
           </div>
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -391,7 +385,7 @@ const EN: typeof ES = {
                   <text [attr.transform]="'translate(' + l.lx + ',' + l.ly + ') rotate(' + l.ang + ')'" y="-4">{{ l.label }}</text>
                 }
                 @if (l.lost && l.done) {
-                  <text [attr.x]="l.ex" [attr.y]="l.ey + 4" class="x">✕</text>
+                  <path [attr.d]="cross(l.ex, l.ey)" class="x" />
                   <text [attr.x]="l.ex" [attr.y]="l.ey + 15" class="xl">{{ t().loss }}</text>
                 }
               </g>
@@ -406,7 +400,7 @@ const EN: typeof ES = {
 
         <div class="side">
           <div class="panel">
-            <div class="phead">{{ t().sender }}</div>
+            <div class="p-title">{{ t().sender }}</div>
             <div class="kv"><span>SendBase</span><b>{{ st().sendBase }}</b></div>
             <div class="kv"><span>NextSeqNum</span><b>{{ st().nextSeq }}</b></div>
             <div class="kv"><span>Timer</span><b>{{ word(st().timer) }}</b></div>
@@ -416,7 +410,7 @@ const EN: typeof ES = {
             }
           </div>
           <div class="panel">
-            <div class="phead alt">{{ t().tableHead }}</div>
+            <div class="p-title">{{ t().tableHead }}</div>
             @for (r of t().table; track $index; let i = $index) {
               <div class="tr" [class.on]="row() === i">
                 <span class="ev">{{ r[0] }}</span>
@@ -427,94 +421,56 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps().length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (s of steps(); track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 9px; cursor: pointer; font-weight: 700; font-size: 0.74rem; }
-    .mode button.on { background: #f59e0b; color: #1a1205; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: flex-start; }
-    .seq { flex: 1; min-width: 0; background: radial-gradient(ellipse at 50% 40%, #1d2538 0%, #151b29 80%); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+    .seq { flex: 1; min-width: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; }
     .seq svg { width: 100%; height: auto; display: block; }
 
-    .host { fill: #fff; font-size: 12px; font-weight: 700; text-anchor: middle; }
-    .time { fill: #5c6a8e; font-size: 9px; text-anchor: middle; }
-    .tl { stroke: #4a5878; stroke-width: 1.2; stroke-dasharray: 2 3; }
+    .host { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; }
+    .time { fill: var(--st-idle); font-size: 9px; text-anchor: middle; }
+    .tl { stroke: var(--st-idle-line); stroke-width: 1.2; stroke-dasharray: 2 3; }
 
     .msg line { stroke-width: 1.8; }
     .msg text { font-family: Consolas, monospace; font-size: 9.5px; text-anchor: middle; }
-    .msg.data line { stroke: #79c0ff; } .msg.data text { fill: #9fd0ff; }
-    .msg.ack line { stroke: #7ee787; } .msg.ack text { fill: #a6f0ad; }
-    .msg.retx line { stroke: #ffd54f; } .msg.retx text { fill: #ffe082; }
-    .msg.lostm line { stroke-dasharray: 4 3; opacity: 0.8; }
-    .ah.data { fill: #79c0ff; } .ah.ack { fill: #7ee787; } .ah.retx { fill: #ffd54f; }
-    .x { fill: #ff6b6b; font-size: 15px; font-weight: 800; text-anchor: middle; font-family: Arial, sans-serif; }
-    .xl { fill: #ef9a9a; font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
+    /* segments in flight are active (a retransmission too); ACKs report back (ok); a lost one is red */
+    .msg.data line, .msg.retx line { stroke: var(--st-act); } .msg.data text, .msg.retx text { fill: var(--st-act-fg); }
+    .msg.ack line { stroke: var(--st-ok); } .msg.ack text { fill: var(--st-ok-fg); }
+    .msg.lostm line { stroke: var(--st-dead); stroke-dasharray: 4 3; }
+    .ah.data, .ah.retx { fill: var(--st-act); } .ah.ack { fill: var(--st-ok); }
+    .x { stroke: var(--st-dead); stroke-width: 2.5; stroke-linecap: round; }
+    .xl { fill: var(--st-dead-fg); font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
 
     .br line { stroke-width: 1.4; }
     .br text { font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
-    .br.run line { stroke: #ffd54f; } .br.run text { fill: #ffd54f; }
-    .br.fired line { stroke: #ff6b6b; } .br.fired text { fill: #ef9a9a; }
-    .br.stop line { stroke: #5c6a8e; } .br.stop text { fill: #8b95b5; }
+    /* a running timer is waiting; a fired one is the failure; a stopped one is idle */
+    .br.run line { stroke: var(--st-wait); } .br.run text { fill: var(--st-wait-fg); }
+    .br.fired line { stroke: var(--st-dead); } .br.fired text { fill: var(--st-dead-fg); }
+    .br.stop line { stroke: var(--st-idle-line); } .br.stop text { fill: var(--st-idle); }
 
     .mk { font-size: 9px; font-weight: 700; font-family: system-ui, sans-serif; }
-    .mk.good { fill: #7ee787; } .mk.bad { fill: #ff8a80; } .mk.info { fill: #9aa4bf; }
+    .mk.good { fill: var(--st-ok-fg); } .mk.bad { fill: var(--st-dead-fg); } .mk.info { fill: var(--st-idle); }
 
     .side { width: 290px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .panel { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .phead { font-weight: 700; font-size: 0.76rem; color: #ffd54f; margin-bottom: 8px; } .phead.alt { color: #7ee787; }
-    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 0.72rem; padding: 4px 0; border-bottom: 1px dashed #232b3e; }
+    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 0.72rem; padding: 4px 0; border-bottom: 1px dashed var(--w-line); }
     .kv:last-child { border-bottom: none; }
-    .kv span { color: var(--text-dim); } .kv b { color: #cfe3ff; font-family: Consolas, monospace; text-align: right; }
-    .kv b.hot { color: #ffd54f; }
-    .tr { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; line-height: 1.35; padding: 6px 7px; border-radius: 6px; border: 1px solid #232b3e; background: #161d2b; margin-bottom: 4px; opacity: 0.6; transition: opacity 0.3s, border-color 0.3s; }
-    .tr.on { opacity: 1; border-color: #7ee787; background: #13241a; }
-    .ev { color: var(--text); } .ac { color: #7ee787; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .kv span { color: var(--text-dim); } .kv b { color: var(--text); font-family: Consolas, monospace; text-align: right; }
+    .kv b.hot { color: var(--st-wait-fg); }
+    .tr { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; line-height: 1.35; padding: 6px 7px; border-radius: 6px; border: 1px solid var(--w-line); background: var(--w-stage); margin-bottom: 4px; opacity: 0.6; transition: opacity 0.3s, border-color 0.3s; }
+    .tr.on { opacity: 1; border-color: var(--st-act); background: var(--st-act-bg); }
+    .ev { color: var(--text); } .ac { color: var(--text-dim); }
 
     @media (max-width: 820px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class TcpscenDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
+
+  cross(x: number, y: number): string {
+    return `M${x - 5},${y - 5} L${x + 5},${y + 5} M${x + 5},${y - 5} L${x - 5},${y + 5}`;
+  }
 
   word(s: string): string {
     return this.t().words[s] ?? s;

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { Icon } from '../kit/icon';
 
 /*
  * Playout buffer interactivo: 20 paquetes de audio, enviados cada 200 ms,
@@ -31,12 +32,12 @@ function makeJitter(): number[] {
 }
 
 const ES = {
-  title: '🎧 Playout buffer: planchar el jitter (a costa de latencia)',
+  title: 'Playout buffer: planchar el jitter (a costa de latencia)',
   caption: '20 paquetes de voz llegan desparejo. Movés el colchón y ves cuántos llegan tarde.',
-  regen: '🔀 Regenerar jitter',
+  regen: 'Regenerar jitter',
   buffer: 'Buffer de playout',
   cuts: 'cortes',
-  latency: '⏱ latencia boca-a-oído',
+  latency: 'latencia boca-a-oído',
   send: 'emisión',
   arr: 'llegada',
   play: 'playout',
@@ -51,16 +52,16 @@ const ES = {
   tooMuch: (lat: number) =>
     'Cero cortes… pero con <strong>' + lat + ' ms</strong> de latencia la conversación ya se pisa (el umbral incómodo ronda los 400 ms). Probá achicar el buffer: ¿cuánto podés bajar sin que aparezcan cortes?',
   late: (g: number) =>
-    '<strong>' + g + ' paquete' + (g > 1 ? 's llegan' : ' llega') + ' tarde</strong> (✖): al momento de reproducirlos no habían llegado → glitch/silencio. Subí el buffer para absorber el jitter — el retardo de COLA variable en los routers es quien lo genera. Trade-off puro: <strong>+ buffer = − cortes, + latencia</strong>.',
+    '<strong>' + g + ' paquete' + (g > 1 ? 's llegan' : ' llega') + ' tarde</strong> (la cruz roja): al momento de reproducirlos no habían llegado → glitch/silencio. Subí el buffer para absorber el jitter — el retardo de COLA variable en los routers es quien lo genera. Trade-off puro: <strong>+ buffer = − cortes, + latencia</strong>.',
 };
 
 const EN: typeof ES = {
-  title: '🎧 Playout buffer: smoothing out jitter (at the cost of latency)',
+  title: 'Playout buffer: smoothing out jitter (at the cost of latency)',
   caption: '20 voice packets arrive unevenly. Move the cushion and see how many arrive late.',
-  regen: '🔀 New jitter',
+  regen: 'New jitter',
   buffer: 'Playout buffer',
   cuts: 'glitches',
-  latency: '⏱ mouth-to-ear latency',
+  latency: 'mouth-to-ear latency',
   send: 'sent',
   arr: 'arrival',
   play: 'playout',
@@ -75,12 +76,13 @@ const EN: typeof ES = {
   tooMuch: (lat) =>
     'Zero glitches… but with <strong>' + lat + ' ms</strong> of latency people already talk over each other (the awkward threshold is around 400 ms). Try shrinking the buffer: how low can you go before glitches appear?',
   late: (g) =>
-    '<strong>' + g + ' packet' + (g > 1 ? 's arrive' : ' arrives') + ' late</strong> (✖): when it was time to play them they had not arrived → glitch/silence. Raise the buffer to absorb the jitter — the variable QUEUING delay in the routers is what causes it. Pure trade-off: <strong>+ buffer = − glitches, + latency</strong>.',
+    '<strong>' + g + ' packet' + (g > 1 ? 's arrive' : ' arrives') + ' late</strong> (the red cross): when it was time to play them they had not arrived → glitch/silence. Raise the buffer to absorb the jitter — the variable QUEUING delay in the routers is what causes it. Pure trade-off: <strong>+ buffer = − glitches, + latency</strong>.',
 };
 
 @Component({
   selector: 'app-playout-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
   template: `
     <div class="anim">
       <div class="head">
@@ -88,7 +90,9 @@ const EN: typeof ES = {
           <div class="title">{{ t().title }}</div>
           <div class="caption">{{ t().caption }}</div>
         </div>
-        <button class="ctl" (click)="regen()">{{ t().regen }}</button>
+        <div class="controls">
+          <button type="button" class="btn" (click)="regen()"><app-icon name="reset" /> {{ t().regen }}</button>
+        </div>
       </div>
 
       <div class="ctlbar">
@@ -96,12 +100,14 @@ const EN: typeof ES = {
           <span>{{ t().buffer }}: <b>{{ buffer() }} ms</b></span>
           <input type="range" min="0" max="500" step="20" [value]="buffer()" (input)="onBuf($event)" />
         </label>
-        <div class="chips">
-          <div class="chip" [class.bad]="glitches() > 0" [class.good]="glitches() === 0">
-            {{ glitches() === 0 ? '✔' : '💥' }} {{ t().cuts }}: <b>{{ glitches() }}</b> / {{ n }}
+        <div class="stats">
+          <div class="stat" [class.bad]="glitches() > 0" [class.good]="glitches() === 0">
+            <div class="s-k">{{ t().cuts }}</div>
+            <div class="s-v">{{ glitches() }} / {{ n }}</div>
           </div>
-          <div class="chip lat" [class.warn]="totalLat() > 400">
-            {{ t().latency }}: <b>{{ totalLat() }} ms</b>
+          <div class="stat" [class.warn]="totalLat() > 400">
+            <div class="s-k">{{ t().latency }}</div>
+            <div class="s-v">{{ totalLat() }} ms</div>
           </div>
         </div>
       </div>
@@ -125,7 +131,7 @@ const EN: typeof ES = {
           <circle [attr.cx]="p.sendX" [attr.cy]="ySend" r="4" class="send" />
           <circle [attr.cx]="p.arrX" [attr.cy]="yArr" r="5" class="arr" [class.spiky]="p.spike" />
           @if (p.late) {
-            <text [attr.x]="p.playX" [attr.y]="yPlay + 5" text-anchor="middle" class="miss">✖</text>
+            <path [attr.d]="cross(p.playX, yPlay)" class="miss" />
           } @else {
             <circle [attr.cx]="p.playX" [attr.cy]="yPlay" r="5" class="play" />
           }
@@ -134,7 +140,7 @@ const EN: typeof ES = {
         <text [attr.x]="(padL + w - padR) / 2" [attr.y]="h - 10" text-anchor="middle" class="axis">{{ t().time }}</text>
       </svg>
 
-      <div class="legend">
+      <div class="legend keys">
         <span><i class="sw send"></i> {{ t().legSend }}</span>
         <span><i class="sw arr"></i> {{ t().legArr }}</span>
         <span><i class="sw play"></i> {{ t().legPlay }}</span>
@@ -148,50 +154,43 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.88rem; }
-    .ctl:hover { background: #2d3750; }
-
-    .ctlbar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+    .ctlbar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
     .sld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 240px; }
     .sld > span { font-size: 0.78rem; color: var(--text-dim); }
-    .sld b { color: #ffd54f; font-family: Consolas, monospace; }
-    .sld input { width: 100%; accent-color: #1f6feb; }
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-    .chip { background: #10151f; border: 1px solid var(--border); border-radius: 16px; padding: 6px 14px; font-size: 0.82rem; color: var(--text); white-space: nowrap; }
-    .chip b { font-family: Consolas, monospace; }
-    .chip.bad { border-color: #b23b3b; } .chip.bad b { color: #ef9a9a; }
-    .chip.good { border-color: #2ea043; } .chip.good b { color: #7ee787; }
-    .chip.lat b { color: #79c0ff; }
-    .chip.lat.warn { border-color: #d29922; } .chip.lat.warn b { color: #ffd54f; }
+    .sld b { color: var(--text); font-family: Consolas, monospace; }
+    .sld input { width: 100%; accent-color: var(--st-act); }
+    .stats { min-width: 260px; }
+    .stat.good { border-color: var(--st-ok); } .stat.good .s-v { color: var(--st-ok-fg); }
+    .stat.bad { border-color: var(--st-dead); } .stat.bad .s-v { color: var(--st-dead-fg); }
+    .stat.warn { border-color: var(--st-wait); } .stat.warn .s-v { color: var(--st-wait-fg); }
 
-    svg { width: 100%; height: auto; display: block; background: #171e2e; border: 1px solid var(--border); border-radius: 10px; }
-    .rowlab { fill: #8b95b5; font-size: 11px; font-weight: 700; }
-    .rowline { stroke: #2a3450; stroke-width: 1; }
-    .axis { fill: #5c6a8e; font-size: 11px; }
-    .net { stroke: #39445f; stroke-width: 1; }
-    .buf { stroke: #2ea04366; stroke-width: 1.4; }
-    .send { fill: #6b7695; }
-    .arr { fill: #58a6ff; }
-    .arr.spiky { fill: #ffd54f; }
-    .play { fill: #7ee787; }
-    .miss { fill: #ef5350; font-size: 15px; font-weight: 900; }
+    svg { width: 100%; height: auto; display: block; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; }
+    .rowlab { fill: var(--st-idle); font-size: 11px; font-weight: 700; }
+    .rowline { stroke: var(--w-line); stroke-width: 1; }
+    .axis { fill: var(--st-idle); font-size: 11px; }
+    .net { stroke: var(--st-idle-line); stroke-width: 1; }
+    /* sent = idle, arrived = in flight (blue), waiting in the buffer = amber, played = ok, too late = red */
+    .buf { stroke: var(--st-wait); stroke-opacity: 0.55; stroke-width: 1.4; }
+    .send { fill: var(--st-idle); }
+    .arr { fill: var(--st-act); }
+    .arr.spiky { fill: var(--st-act-fg); }
+    .play { fill: var(--st-ok); }
+    .miss { stroke: var(--st-dead); stroke-width: 2.2; stroke-linecap: round; fill: none; }
 
-    .legend { display: flex; gap: 8px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.72rem; color: var(--text-dim); }
-    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .keys { gap: 8px 16px; margin-top: 10px; font-size: 0.72rem; color: var(--text-dim); }
+    .keys span { display: inline-flex; align-items: center; gap: 5px; }
     .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .sw.send { background: #6b7695; } .sw.arr { background: #58a6ff; } .sw.play { background: #7ee787; }
-    .sw.buf { width: 14px; height: 3px; border-radius: 2px; background: #2ea04366; }
-    .sw.miss { background: #ef5350; border-radius: 2px; }
-
-    .status { display: flex; align-items: center; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 48px; font-size: 0.95rem; line-height: 1.5; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
+    .sw.send { background: var(--st-idle); } .sw.arr { background: var(--st-act); } .sw.play { background: var(--st-ok); }
+    .sw.buf { width: 14px; height: 3px; border-radius: 2px; background: var(--st-wait); }
+    .sw.miss { background: var(--st-dead); border-radius: 2px; }
   `,
 })
 export class PlayoutDetail {
+  /** an x mark for a packet that arrived too late to be played */
+  cross(x: number, y: number): string {
+    return `M${x - 4},${y - 4} L${x + 4},${y + 4} M${x + 4},${y - 4} L${x - 4},${y + 4}`;
+  }
+
   readonly t = injectText(ES, EN);
   readonly n = N;
   readonly w = W;

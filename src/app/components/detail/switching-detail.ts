@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface CircStep {
   msg: string;
@@ -59,19 +61,22 @@ const PACK_STEPS: PackStep[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🔀 Conmutación de circuitos vs paquetes',
+  title: 'Conmutación de circuitos vs paquetes',
   caption: 'Reservar recursos (garantizado pero desperdiciado) vs compartir on-demand (eficiente, sin garantías).',
-  circ: '☎ Circuitos',
-  pack: '📦 Paquetes',
+  circ: 'Circuitos',
+  pack: 'Paquetes',
   user: 'user',
+  talking: 'HABLA',
+  silent: 'EN SILENCIO',
+  blocked: 'BLOQUEADO',
   link: 'enlace compartido',
   tdm: 'trama TDM (4 slots fijos)',
   queue: 'cola del enlace',
   mux: 'multiplexación estadística (on-demand)',
-  calcHead: '🧮 El argumento cuantitativo',
+  calcHead: 'El argumento cuantitativo',
   calcLine: 'enlace <b>1 Mbps</b> · cada usuario <b>100 kbps</b> pero activo solo el <b>10%</b> del tiempo',
-  circLow: '☎ circuitos',
-  packLow: '📦 paquetes',
+  circLow: 'circuitos',
+  packLow: 'paquetes',
   users: 'usuarios',
   circNote: 'reserva fija 100 kbps c/u',
   packNote: 'P(&gt;10 activos a la vez) ≈ 0,0004',
@@ -79,27 +84,30 @@ const ES = {
   circSteps: CIRC_STEPS.map((s) => s.msg),
   packSteps: PACK_STEPS.map((s) => s.msg),
   circDone:
-    '<strong>Circuitos</strong>: recursos reservados = garantía de ancho de banda, pero <strong>desperdicio</strong> en los silencios y un <strong>techo rígido</strong> de usuarios. Probá el modo <strong>📦 Paquetes</strong> para ver el contraste.',
+    '<strong>Circuitos</strong>: recursos reservados = garantía de ancho de banda, pero <strong>desperdicio</strong> en los silencios y un <strong>techo rígido</strong> de usuarios. Probá el modo <strong>Paquetes</strong> para ver el contraste.',
   packDone:
     '<strong>Paquetes</strong>: multiplexación estadística = <strong>mucha más gente</strong> con tráfico a ráfagas, a cambio de <strong>congestión, colas y pérdidas</strong> posibles. Sin reserva, sin garantías: la apuesta de Internet.',
-  idle: 'Presioná ▶ Play. Mirá el panel de la derecha: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
+  idle: 'Presioná Reproducir. Mirá el panel de la derecha: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🔀 Circuit vs packet switching',
+  title: 'Circuit vs packet switching',
   caption: 'Reserving resources (guaranteed but wasted) vs sharing on demand (efficient, no guarantees).',
-  circ: '☎ Circuits',
-  pack: '📦 Packets',
+  circ: 'Circuits',
+  pack: 'Packets',
   user: 'user',
+  talking: 'TALKING',
+  silent: 'SILENT',
+  blocked: 'BLOCKED',
   link: 'shared link',
   tdm: 'TDM frame (4 fixed slots)',
   queue: 'link queue',
   mux: 'statistical multiplexing (on demand)',
-  calcHead: '🧮 The quantitative argument',
+  calcHead: 'The quantitative argument',
   calcLine: '<b>1 Mbps</b> link · each user <b>100 kbps</b> but active only <b>10%</b> of the time',
-  circLow: '☎ circuits',
-  packLow: '📦 packets',
+  circLow: 'circuits',
+  packLow: 'packets',
   users: 'users',
   circNote: 'fixed 100 kbps reservation each',
   packNote: 'P(&gt;10 active at once) ≈ 0.0004',
@@ -117,15 +125,16 @@ const EN: typeof ES = {
     'If the burst is very large and the buffer fills up, some packet is <strong>dropped</strong> (TCP resends it). But on average, with bursty traffic, packet switching <strong>supports more than three times the users</strong> with the same perceived performance.',
   ],
   circDone:
-    '<strong>Circuits</strong>: reserved resources = guaranteed bandwidth, but <strong>waste</strong> during silences and a <strong>hard ceiling</strong> on users. Try the <strong>📦 Packets</strong> mode to see the contrast.',
+    '<strong>Circuits</strong>: reserved resources = guaranteed bandwidth, but <strong>waste</strong> during silences and a <strong>hard ceiling</strong> on users. Try the <strong>Packets</strong> mode to see the contrast.',
   packDone:
     '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet’s bet.',
-  idle: 'Press ▶ Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
+  idle: 'Press Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
 };
 
 @Component({
   selector: 'app-switching-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -134,20 +143,11 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'circ'" (click)="setMode('circ')">{{ t().circ }}</button>
-            <button [class.on]="mode() === 'pack'" (click)="setMode('pack')">{{ t().pack }}</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'circ'" [attr.aria-pressed]="mode() === 'circ'" (click)="setMode('circ')">{{ t().circ }}</button>
+            <button type="button" [class.on]="mode() === 'pack'" [attr.aria-pressed]="mode() === 'pack'" (click)="setMode('pack')">{{ t().pack }}</button>
           </div>
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -157,8 +157,8 @@ const EN: typeof ES = {
           <div class="users">
             @for (u of users(); track u.i) {
               <div class="user" [class.active]="u.active" [class.blocked]="u.blocked">
-                <span class="uico">{{ u.blocked ? '🚫' : u.active ? '🗣' : '💤' }}</span>
                 <span class="uname">{{ t().user }} {{ u.i }}</span>
+                <span class="chip" [class.act]="u.active && !u.blocked" [class.dead]="u.blocked">{{ u.blocked ? t().blocked : u.active ? t().talking : t().silent }}</span>
               </div>
             }
           </div>
@@ -182,7 +182,7 @@ const EN: typeof ES = {
                   @for (k of [0,1,2,3,4,5,6,7]; track k) {
                     <div class="pslot" [class.full]="k < packQueue()"></div>
                   }
-                  @if (packDrop()) { <span class="dropx">✖ drop</span> }
+                  @if (packDrop()) { <span class="chip dead">DROP</span> }
                 </div>
                 <div class="muxlab">{{ t().mux }}</div>
               </div>
@@ -211,98 +211,57 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps().length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps(); track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 700; font-size: 0.82rem; }
-    .mode button.on { background: #7c3aed; color: #fff; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .stage { flex: 1; min-width: 0; background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .stage { flex: 1; min-width: 0; padding: 14px; gap: 14px; }
     .users { display: flex; gap: 8px; flex-wrap: wrap; }
-    .user { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #1a2132; border: 1.5px solid #2d3750; border-radius: 8px; padding: 6px 10px; min-width: 60px; transition: border-color 0.3s, background 0.3s, opacity 0.3s; }
-    .user.active { border-color: #2ea043; background: #16281c; }
-    .user.blocked { border-color: #ef5350; background: #2b1618; }
+    .user { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 8px; padding: 6px 8px; min-width: 60px; transition: border-color 0.25s, background 0.25s, opacity 0.25s; }
+    .user.active { border-color: var(--st-act); background: var(--st-act-bg); }
+    .user.blocked { border-color: var(--st-dead); background: var(--st-dead-bg); }
     .user:not(.active):not(.blocked) { opacity: 0.5; }
-    .uico { font-size: 1.1rem; }
-    .uname { font-size: 0.62rem; font-family: Consolas, monospace; color: #8b95b5; }
+    .uname { font-size: 0.66rem; font-family: Consolas, monospace; color: var(--text); font-weight: 700; }
+    .user .chip { font-size: 0.56rem; padding: 1px 6px; }
 
-    .linkwrap { border: 1px dashed #3a4560; border-radius: 10px; padding: 12px; }
-    .linkcap { font-size: 0.66rem; color: #8b95b5; text-align: center; margin-bottom: 8px; }
+    .linkwrap { border: 1px dashed var(--st-idle-line); border-radius: 10px; padding: 12px; }
+    .linkcap { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); text-align: center; margin-bottom: 8px; }
     .tdm { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
-    .tslot { width: 60px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.95rem; border: 2px solid #2d3750; background: #1a2132; color: #5c6a8e; transition: all 0.3s; }
-    .tslot.filled { border-color: #1f6feb; background: #14243d; color: #79c0ff; }
-    .tslot.wasted { border-color: #d29922; border-style: dashed; background: #2b2a1a; color: #ffd54f; }
-    .tdmlab, .muxlab { width: 100%; text-align: center; font-size: 0.62rem; color: #5c6a8e; margin-top: 6px; }
+    .tslot { width: 60px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.95rem; border: 2px solid var(--w-line); background: var(--w-card); color: var(--st-idle); transition: border-color 0.3s, background 0.3s; }
+    .tslot.filled { border-color: var(--st-act); background: var(--st-act-bg); color: var(--st-act-fg); }
+    /* a slot reserved for a user who is silent: held, waiting, wasted */
+    .tslot.wasted { border-color: var(--st-wait); border-style: dashed; background: var(--st-wait-bg); color: var(--st-wait-fg); }
+    .tdmlab, .muxlab { width: 100%; text-align: center; font-size: 0.62rem; color: var(--st-idle); margin-top: 6px; }
 
     .pipe { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .qlabel { font-size: 0.66rem; color: #8b95b5; }
-    .qslots { display: flex; gap: 4px; align-items: center; background: #0b0f19; border: 1px solid #2d3750; border-radius: 8px; padding: 8px; position: relative; }
-    .pslot { width: 22px; height: 26px; border-radius: 4px; background: #10151f; border: 1px solid #2d3750; transition: background 0.3s, border-color 0.3s; }
-    .pslot.full { background: #d29922; border-color: #ffd54f; box-shadow: 0 0 6px rgba(255,213,79,0.4); }
-    .dropx { color: #ef5350; font-weight: 800; font-size: 0.72rem; margin-left: 6px; }
+    .qlabel { font-size: 0.66rem; color: var(--st-idle); }
+    .qslots { display: flex; gap: 4px; align-items: center; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; padding: 8px; position: relative; }
+    .pslot { width: 22px; height: 26px; border-radius: 4px; background: var(--w-stage); border: 1px solid var(--w-line); transition: background 0.3s, border-color 0.3s; }
+    .pslot.full { background: var(--st-wait); border-color: var(--st-wait-fg); }
+    .qslots .chip { margin-left: 6px; }
 
     .side { width: 288px; flex-shrink: 0; }
-    .calc { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; height: 100%; display: flex; flex-direction: column; }
-    .chead { font-weight: 700; font-size: 0.82rem; color: #ffd54f; margin-bottom: 8px; }
+    .calc { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; height: 100%; display: flex; flex-direction: column; }
+    .chead { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 8px; }
     .cline { font-size: 0.76rem; color: var(--text); line-height: 1.5; margin-bottom: 10px; }
-    .cline ::ng-deep b { color: #79c0ff; }
+    .cline ::ng-deep b { color: var(--text); }
     .ccmp { display: flex; gap: 8px; }
-    .cc { flex: 1; background: #1a2132; border: 1px solid #2d3750; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 3px; text-align: center; opacity: 0.55; transition: opacity 0.3s, border-color 0.3s; }
-    .cc.on { opacity: 1; border-color: #7c3aed; }
-    .cct { font-size: 0.68rem; color: #8b95b5; }
-    .ccv { font-family: Consolas, monospace; font-size: 1.5rem; font-weight: 800; color: #cfe3ff; }
-    .ccv.win { color: #7ee787; }
-    .ccv small { font-size: 0.5rem; color: #5c6a8e; }
-    .ccn { font-size: 0.58rem; color: #5c6a8e; line-height: 1.35; }
-    .cnote { margin-top: auto; padding-top: 10px; font-size: 0.68rem; color: #8b95b5; line-height: 1.5; }
-    .cnote ::ng-deep b { color: #7ee787; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .cc { flex: 1; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 3px; text-align: center; opacity: 0.55; transition: opacity 0.3s, border-color 0.3s; }
+    .cc.on { opacity: 1; border-color: var(--st-act); }
+    .cct { font-size: 0.68rem; color: var(--st-idle); }
+    .ccv { font-family: Consolas, monospace; font-size: 1.5rem; font-weight: 800; color: var(--text); }
+    .ccv.win { color: var(--st-ok-fg); }
+    .ccv small { font-size: 0.5rem; color: var(--st-idle); }
+    .ccn { font-size: 0.58rem; color: var(--st-idle); line-height: 1.35; }
+    .cnote { margin-top: auto; padding-top: 10px; font-size: 0.68rem; color: var(--text-dim); line-height: 1.5; }
+    .cnote ::ng-deep b { color: var(--st-ok-fg); }
 
     @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class SwitchingDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly mode = signal<'circ' | 'pack'>('circ');
   readonly steps = computed(() => (this.mode() === 'circ' ? CIRC_STEPS : PACK_STEPS));
 

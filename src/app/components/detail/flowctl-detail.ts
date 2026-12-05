@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../text';
 
 interface Flight {
   id: number;
@@ -16,6 +18,90 @@ const TRAVEL = 2200;
 const AUTO_GAP = 700;
 const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
 
+const ES = {
+  ...COMMON_ES,
+  title: '🚰 Control de flujo TCP: rwnd y el buffer del receptor',
+  caption:
+    'Vos sos la app lenta: apretá <strong>📖 leer</strong> para consumir del buffer. Mirá cómo <strong>rwnd</strong> frena al emisor (esto NO es congestión — es no desbordar al RECEPTOR).',
+  read: '📖 leer',
+  sender: 'emisor',
+  slowApp: 'app lenta',
+  rwnd: 'rwnd anunciado',
+  freeInBuf: 'libre en buffer',
+  rcvBuf: 'buffer del receptor',
+  used: 'ocupado',
+  inFlight: 'en vuelo (sin ACK)',
+  rule: 'regla del emisor',
+  senderHead: '💻 Emisor',
+  senderSub: 'manda mientras enVuelo &lt; rwnd',
+  blocked: '⏸ frenado (rwnd = 0)',
+  sending: 'enviando…',
+  probe: 'sonda 1B',
+  data: 'datos',
+  receiver: '🖥 Receptor',
+  legRead: 'leído por la app',
+  legData: 'en buffer (sin leer)',
+  legFree: 'libre = rwnd',
+  appReading: 'app leyendo lento 🐢',
+  appIdle: 'app sin leer',
+  intro:
+    'Prendé el <strong>▶ emisor</strong> y dejá la <strong>🐢 app lenta</strong>: vas a ver el buffer llenarse y rwnd caer a 0. Después apretá <strong>📖 leer</strong> para reabrir la ventana.',
+  probeMsg:
+    '🔎 rwnd = 0 → el emisor manda una <strong>sonda de ventana (1 byte)</strong>. Si no lo hiciera, cuando el receptor libere espacio no tendría cómo avisar (no manda ACKs sin datos) → <strong>bloqueo eterno</strong>.',
+  reopened: (n: number, rwnd: number) =>
+    '📖 La app leyó ' + n + ' bytes → se libera espacio → el receptor anunciará <strong>rwnd = ' + rwnd + '</strong> en su próximo ACK y el emisor <strong>vuelve a arrancar</strong>.',
+  consumed: (n: number, rwnd: number) => '📖 La app consumió ' + n + ' bytes del buffer → rwnd sube a ' + rwnd + '.',
+  partial: (rwnd: number) =>
+    '📥 Receptor: el segmento no entra entero (buffer casi lleno). Guarda lo que puede y anuncia <strong>rwnd = ' + rwnd + '</strong>.',
+  full: '📥 Receptor: buffer <strong>LLENO</strong> → anuncia <strong>rwnd = 0</strong>. El emisor debe FRENAR (si no, desbordaría al receptor).',
+  stored: (n: number, rwnd: number) =>
+    '📥 Receptor: guardó ' + n + ' bytes. Espacio libre → anuncia <strong>rwnd = ' + rwnd + '</strong>.',
+  resetMsg: 'Reiniciado. Prendé ▶ emisor + 🐢 app lenta y mirá cómo rwnd cae a 0; después leé con 📖 para reabrir la ventana.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🚰 TCP flow control: rwnd and the receiver’s buffer',
+  caption:
+    'You are the slow app: press <strong>📖 read</strong> to consume from the buffer. Watch how <strong>rwnd</strong> holds the sender back (this is NOT congestion — it is about not overflowing the RECEIVER).',
+  read: '📖 read',
+  sender: 'sender',
+  slowApp: 'slow app',
+  rwnd: 'advertised rwnd',
+  freeInBuf: 'free in buffer',
+  rcvBuf: 'receiver buffer',
+  used: 'used',
+  inFlight: 'in flight (not ACKed)',
+  rule: 'sender rule',
+  senderHead: '💻 Sender',
+  senderSub: 'sends while inFlight &lt; rwnd',
+  blocked: '⏸ stalled (rwnd = 0)',
+  sending: 'sending…',
+  probe: '1B probe',
+  data: 'data',
+  receiver: '🖥 Receiver',
+  legRead: 'read by the app',
+  legData: 'in buffer (unread)',
+  legFree: 'free = rwnd',
+  appReading: 'app reading slowly 🐢',
+  appIdle: 'app not reading',
+  intro:
+    'Turn on the <strong>▶ sender</strong> and leave the <strong>🐢 slow app</strong>: you will see the buffer fill up and rwnd drop to 0. Then press <strong>📖 read</strong> to reopen the window.',
+  probeMsg:
+    '🔎 rwnd = 0 → the sender sends a <strong>window probe (1 byte)</strong>. Otherwise, when the receiver frees up space it would have no way to say so (it does not send ACKs without data) → <strong>deadlock forever</strong>.',
+  reopened: (n, rwnd) =>
+    '📖 The app read ' + n + ' bytes → space is freed → the receiver will advertise <strong>rwnd = ' + rwnd + '</strong> in its next ACK and the sender <strong>starts again</strong>.',
+  consumed: (n, rwnd) => '📖 The app consumed ' + n + ' bytes from the buffer → rwnd goes up to ' + rwnd + '.',
+  partial: (rwnd) =>
+    '📥 Receiver: the segment does not fit whole (buffer almost full). It keeps what it can and advertises <strong>rwnd = ' + rwnd + '</strong>.',
+  full: '📥 Receiver: buffer <strong>FULL</strong> → advertises <strong>rwnd = 0</strong>. The sender must STOP (otherwise it would overflow the receiver).',
+  stored: (n, rwnd) =>
+    '📥 Receiver: stored ' + n + ' bytes. Free space → advertises <strong>rwnd = ' + rwnd + '</strong>.',
+  resetMsg: 'Reset. Turn on ▶ sender + 🐢 slow app and watch rwnd drop to 0; then read with 📖 to reopen the window.',
+};
+
+type Text = typeof ES;
+
 @Component({
   selector: 'app-flowctl-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,17 +109,14 @@ const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🚰 Control de flujo TCP: rwnd y el buffer del receptor</div>
-          <div class="caption">
-            Vos sos la app lenta: apretá <strong>📖 leer</strong> para consumir del buffer. Mirá cómo <strong>rwnd</strong> frena al emisor
-            (esto NO es congestión — es no desbordar al RECEPTOR).
-          </div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
-          <button class="ctl read" (click)="appRead()" [disabled]="lastByteRead() >= lastByteRcvd()">📖 leer {{ seg }}</button>
-          <button class="ctl" [class.autoOn]="autoSend()" (click)="toggleSend()">{{ autoSend() ? '⏸' : '▶' }} emisor</button>
-          <button class="ctl" [class.autoOn]="autoRead()" (click)="toggleRead()">{{ autoRead() ? '⏸' : '🐢' }} app lenta</button>
-          <button class="ctl" (click)="reset()">↺</button>
+          <button class="ctl read" (click)="appRead()" [disabled]="lastByteRead() >= lastByteRcvd()">{{ t().read }} {{ seg }}</button>
+          <button class="ctl" [class.autoOn]="autoSend()" (click)="toggleSend()">{{ autoSend() ? '⏸' : '▶' }} {{ t().sender }}</button>
+          <button class="ctl" [class.autoOn]="autoRead()" (click)="toggleRead()">{{ autoRead() ? '⏸' : '🐢' }} {{ t().slowApp }}</button>
+          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
           <div class="speeds">
             @for (s of speedOptions; track s) {
               <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
@@ -44,19 +127,19 @@ const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
 
       <div class="metrics">
         <div class="metric">
-          <span class="mlab">rwnd anunciado</span>
-          <span class="mval" [class.zero]="rwnd() === 0">{{ rwnd() }} <small>libre en buffer</small></span>
+          <span class="mlab">{{ t().rwnd }}</span>
+          <span class="mval" [class.zero]="rwnd() === 0">{{ rwnd() }} <small>{{ t().freeInBuf }}</small></span>
         </div>
         <div class="metric">
-          <span class="mlab">buffer del receptor</span>
-          <span class="mval">{{ occupied() }} / {{ rcvbuf }} <small>ocupado</small></span>
+          <span class="mlab">{{ t().rcvBuf }}</span>
+          <span class="mval">{{ occupied() }} / {{ rcvbuf }} <small>{{ t().used }}</small></span>
         </div>
         <div class="metric">
-          <span class="mlab">en vuelo (sin ACK)</span>
+          <span class="mlab">{{ t().inFlight }}</span>
           <span class="mval">{{ inFlight() }} <small>≤ rwnd</small></span>
         </div>
         <div class="metric wide">
-          <span class="mlab">regla del emisor</span>
+          <span class="mlab">{{ t().rule }}</span>
           <span class="mval formula">LastByteSent − LastByteAcked ≤ rwnd</span>
         </div>
       </div>
@@ -64,10 +147,10 @@ const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
       <div class="board">
         <!-- EMISOR -->
         <div class="endp sender">
-          <div class="ehead">💻 Emisor</div>
-          <div class="esub">manda mientras enVuelo &lt; rwnd</div>
+          <div class="ehead">{{ t().senderHead }}</div>
+          <div class="esub" [innerHTML]="t().senderSub"></div>
           <div class="ebadge" [class.blocked]="rwnd() === 0">
-            {{ rwnd() === 0 ? '⏸ frenado (rwnd = 0)' : 'enviando…' }}
+            {{ rwnd() === 0 ? t().blocked : t().sending }}
           </div>
         </div>
 
@@ -76,30 +159,30 @@ const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
           @for (f of flights(); track f.id) {
             <div class="flight" [class.ack]="f.kind === 'ack'" [class.probe]="f.probe"
                  [style.left.%]="flightX(f)" [style.top.px]="flightY(f)">
-              {{ f.kind === 'data' ? (f.probe ? 'sonda 1B' : 'datos ' + f.bytes) : 'ACK · rwnd=' + f.ackRwnd }}
+              {{ f.kind === 'data' ? (f.probe ? t().probe : t().data + ' ' + f.bytes) : 'ACK · rwnd=' + f.ackRwnd }}
             </div>
           }
         </div>
 
         <!-- RECEPTOR -->
         <div class="endp receiver">
-          <div class="ehead">🖥 Receptor</div>
+          <div class="ehead">{{ t().receiver }}</div>
           <div class="buffer">
             @for (c of bufCells(); track c.i) {
               <div class="bcell" [class]="c.cls"></div>
             }
           </div>
           <div class="blegend">
-            <span><i class="bc read"></i> leído por la app</span>
-            <span><i class="bc data"></i> en buffer (sin leer)</span>
-            <span><i class="bc free"></i> libre = rwnd</span>
+            <span><i class="bc read"></i> {{ t().legRead }}</span>
+            <span><i class="bc data"></i> {{ t().legData }}</span>
+            <span><i class="bc free"></i> {{ t().legFree }}</span>
           </div>
-          <div class="apptag">app {{ autoRead() ? 'leyendo lento 🐢' : 'sin leer' }}</div>
+          <div class="apptag">{{ autoRead() ? t().appReading : t().appIdle }}</div>
         </div>
       </div>
 
       <div class="status" [class.warn]="rwnd() === 0">
-        <span [innerHTML]="log()"></span>
+        <span [innerHTML]="log()(t())"></span>
       </div>
     </div>
   `,
@@ -162,6 +245,7 @@ const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
   `,
 })
 export class FlowctlDetail implements OnDestroy {
+  readonly t = injectText(ES, EN);
   readonly rcvbuf = RCVBUF;
   readonly seg = SEG;
   readonly speedOptions = [0.5, 1, 2];
@@ -178,9 +262,8 @@ export class FlowctlDetail implements OnDestroy {
   readonly lastByteAcked = signal(0);
 
   readonly flights = signal<Flight[]>([]);
-  readonly log = signal(
-    'Prendé el <strong>▶ emisor</strong> y dejá la <strong>🐢 app lenta</strong>: vas a ver el buffer llenarse y rwnd caer a 0. Después apretá <strong>📖 leer</strong> para reabrir la ventana.',
-  );
+  /** the log is kept as a function of the texts, so it follows the language */
+  readonly log = signal<(t: Text) => string>((t) => t.intro);
 
   readonly occupied = computed(() => this.lastByteRcvd() - this.lastByteRead());
   readonly rwnd = computed(() => Math.max(RCVBUF - this.occupied(), 0));
@@ -230,7 +313,7 @@ export class FlowctlDetail implements OnDestroy {
 
   private sendProbe(): void {
     this.flights.update((a) => [...a, { id: this.nextId++, bytes: 1, kind: 'data', p: 0, seq: this.nextSeq, probe: true }]);
-    this.log.set('🔎 rwnd = 0 → el emisor manda una <strong>sonda de ventana (1 byte)</strong>. Si no lo hiciera, cuando el receptor libere espacio no tendría cómo avisar (no manda ACKs sin datos) → <strong>bloqueo eterno</strong>.');
+    this.log.set((t) => t.probeMsg);
   }
 
   appRead(): void {
@@ -239,9 +322,9 @@ export class FlowctlDetail implements OnDestroy {
     this.lastByteRead.update((v) => Math.min(v + SEG, this.lastByteRcvd()));
     const after = this.rwnd();
     if (before === 0 && after > 0) {
-      this.log.set('📖 La app leyó ' + SEG + ' bytes → se libera espacio → el receptor anunciará <strong>rwnd = ' + after + '</strong> en su próximo ACK y el emisor <strong>vuelve a arrancar</strong>.');
+      this.log.set((t) => t.reopened(SEG, after));
     } else {
-      this.log.set('📖 La app consumió ' + SEG + ' bytes del buffer → rwnd sube a ' + after + '.');
+      this.log.set((t) => t.consumed(SEG, after));
     }
     this.ensureLoop();
   }
@@ -321,12 +404,13 @@ export class FlowctlDetail implements OnDestroy {
     const room = RCVBUF - this.occupied();
     const store = Math.min(f.bytes, Math.max(room, 0));
     this.lastByteRcvd.update((v) => v + store);
+    const rwnd = this.rwnd();
     if (store < f.bytes) {
-      this.log.set('📥 Receptor: el segmento no entra entero (buffer casi lleno). Guarda lo que puede y anuncia <strong>rwnd = ' + this.rwnd() + '</strong>.');
+      this.log.set((t) => t.partial(rwnd));
     } else if (this.rwnd() === 0) {
-      this.log.set('📥 Receptor: buffer <strong>LLENO</strong> → anuncia <strong>rwnd = 0</strong>. El emisor debe FRENAR (si no, desbordaría al receptor).');
+      this.log.set((t) => t.full);
     } else {
-      this.log.set('📥 Receptor: guardó ' + store + ' bytes. Espacio libre → anuncia <strong>rwnd = ' + this.rwnd() + '</strong>.');
+      this.log.set((t) => t.stored(store, rwnd));
     }
     this.spawnAck();
   }
@@ -351,7 +435,7 @@ export class FlowctlDetail implements OnDestroy {
     this.lastByteAcked.set(0);
     this.flights.set([]);
     this.nextSeq = 0;
-    this.log.set('Reiniciado. Prendé ▶ emisor + 🐢 app lenta y mirá cómo rwnd cae a 0; después leé con 📖 para reabrir la ventana.');
+    this.log.set((t) => t.resetMsg);
   }
 
   private ease(t: number): number {

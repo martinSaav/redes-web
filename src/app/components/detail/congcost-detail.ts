@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
 
 /* Causas y costos de la congestión (Kurose 8ª ed., §3.6.1, Figs. 3.43–3.48).
    Tres escenarios de complejidad creciente; un slider mueve la carga ofrecida
@@ -38,6 +39,73 @@ const COSTS = [
   { id: 4, t: 'Un paquete descartado aguas abajo desperdicia la capacidad de TODOS los enlaces anteriores que ya lo transportaron', sc: [3] },
 ];
 
+const ES = {
+  title: '📉 Causas y costos de la congestión (§3.6.1)',
+  caption: 'Movés la carga ofrecida y ves qué le pasa al throughput — las curvas de las Figs. 3.44, 3.46 y 3.48.',
+  scs: ['1 · Buffer infinito', '2 · Buffer finito', '3 · Multisalto'],
+  bufInf: 'buffer ∞',
+  bufFin: 'buffer finito',
+  link: 'enlace R',
+  compete: 'compiten en R2',
+  and: 'y',
+  load: 'carga ofrecida',
+  subs: ['a · ideal (sin pérdidas)', 'b · retransmite solo lo perdido', 'c · + retransmisiones de más'],
+  avgDelay: 'demora media',
+  useful: 'de lo enviado, útil',
+  retx: 'de lo enviado, retransmisión',
+  zone: 'zona',
+  zones: ['crece con la carga', 'cerca del pico', 'COLAPSO: más carga → menos throughput'],
+  delay: 'demora',
+  delayLegend: 'demora (crece sin cota en R/2)',
+  delays: ['∞ (la cola crece sin límite)', 'baja', 'moderada', 'alta', 'enorme'],
+  costsHead: '💸 Los costos de la congestión — los que aparecen en este escenario se encienden',
+  costs: COSTS.map((c) => c.t),
+  s1: '<strong>Escenario 1</strong> (Figs. 3.43–3.44): A y B comparten un enlace de capacidad <strong>R</strong> a través de un router con <strong>buffer infinito</strong>, sin retransmisiones. Hasta <strong>R/2</strong> todo lo que entra sale: el throughput es igual a la tasa de envío. Pero fijate la curva roja: <strong>a medida que te acercás a R/2 la demora se dispara</strong>. Aun en el caso ideal, operar cerca de la capacidad tiene un costo: <strong>colas enormes</strong>.',
+  s1Over: 'Pasaste <strong>R/2</strong>: el throughput <strong>se clava en R/2</strong> (el enlace se reparte entre dos conexiones) y la cola <strong>crece sin límite</strong> → demora infinita. Mandar más rápido no sirve para nada: solo agranda la cola.',
+  s2a: '<strong>Escenario 2a</strong> (Fig. 3.46a): el buffer ahora es <strong>finito</strong> y los paquetes descartados se retransmiten. En el caso irreal en que A <strong>sabe mágicamente</strong> cuándo hay lugar en el buffer, no hay pérdidas: λ’<sub>in</sub> = λ<sub>in</sub> y el throughput es ideal.',
+  s2b: '<strong>Escenario 2b</strong> (Fig. 3.46b): A retransmite <strong>solo cuando el paquete se perdió de verdad</strong>. Con carga ofrecida R/2, al receptor llegan apenas <strong>R/3</strong> de datos originales: de los 0,5R enviados, <strong>0,333R son originales y 0,166R retransmisiones</strong>. Costo nuevo: <strong>hay que retransmitir para compensar los descartes</strong>.',
+  s2c: '<strong>Escenario 2c</strong> (Fig. 3.46c): además hay <strong>timeouts prematuros</strong>, así que se retransmiten paquetes que solo estaban demorados. Si cada paquete viaja en promedio <strong>dos veces</strong>, el throughput útil tiende a <strong>R/4</strong>. Costo nuevo: <strong>el router desperdicia enlace en copias innecesarias</strong>.',
+  s3Low: '<strong>Escenario 3</strong> (Figs. 3.47–3.48): cuatro emisores, caminos de <strong>dos saltos</strong> que se solapan. Con poca carga casi no hay desbordes: más carga ofrecida = más throughput.',
+  s3Peak: 'Cerca del <strong>pico</strong>: el tráfico A→C llega a R2 como mucho a tasa R (lo limita el enlace R1→R2), mientras que el B→D puede llegar mucho más rápido. En R2 empiezan a <strong>competir por el buffer</strong>.',
+  s3Collapse: '<strong>Colapso por congestión</strong>: con carga muy alta, R2 se llena de paquetes B→D y casi todo el tráfico A→C se descarta <strong>ahí, en el segundo salto</strong>. El throughput de A→C <strong>tiende a cero</strong>. Peor: todo el trabajo que hizo R1 para transportar esos paquetes <strong>se desperdició</strong>. Más carga → <strong>menos</strong> throughput. Por esto existe el control de congestión.',
+};
+
+const EN: typeof ES = {
+  title: '📉 Causes and costs of congestion (§3.6.1)',
+  caption: 'Move the offered load and see what happens to the throughput — the curves of Figs. 3.44, 3.46 and 3.48.',
+  scs: ['1 · Infinite buffer', '2 · Finite buffer', '3 · Multihop'],
+  bufInf: 'buffer ∞',
+  bufFin: 'finite buffer',
+  link: 'link R',
+  compete: 'compete at R2',
+  and: 'and',
+  load: 'offered load',
+  subs: ['a · ideal (no losses)', 'b · resends only what was lost', 'c · + extra retransmissions'],
+  avgDelay: 'average delay',
+  useful: 'of what is sent, useful',
+  retx: 'of what is sent, retransmission',
+  zone: 'zone',
+  zones: ['grows with the load', 'near the peak', 'COLLAPSE: more load → less throughput'],
+  delay: 'delay',
+  delayLegend: 'delay (grows without bound at R/2)',
+  delays: ['∞ (the queue grows without limit)', 'low', 'moderate', 'high', 'huge'],
+  costsHead: '💸 The costs of congestion — the ones that show up in this scenario light up',
+  costs: [
+    'Huge queuing delays as you approach the link capacity',
+    'Retransmissions are needed to make up for packets dropped because the buffer was full',
+    'Unneeded retransmissions (premature timeout): the router spends link capacity on copies that were not needed',
+    'A packet dropped downstream wastes the capacity of ALL the upstream links that already carried it',
+  ],
+  s1: '<strong>Scenario 1</strong> (Figs. 3.43–3.44): A and B share a link of capacity <strong>R</strong> through a router with an <strong>infinite buffer</strong>, no retransmissions. Up to <strong>R/2</strong> everything that goes in comes out: throughput equals the sending rate. But look at the red curve: <strong>as you approach R/2 the delay shoots up</strong>. Even in the ideal case, operating near capacity has a cost: <strong>huge queues</strong>.',
+  s1Over: 'You went past <strong>R/2</strong>: the throughput <strong>gets stuck at R/2</strong> (the link is split between two connections) and the queue <strong>grows without limit</strong> → infinite delay. Sending faster is useless: it only makes the queue longer.',
+  s2a: '<strong>Scenario 2a</strong> (Fig. 3.46a): the buffer is now <strong>finite</strong> and dropped packets are retransmitted. In the unrealistic case where A <strong>magically knows</strong> when there is room in the buffer, there are no losses: λ’<sub>in</sub> = λ<sub>in</sub> and the throughput is ideal.',
+  s2b: '<strong>Scenario 2b</strong> (Fig. 3.46b): A retransmits <strong>only when the packet was really lost</strong>. With an offered load of R/2, only <strong>R/3</strong> of original data reaches the receiver: of the 0.5R sent, <strong>0.333R are originals and 0.166R retransmissions</strong>. New cost: <strong>retransmissions are needed to make up for the drops</strong>.',
+  s2c: '<strong>Scenario 2c</strong> (Fig. 3.46c): there are also <strong>premature timeouts</strong>, so packets that were only delayed get retransmitted. If each packet travels <strong>twice</strong> on average, the useful throughput tends to <strong>R/4</strong>. New cost: <strong>the router wastes link capacity on unneeded copies</strong>.',
+  s3Low: '<strong>Scenario 3</strong> (Figs. 3.47–3.48): four senders, overlapping <strong>two-hop</strong> paths. With little load there are hardly any overflows: more offered load = more throughput.',
+  s3Peak: 'Near the <strong>peak</strong>: the A→C traffic reaches R2 at rate R at most (the R1→R2 link limits it), while the B→D traffic can arrive much faster. At R2 they start <strong>competing for the buffer</strong>.',
+  s3Collapse: '<strong>Congestion collapse</strong>: with very high load, R2 fills up with B→D packets and almost all A→C traffic is dropped <strong>there, at the second hop</strong>. The A→C throughput <strong>tends to zero</strong>. Worse: all the work R1 did to carry those packets <strong>was wasted</strong>. More load → <strong>less</strong> throughput. This is why congestion control exists.',
+};
+
 @Component({
   selector: 'app-congcost-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,13 +113,13 @@ const COSTS = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📉 Causas y costos de la congestión (§3.6.1)</div>
-          <div class="caption">Movés la carga ofrecida y ves qué le pasa al throughput — las curvas de las Figs. 3.44, 3.46 y 3.48.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="mode">
-          <button [class.on]="sc() === 1" (click)="setSc(1)">1 · Buffer infinito</button>
-          <button [class.on]="sc() === 2" (click)="setSc(2)">2 · Buffer finito</button>
-          <button [class.on]="sc() === 3" (click)="setSc(3)">3 · Multisalto</button>
+          <button [class.on]="sc() === 1" (click)="setSc(1)">{{ t().scs[0] }}</button>
+          <button [class.on]="sc() === 2" (click)="setSc(2)">{{ t().scs[1] }}</button>
+          <button [class.on]="sc() === 3" (click)="setSc(3)">{{ t().scs[2] }}</button>
         </div>
       </div>
 
@@ -66,10 +134,10 @@ const COSTS = [
               <line x1="32" y1="70" x2="128" y2="46" class="ln b" />
               <rect x="128" y="32" width="44" height="28" rx="6" class="rtr" />
               <text x="150" y="44" class="rl">router</text>
-              <text x="150" y="55" class="rs">{{ sc() === 1 ? 'buffer ∞' : 'buffer finito' }}</text>
+              <text x="150" y="55" class="rs">{{ sc() === 1 ? t().bufInf : t().bufFin }}</text>
               <line x1="172" y1="46" x2="268" y2="18" class="ln a" />
               <line x1="172" y1="46" x2="268" y2="70" class="ln b" />
-              <text x="220" y="40" class="cap">enlace R</text>
+              <text x="220" y="40" class="cap">{{ t().link }}</text>
               <text x="282" y="22" class="hn">C</text>
               <text x="282" y="74" class="hn">D</text>
             } @else {
@@ -84,20 +152,20 @@ const COSTS = [
               <text x="8" y="88" class="hn">D</text>
               <text x="292" y="40" class="hn">B</text>
               <text x="292" y="60" class="hn">C</text>
-              <text x="150" y="52" class="leg"><tspan class="ac">A→C</tspan> y <tspan class="bd">B→D</tspan> compiten en R2</text>
+              <text x="150" y="52" class="leg"><tspan class="ac">A→C</tspan> {{ t().and }} <tspan class="bd">B→D</tspan> {{ t().compete }}</text>
             }
           </svg>
 
           <div class="ctrl">
             <label>
-              <span>{{ sc() === 1 ? 'λ_in' : "λ'_in" }} (carga ofrecida) = <b>{{ fmt(x()) }}</b></span>
+              <span>{{ sc() === 1 ? 'λ_in' : "λ'_in" }} ({{ t().load }}) = <b>{{ fmt(x()) }}</b></span>
               <input type="range" min="0" [attr.max]="maxX()" step="0.005" [value]="x()" (input)="onX($event)" />
             </label>
             @if (sc() === 2) {
               <div class="subs">
-                <button [class.on]="sub() === 'a'" (click)="sub.set('a')">a · ideal (sin pérdidas)</button>
-                <button [class.on]="sub() === 'b'" (click)="sub.set('b')">b · retransmite solo lo perdido</button>
-                <button [class.on]="sub() === 'c'" (click)="sub.set('c')">c · + retransmisiones de más</button>
+                <button [class.on]="sub() === 'a'" (click)="sub.set('a')">{{ t().subs[0] }}</button>
+                <button [class.on]="sub() === 'b'" (click)="sub.set('b')">{{ t().subs[1] }}</button>
+                <button [class.on]="sub() === 'c'" (click)="sub.set('c')">{{ t().subs[2] }}</button>
               </div>
             }
           </div>
@@ -105,14 +173,14 @@ const COSTS = [
           <div class="readout">
             <div class="ro"><span>throughput λ_out</span><b>{{ fmt(y()) }}</b></div>
             @if (sc() === 1) {
-              <div class="ro"><span>demora media</span><b [class.bad]="x() >= 0.45">{{ delayTxt() }}</b></div>
+              <div class="ro"><span>{{ t().avgDelay }}</span><b [class.bad]="x() >= 0.45">{{ delayTxt() }}</b></div>
             }
             @if (sc() === 2 && sub() !== 'a' && x() > 0.01) {
-              <div class="ro"><span>de lo enviado, útil</span><b>{{ pct(y() / x()) }}</b></div>
-              <div class="ro"><span>de lo enviado, retransmisión</span><b class="bad">{{ pct(1 - y() / x()) }}</b></div>
+              <div class="ro"><span>{{ t().useful }}</span><b>{{ pct(y() / x()) }}</b></div>
+              <div class="ro"><span>{{ t().retx }}</span><b class="bad">{{ pct(1 - y() / x()) }}</b></div>
             }
             @if (sc() === 3) {
-              <div class="ro"><span>zona</span><b [class.bad]="x() > 0.42">{{ x() < 0.3 ? 'crece con la carga' : x() < 0.42 ? 'cerca del pico' : 'COLAPSO: más carga → menos throughput' }}</b></div>
+              <div class="ro"><span>{{ t().zone }}</span><b [class.bad]="x() > 0.42">{{ x() < 0.3 ? t().zones[0] : x() < 0.42 ? t().zones[1] : t().zones[2] }}</b></div>
             }
           </div>
         </div>
@@ -134,7 +202,7 @@ const COSTS = [
               <line [attr.x1]="sx(0.5)" [attr.y1]="py" [attr.x2]="sx(0.5)" [attr.y2]="py + gh" class="grid" />
               <text [attr.x]="sx(0.5)" [attr.y]="py + gh + 12" class="tk">R/2</text>
             }
-            <text [attr.x]="px + gw / 2" [attr.y]="h - 4" class="axl">{{ sc() === 1 ? 'λ_in' : "λ'_in" }} (carga ofrecida)</text>
+            <text [attr.x]="px + gw / 2" [attr.y]="h - 4" class="axl">{{ sc() === 1 ? 'λ_in' : "λ'_in" }} ({{ t().load }})</text>
             <text [attr.transform]="'translate(10,' + (py + gh / 2) + ') rotate(-90)'" class="axl">λ_out</text>
 
             <!-- curvas: en el escenario 2 se ven las tres, resaltada la elegida -->
@@ -150,7 +218,7 @@ const COSTS = [
             <circle [attr.cx]="sx(x())" [attr.cy]="sy(y())" r="4.5" class="dot" />
           </svg>
           @if (sc() === 1) {
-            <div class="legend"><span class="lt"></span> throughput <span class="ld"></span> demora (crece sin cota en R/2)</div>
+            <div class="legend"><span class="lt"></span> throughput <span class="ld"></span> {{ t().delayLegend }}</div>
           }
         </div>
       </div>
@@ -160,10 +228,10 @@ const COSTS = [
       </div>
 
       <div class="costs">
-        <div class="chead">💸 Los costos de la congestión — los que aparecen en este escenario se encienden</div>
-        @for (c of costs; track c.id) {
+        <div class="chead">{{ t().costsHead }}</div>
+        @for (c of costs; track c.id; let ci = $index) {
           <div class="cost" [class.on]="c.sc.includes(sc())">
-            <span class="cn">{{ c.id }}</span><span>{{ c.t }}</span>
+            <span class="cn">{{ c.id }}</span><span>{{ t().costs[ci] }}</span>
           </div>
         }
       </div>
@@ -230,6 +298,7 @@ const COSTS = [
   `,
 })
 export class CongcostDetail {
+  readonly t = injectText(ES, EN);
   readonly sc = signal<Sc>(1);
   readonly sub = signal<Sub>('b');
   readonly x = signal(0.2);
@@ -292,7 +361,7 @@ export class CongcostDetail {
         {
           id: 'd', kind: 'dly', on: true,
           d: this.path((v) => Math.min(delay(v), 0.6), 0, 0.498) + ` L${this.sx(0.5).toFixed(1)} ${PY}`,
-          label: 'demora', lx: this.sx(0.36), ly: this.sy(0.16),
+          label: this.t().delay, lx: this.sx(0.36), ly: this.sy(0.16),
         },
       ];
     }
@@ -315,29 +384,25 @@ export class CongcostDetail {
   }
   delayTxt(): string {
     const d = delay(this.x());
-    if (!isFinite(d)) return '∞ (la cola crece sin límite)';
-    if (d < 0.02) return 'baja';
-    if (d < 0.1) return 'moderada';
-    if (d < 0.4) return 'alta';
-    return 'enorme';
+    const w = this.t().delays;
+    if (!isFinite(d)) return w[0];
+    if (d < 0.02) return w[1];
+    if (d < 0.1) return w[2];
+    if (d < 0.4) return w[3];
+    return w[4];
   }
 
   readonly explain = computed(() => {
+    const t = this.t();
     const s = this.sc();
     const x = this.x();
-    if (s === 1) {
-      return x < 0.5
-        ? '<strong>Escenario 1</strong> (Figs. 3.43–3.44): A y B comparten un enlace de capacidad <strong>R</strong> a través de un router con <strong>buffer infinito</strong>, sin retransmisiones. Hasta <strong>R/2</strong> todo lo que entra sale: el throughput es igual a la tasa de envío. Pero fijate la curva roja: <strong>a medida que te acercás a R/2 la demora se dispara</strong>. Aun en el caso ideal, operar cerca de la capacidad tiene un costo: <strong>colas enormes</strong>.'
-        : 'Pasaste <strong>R/2</strong>: el throughput <strong>se clava en R/2</strong> (el enlace se reparte entre dos conexiones) y la cola <strong>crece sin límite</strong> → demora infinita. Mandar más rápido no sirve para nada: solo agranda la cola.';
-    }
+    if (s === 1) return x < 0.5 ? t.s1 : t.s1Over;
     if (s === 2) {
       const sub = this.sub();
-      if (sub === 'a') return '<strong>Escenario 2a</strong> (Fig. 3.46a): el buffer ahora es <strong>finito</strong> y los paquetes descartados se retransmiten. En el caso irreal en que A <strong>sabe mágicamente</strong> cuándo hay lugar en el buffer, no hay pérdidas: λ\'<sub>in</sub> = λ<sub>in</sub> y el throughput es ideal.';
-      if (sub === 'b') return '<strong>Escenario 2b</strong> (Fig. 3.46b): A retransmite <strong>solo cuando el paquete se perdió de verdad</strong>. Con carga ofrecida R/2, al receptor llegan apenas <strong>R/3</strong> de datos originales: de los 0,5R enviados, <strong>0,333R son originales y 0,166R retransmisiones</strong>. Costo nuevo: <strong>hay que retransmitir para compensar los descartes</strong>.';
-      return '<strong>Escenario 2c</strong> (Fig. 3.46c): además hay <strong>timeouts prematuros</strong>, así que se retransmiten paquetes que solo estaban demorados. Si cada paquete viaja en promedio <strong>dos veces</strong>, el throughput útil tiende a <strong>R/4</strong>. Costo nuevo: <strong>el router desperdicia enlace en copias innecesarias</strong>.';
+      return sub === 'a' ? t.s2a : sub === 'b' ? t.s2b : t.s2c;
     }
-    if (x < 0.3) return '<strong>Escenario 3</strong> (Figs. 3.47–3.48): cuatro emisores, caminos de <strong>dos saltos</strong> que se solapan. Con poca carga casi no hay desbordes: más carga ofrecida = más throughput.';
-    if (x < 0.42) return 'Cerca del <strong>pico</strong>: el tráfico A→C llega a R2 como mucho a tasa R (lo limita el enlace R1→R2), mientras que el B→D puede llegar mucho más rápido. En R2 empiezan a <strong>competir por el buffer</strong>.';
-    return '<strong>Colapso por congestión</strong>: con carga muy alta, R2 se llena de paquetes B→D y casi todo el tráfico A→C se descarta <strong>ahí, en el segundo salto</strong>. El throughput de A→C <strong>tiende a cero</strong>. Peor: todo el trabajo que hizo R1 para transportar esos paquetes <strong>se desperdició</strong>. Más carga → <strong>menos</strong> throughput. Por esto existe el control de congestión.';
+    if (x < 0.3) return t.s3Low;
+    if (x < 0.42) return t.s3Peak;
+    return t.s3Collapse;
   });
 }

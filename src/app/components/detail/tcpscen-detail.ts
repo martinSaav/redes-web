@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Los escenarios de retransmisión de TCP, con los mismos números del libro
    (Kurose 8ª ed., §3.5.4, Figs. 3.34–3.37 y Tabla 3.2 / RFC 5681). */
@@ -225,6 +227,105 @@ const TABLE = [
   ['Llega un segmento que tapa (parte de) el hueco', 'Manda YA un ACK, si empieza en el borde inferior del hueco'],
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '⏱ TCP: los escenarios de retransmisión (Figs. 3.34–3.37)',
+  caption: 'Los mismos segmentos y números del libro, paso a paso.',
+  modes: { lost: 'ACK perdido', premature: 'Timeout prematuro', cumulative: 'ACK acumulativo', fast: 'Fast retransmit' },
+  time: 'tiempo ↓',
+  loss: '(pérdida)',
+  sender: '📤 Estado del emisor (A)',
+  dupAcks: 'ACKs duplicados',
+  tableHead: '📥 Tabla 3.2 — cuándo ACKea el receptor (RFC 5681)',
+  table: TABLE,
+  /** state values and marks that change with the language (Spanish is the key) */
+  words: {} as Record<string, string>,
+  steps: { lost: LOST.map((s) => s.msg), premature: PREMATURE.map((s) => s.msg), cumulative: CUMULATIVE.map((s) => s.msg), fast: FAST.map((s) => s.msg) },
+  done: {
+    lost: '<strong>ACK perdido</strong>: el timeout dispara la retransmisión, el receptor descarta el duplicado gracias al nº de secuencia, y el TimeoutInterval se <strong>duplicó</strong>. Seguí con <strong>Timeout prematuro</strong>.',
+    premature: '<strong>Timeout prematuro</strong>: no se perdió nada, pero se retransmitió el 92 de gusto. TCP retransmite <strong>solo el segmento más viejo</strong> y el ACK acumulativo evitó reenviar el 100. Seguí con <strong>ACK acumulativo</strong>.',
+    cumulative: '<strong>ACK acumulativo</strong>: ACK=n confirma <em>todo</em> hasta n−1, así que un ACK posterior compensa la pérdida de uno anterior y no se retransmite nada. Seguí con <strong>Fast retransmit</strong>.',
+    fast: '<strong>Fast retransmit</strong>: 3 ACKs duplicados = "se perdió el segmento siguiente al ACKeado" → se retransmite <strong>antes</strong> del timeout. El receptor guardó los fuera de orden, y un único ACK acumulativo (157) cerró todo.',
+  },
+  idle: 'Presioná ▶ Play. Recorré los cuatro escenarios en orden: son las cuatro figuras del libro.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '⏱ TCP: the retransmission scenarios (Figs. 3.34–3.37)',
+  caption: 'The same segments and numbers as the book, step by step.',
+  modes: { lost: 'Lost ACK', premature: 'Premature timeout', cumulative: 'Cumulative ACK', fast: 'Fast retransmit' },
+  time: 'time ↓',
+  loss: '(loss)',
+  sender: '📤 Sender state (A)',
+  dupAcks: 'Duplicate ACKs',
+  tableHead: '📥 Table 3.2 — when the receiver ACKs (RFC 5681)',
+  table: [
+    ['Arrives in order, everything before already ACKed', 'Delayed ACK: waits up to 500 ms for another segment'],
+    ['Arrives in order and another one is waiting for its ACK', 'Sends a single cumulative ACK for both RIGHT AWAY'],
+    ['Arrives out of order (seq higher than expected): a gap', 'Sends a duplicate ACK with the expected byte RIGHT AWAY'],
+    ['A segment arrives that fills (part of) the gap', 'Sends an ACK RIGHT AWAY, if it starts at the lower edge of the gap'],
+  ],
+  words: {
+    apagado: 'off',
+    corriendo: 'running',
+    'corriendo (seq 92)': 'running (seq 92)',
+    'corriendo (seq 100)': 'running (seq 100)',
+    'reiniciado (seq 92)': 'restarted (seq 92)',
+    '0,75 s': '0.75 s',
+    '1,5 s': '1.5 s',
+    '1,5 s (×2)': '1.5 s (×2)',
+    'vuelve a EstimatedRTT + 4·DevRTT': 'back to EstimatedRTT + 4·DevRTT',
+    'recibe 92–99 ✔': 'receives 92–99 ✔',
+    'recibe 92 ✔': 'receives 92 ✔',
+    'recibe los dos ✔': 'receives both ✔',
+    '⏰ venció el timer': '⏰ the timer expired',
+    '⏰ timeout prematuro': '⏰ premature timeout',
+    'duplicado → descarta': 'duplicate → discards',
+    'hueco: falta el 100': 'gap: 100 is missing',
+    'tapa el hueco': 'fills the gap',
+  },
+  steps: {
+    lost: [
+      '<strong>Fig. 3.34 — Lost ACK.</strong> A has 8 bytes to send, starting at byte 92. Look at the sender panel: <strong>SendBase</strong> is the oldest unacknowledged byte.',
+      'A sends <strong>Seq=92 with 8 bytes</strong> (bytes 92 to 99) and <strong>starts the timer</strong>. NextSeqNum becomes 100.',
+      'B receives the data fine and replies <strong>ACK=100</strong> ("I expect byte 100")… but <strong>the ACK gets lost</strong> in the network.',
+      'A never got the ACK → <strong>the timer expires and it retransmits Seq=92</strong>. Watch the panel: the <strong>TimeoutInterval DOUBLES</strong> (0.75 → 1.5 s). After a timeout it is not recomputed from EstimatedRTT: it doubles, because there is probably congestion.',
+      'B already had bytes 92–99: from the <strong>sequence number</strong> it realizes it is a <strong>duplicate</strong>, <strong>discards the data</strong>… but <strong>sends ACK=100 again</strong>, because clearly A did not get it.',
+      'ACK=100 arrives: <strong>SendBase = 100</strong>, nothing is left unacknowledged and <strong>the timer is turned off</strong>. Moral: sequence numbers are what make it possible to <strong>retransmit without duplicating data</strong> at the receiver.',
+    ],
+    premature: [
+      '<strong>Fig. 3.35 — Premature timeout.</strong> Now A sends <strong>two</strong> segments back to back. Nothing will be lost: the problem will be <strong>timing</strong>.',
+      'A sends <strong>Seq=92 (8 bytes)</strong> and <strong>Seq=100 (20 bytes)</strong>. There is <strong>a single timer</strong>, the one for the oldest unacknowledged segment (92).',
+      'B receives everything fine and sends <strong>ACK=100</strong> and <strong>ACK=120</strong>. But the ACKs are <strong>delayed</strong> (queues along the way): notice they will arrive <strong>after</strong> the timer expires.',
+      'The timer expires <strong>before</strong> the ACKs arrive → A <strong>retransmits ONLY the oldest segment</strong> (Seq=92), restarts the timer and <strong>doubles</strong> it. It is an <strong>unnecessary</strong> retransmission: nothing had been lost.',
+      '<strong>ACK=100</strong> arrives and right after it <strong>ACK=120</strong> → <strong>SendBase = 120</strong>. Since ACK=120 arrived <strong>before the new timeout</strong>, <strong>segment 100 is NOT retransmitted</strong> (exactly the title of the figure).',
+      'The duplicate 92 reaches B: it discards it and replies with the <strong>cumulative ACK it already had, ACK=120</strong>. A ignores it: nothing advances. Total cost of the premature timeout: <strong>8 bytes retransmitted for nothing</strong>, not the whole window.',
+    ],
+    cumulative: [
+      '<strong>Fig. 3.36 — The cumulative ACK saves the day.</strong> Same start as the previous scenario: two segments back to back.',
+      'A sends Seq=92 and Seq=100, with the timer for 92 running.',
+      'B sends ACK=100 and ACK=120. <strong>ACK=100 gets lost</strong>… but ACK=120 arrives <strong>before the timeout</strong>.',
+      '<strong>ACK=120 means "I got EVERYTHING up to byte 119"</strong> — including what the lost ACK confirmed. A retransmits <strong>neither</strong> of the two segments. That is the advantage of the <strong>cumulative ACK</strong>: a later ACK covers the loss of an earlier one.',
+    ],
+    fast: [
+      '<strong>Fig. 3.37 — Fast retransmit.</strong> The problem with the timeout is that <strong>it is long</strong>: waiting for it to expire adds a lot of delay. Let’s see how TCP detects the loss sooner.',
+      'A sends <strong>five segments back to back</strong> (pipelining). The second one, <strong>seq=100</strong>, <strong>gets lost</strong>.',
+      'B receives 92 in order → <strong>ack=100</strong>. A moves SendBase to 100 and the timer is now for segment 100.',
+      '120, 135 and 141 arrive <strong>out of order</strong>: there is a <strong>gap</strong>. TCP has no NAK, so B <strong>re-ACKs the last in-order byte</strong>: <strong>ack=100</strong> three more times → <strong>3 duplicate ACKs</strong> (row 3 of Table 3.2). B keeps them in the buffer, it does not throw them away.',
+      'With the <strong>third duplicate ACK</strong>, A <strong>retransmits seq=100 immediately</strong> — look at the bracket: the timeout is still far away. Why 3 and not 1? Because a single duplicate may just be a <strong>reordering</strong>.',
+      'The 100 <strong>fills the gap</strong> and B already had everything else in the buffer → it replies <strong>ack=157</strong> (141 + 16): a single cumulative ACK confirms <strong>all five segments</strong>. Only 20 bytes were retransmitted, and long before the timeout.',
+    ],
+  },
+  done: {
+    lost: '<strong>Lost ACK</strong>: the timeout triggers the retransmission, the receiver discards the duplicate thanks to the sequence number, and the TimeoutInterval <strong>doubled</strong>. Continue with <strong>Premature timeout</strong>.',
+    premature: '<strong>Premature timeout</strong>: nothing was lost, but 92 was retransmitted for nothing. TCP retransmits <strong>only the oldest segment</strong> and the cumulative ACK avoided resending 100. Continue with <strong>Cumulative ACK</strong>.',
+    cumulative: '<strong>Cumulative ACK</strong>: ACK=n confirms <em>everything</em> up to n−1, so a later ACK makes up for the loss of an earlier one and nothing is retransmitted. Continue with <strong>Fast retransmit</strong>.',
+    fast: '<strong>Fast retransmit</strong>: 3 duplicate ACKs = "the segment after the ACKed one was lost" → it is retransmitted <strong>before</strong> the timeout. The receiver kept the out-of-order ones, and a single cumulative ACK (157) closed everything.',
+  },
+  idle: 'Press ▶ Play. Go through the four scenarios in order: they are the four figures of the book.',
+};
+
 @Component({
   selector: 'app-tcpscen-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -232,19 +333,19 @@ const TABLE = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">⏱ TCP: los escenarios de retransmisión (Figs. 3.34–3.37)</div>
-          <div class="caption">Los mismos segmentos y números del libro, paso a paso.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'lost'" (click)="setMode('lost')">ACK perdido</button>
-            <button [class.on]="mode() === 'premature'" (click)="setMode('premature')">Timeout prematuro</button>
-            <button [class.on]="mode() === 'cumulative'" (click)="setMode('cumulative')">ACK acumulativo</button>
-            <button [class.on]="mode() === 'fast'" (click)="setMode('fast')">Fast retransmit</button>
+            <button [class.on]="mode() === 'lost'" (click)="setMode('lost')">{{ t().modes.lost }}</button>
+            <button [class.on]="mode() === 'premature'" (click)="setMode('premature')">{{ t().modes.premature }}</button>
+            <button [class.on]="mode() === 'cumulative'" (click)="setMode('cumulative')">{{ t().modes.cumulative }}</button>
+            <button [class.on]="mode() === 'fast'" (click)="setMode('fast')">{{ t().modes.fast }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -270,8 +371,8 @@ const TABLE = [
             <text [attr.x]="xb" y="16" class="host">Host B</text>
             <line [attr.x1]="xa" y1="24" [attr.x2]="xa" y2="330" class="tl" />
             <line [attr.x1]="xb" y1="24" [attr.x2]="xb" y2="330" class="tl" />
-            <text [attr.x]="xa" y="338" class="time">tiempo ↓</text>
-            <text [attr.x]="xb" y="338" class="time">tiempo ↓</text>
+            <text [attr.x]="xa" y="338" class="time">{{ t().time }}</text>
+            <text [attr.x]="xb" y="338" class="time">{{ t().time }}</text>
 
             @for (b of brackets(); track $index) {
               <g [attr.class]="'br ' + b.tone">
@@ -291,32 +392,32 @@ const TABLE = [
                 }
                 @if (l.lost && l.done) {
                   <text [attr.x]="l.ex" [attr.y]="l.ey + 4" class="x">✕</text>
-                  <text [attr.x]="l.ex" [attr.y]="l.ey + 15" class="xl">(pérdida)</text>
+                  <text [attr.x]="l.ex" [attr.y]="l.ey + 15" class="xl">{{ t().loss }}</text>
                 }
               </g>
             }
 
             @for (m of marks(); track $index) {
               <text [attr.x]="m.side === 'A' ? xa - 7 : xb + 7" [attr.y]="m.y + 3"
-                    [attr.text-anchor]="m.side === 'A' ? 'end' : 'start'" [attr.class]="'mk ' + (m.tone || 'info')">{{ m.text }}</text>
+                    [attr.text-anchor]="m.side === 'A' ? 'end' : 'start'" [attr.class]="'mk ' + (m.tone || 'info')">{{ word(m.text) }}</text>
             }
           </svg>
         </div>
 
         <div class="side">
           <div class="panel">
-            <div class="phead">📤 Estado del emisor (A)</div>
+            <div class="phead">{{ t().sender }}</div>
             <div class="kv"><span>SendBase</span><b>{{ st().sendBase }}</b></div>
             <div class="kv"><span>NextSeqNum</span><b>{{ st().nextSeq }}</b></div>
-            <div class="kv"><span>Timer</span><b>{{ st().timer }}</b></div>
-            <div class="kv"><span>TimeoutInterval</span><b [class.hot]="st().timeout.includes('×2')">{{ st().timeout }}</b></div>
+            <div class="kv"><span>Timer</span><b>{{ word(st().timer) }}</b></div>
+            <div class="kv"><span>TimeoutInterval</span><b [class.hot]="st().timeout.includes('×2')">{{ word(st().timeout) }}</b></div>
             @if (mode() === 'fast') {
-              <div class="kv"><span>ACKs duplicados</span><b [class.hot]="(st().dup ?? 0) >= 3">{{ st().dup ?? 0 }} / 3</b></div>
+              <div class="kv"><span>{{ t().dupAcks }}</span><b [class.hot]="(st().dup ?? 0) >= 3">{{ st().dup ?? 0 }} / 3</b></div>
             }
           </div>
           <div class="panel">
-            <div class="phead alt">📥 Tabla 3.2 — cuándo ACKea el receptor (RFC 5681)</div>
-            @for (r of table; track $index; let i = $index) {
+            <div class="phead alt">{{ t().tableHead }}</div>
+            @for (r of t().table; track $index; let i = $index) {
               <div class="tr" [class.on]="row() === i">
                 <span class="ev">{{ r[0] }}</span>
                 <span class="ac">→ {{ r[1] }}</span>
@@ -412,6 +513,12 @@ const TABLE = [
   `,
 })
 export class TcpscenDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
+
+  word(s: string): string {
+    return this.t().words[s] ?? s;
+  }
   readonly mode = signal<Mode>('lost');
   readonly steps = computed<Step[]>(() => {
     switch (this.mode()) {
@@ -422,7 +529,6 @@ export class TcpscenDetail extends SteppedAnim implements OnDestroy {
     }
   });
   readonly kinds: Kind[] = ['data', 'ack', 'retx'];
-  readonly table = TABLE;
   readonly xa = XA;
   readonly xb = XB;
   /** ids de markers únicos por instancia */
@@ -505,17 +611,11 @@ export class TcpscenDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      switch (this.mode()) {
-        case 'lost': return '<strong>ACK perdido</strong>: el timeout dispara la retransmisión, el receptor descarta el duplicado gracias al nº de secuencia, y el TimeoutInterval se <strong>duplicó</strong>. Seguí con <strong>Timeout prematuro</strong>.';
-        case 'premature': return '<strong>Timeout prematuro</strong>: no se perdió nada, pero se retransmitió el 92 de gusto. TCP retransmite <strong>solo el segmento más viejo</strong> y el ACK acumulativo evitó reenviar el 100. Seguí con <strong>ACK acumulativo</strong>.';
-        case 'cumulative': return '<strong>ACK acumulativo</strong>: ACK=n confirma <em>todo</em> hasta n−1, así que un ACK posterior compensa la pérdida de uno anterior y no se retransmite nada. Seguí con <strong>Fast retransmit</strong>.';
-        default: return '<strong>Fast retransmit</strong>: 3 ACKs duplicados = "se perdió el segmento siguiente al ACKeado" → se retransmite <strong>antes</strong> del timeout. El receptor guardó los fuera de orden, y un único ACK acumulativo (157) cerró todo.';
-      }
-    }
+    const t = this.t();
+    if (this.finished()) return t.done[this.mode()];
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Recorré los cuatro escenarios en orden: son las cuatro figuras del libro.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[this.mode()][i];
   });
 
   private ease(t: number): number {

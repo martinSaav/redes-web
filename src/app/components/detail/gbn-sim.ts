@@ -5,6 +5,8 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../text';
 
 interface Flight {
   id: number;
@@ -21,6 +23,105 @@ const TRAVEL = 2600; // ms de viaje
 const RTO = 6800; // ms de timeout
 const AUTO_GAP = 1150; // ms entre envíos automáticos
 
+const ES = {
+  ...COMMON_ES,
+  title: '🎮 Simulador: Go-Back-N vs Selective Repeat',
+  caption: 'Vos manejás la red: <strong>hacé click en un paquete en vuelo para perderlo</strong> y mirá cómo reacciona cada protocolo.',
+  send: '📤 Enviar',
+  sender: 'EMISOR',
+  window: 'ventana',
+  hint: '— el canal · click en un paquete = 💥 se pierde —',
+  lose: 'Click para perder este paquete',
+  receiver: 'RECEPTOR',
+  expect: 'espero',
+  legOk: 'confirmado / entregado',
+  legSent: 'enviado, sin ACK',
+  legReady: 'usable (en ventana)',
+  legBuf: 'buffereado fuera de orden',
+  legTmr: 'timer RTO corriendo',
+  intro: 'Elegí el modo, mandá paquetes con 📤 (o activá ▶ Auto) y rompé la red haciendo click en los paquetes en vuelo. Compará después con el otro modo.',
+  gbnIntro: '<strong>Go-Back-N</strong>: receptor simple (solo acepta EN ORDEN), UN timer, ACKs acumulativos. Ante timeout retransmite TODA la ventana.',
+  srIntro: '<strong>Selective Repeat</strong>: el receptor BUFFEREA fuera de orden, ACKs individuales, un timer POR paquete. Retransmite solo lo perdido.',
+  resetMsg: 'Simulación reiniciada. Mandá paquetes con 📤 o activá ▶ Auto.',
+  sent: (seq: number, inFlight: number, max: number) =>
+    '📤 Emisor: sale <strong>pkt' + seq + '</strong>. En vuelo sin confirmar: ' + inFlight + ' (máx ' + max + ').',
+  lost: (what: string) => '💥 ¡Perdiste <strong>' + what + '</strong>! Ahora mirá cómo se recupera el protocolo…',
+  srTimeout: (seq: number) => '⏰ Timeout de <strong>pkt' + seq + '</strong> → SR retransmite <strong>SOLO ese</strong> (timer individual).',
+  gbnTimeout: (from: number, last: number) =>
+    '⏰ <strong>TIMEOUT</strong> → GBN retransmite <strong>TODA la ventana</strong>: pkt' + from + '…pkt' + last + ' ("volvé N atrás"), aunque algunos hayan llegado bien.',
+  gbnInOrder: (seq: number) =>
+    '📥 Receptor: <strong>pkt' + seq + '</strong> EN ORDEN → entregado a la app. Mando <strong>ACK' + seq + '</strong> (acumulativo).',
+  gbnDup: (seq: number, ack: number) => '📥 Receptor: pkt' + seq + ' duplicado (ya lo tenía) → re-ACK' + ack + '.',
+  gbnOut: (seq: number, exp: number) =>
+    '📥 Receptor GBN: <strong>pkt' + seq + ' FUERA de orden</strong> (esperaba pkt' + exp + ') → <strong>DESCARTADO</strong> (no bufferea) + re-ACK' + (exp - 1) + ' duplicado.',
+  gbnOutFirst: (seq: number) =>
+    '📥 Receptor GBN: pkt' + seq + ' fuera de orden (esperaba pkt0) → descartado. No hay nada en orden que re-ACKear.',
+  srInOrder: (seq: number) =>
+    '📥 Receptor SR: <strong>pkt' + seq + '</strong> en orden → ACK' + seq + ' individual. Entrego todo lo contiguo.',
+  srOut: (seq: number) =>
+    '📥 Receptor SR: pkt' + seq + ' fuera de orden → <strong>lo BUFFEREO</strong> (violeta) y mando ACK' + seq + ' individual.',
+  srDup: (seq: number) => '📥 Receptor SR: pkt' + seq + ' duplicado → re-ACK' + seq + ' igual (el ACK anterior pudo perderse).',
+  gbnAck: (seq: number) =>
+    '✅ Emisor: llega <strong>ACK' + seq + '</strong> acumulativo → la ventana desliza: base=' + (seq + 1) + '.',
+  gbnOldAck: (seq: number) =>
+    '✅ Emisor: ACK' + seq + ' duplicado/viejo — no mueve la ventana (en TCP, 3 de estos disparan fast retransmit).',
+  srAckSlide: (seq: number, b: number) => '✅ Emisor SR: ACK' + seq + ' individual → base desliza hasta ' + b + '.',
+  srAckWait: (seq: number, b: number) =>
+    '✅ Emisor SR: ACK' + seq + ' individual → marcado, pero la base espera a pkt' + b + '.',
+  done: (total: number, other: string) =>
+    '🎉 <strong>Transferencia completa</strong>: los ' + total + ' paquetes entregados EN ORDEN a la aplicación. Probá el mismo caos en el otro modo (' + other + ') y compará cuántas retransmisiones hubo.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🎮 Simulator: Go-Back-N vs Selective Repeat',
+  caption: 'You run the network: <strong>click a packet in flight to lose it</strong> and watch how each protocol reacts.',
+  send: '📤 Send',
+  sender: 'SENDER',
+  window: 'window',
+  hint: '— the channel · click a packet = 💥 it gets lost —',
+  lose: 'Click to lose this packet',
+  receiver: 'RECEIVER',
+  expect: 'expecting',
+  legOk: 'acknowledged / delivered',
+  legSent: 'sent, not ACKed',
+  legReady: 'usable (in window)',
+  legBuf: 'buffered out of order',
+  legTmr: 'RTO timer running',
+  intro: 'Pick the mode, send packets with 📤 (or turn on ▶ Auto) and break the network by clicking packets in flight. Then compare with the other mode.',
+  gbnIntro: '<strong>Go-Back-N</strong>: a simple receiver (it only accepts IN ORDER), ONE timer, cumulative ACKs. On timeout it retransmits the WHOLE window.',
+  srIntro: '<strong>Selective Repeat</strong>: the receiver BUFFERS out of order, individual ACKs, one timer PER packet. It retransmits only what was lost.',
+  resetMsg: 'Simulation reset. Send packets with 📤 or turn on ▶ Auto.',
+  sent: (seq, inFlight, max) =>
+    '📤 Sender: <strong>pkt' + seq + '</strong> goes out. In flight, unacknowledged: ' + inFlight + ' (max ' + max + ').',
+  lost: (what) => '💥 You lost <strong>' + what + '</strong>! Now watch how the protocol recovers…',
+  srTimeout: (seq) => '⏰ Timeout of <strong>pkt' + seq + '</strong> → SR retransmits <strong>ONLY that one</strong> (individual timer).',
+  gbnTimeout: (from, last) =>
+    '⏰ <strong>TIMEOUT</strong> → GBN retransmits <strong>THE WHOLE window</strong>: pkt' + from + '…pkt' + last + ' ("go back N"), even if some of them arrived fine.',
+  gbnInOrder: (seq) =>
+    '📥 Receiver: <strong>pkt' + seq + '</strong> IN ORDER → delivered to the app. I send <strong>ACK' + seq + '</strong> (cumulative).',
+  gbnDup: (seq, ack) => '📥 Receiver: pkt' + seq + ' duplicate (I already had it) → re-ACK' + ack + '.',
+  gbnOut: (seq, exp) =>
+    '📥 GBN receiver: <strong>pkt' + seq + ' OUT of order</strong> (expected pkt' + exp + ') → <strong>DISCARDED</strong> (no buffering) + duplicate re-ACK' + (exp - 1) + '.',
+  gbnOutFirst: (seq) =>
+    '📥 GBN receiver: pkt' + seq + ' out of order (expected pkt0) → discarded. There is nothing in order to re-ACK.',
+  srInOrder: (seq) =>
+    '📥 SR receiver: <strong>pkt' + seq + '</strong> in order → individual ACK' + seq + '. I deliver everything contiguous.',
+  srOut: (seq) =>
+    '📥 SR receiver: pkt' + seq + ' out of order → <strong>I BUFFER it</strong> (purple) and send an individual ACK' + seq + '.',
+  srDup: (seq) => '📥 SR receiver: pkt' + seq + ' duplicate → re-ACK' + seq + ' anyway (the previous ACK may have been lost).',
+  gbnAck: (seq) =>
+    '✅ Sender: cumulative <strong>ACK' + seq + '</strong> arrives → the window slides: base=' + (seq + 1) + '.',
+  gbnOldAck: (seq) =>
+    '✅ Sender: duplicate/old ACK' + seq + ' — it does not move the window (in TCP, 3 of these trigger fast retransmit).',
+  srAckSlide: (seq, b) => '✅ SR sender: individual ACK' + seq + ' → base slides up to ' + b + '.',
+  srAckWait: (seq, b) => '✅ SR sender: individual ACK' + seq + ' → marked, but the base waits for pkt' + b + '.',
+  done: (total, other) =>
+    '🎉 <strong>Transfer complete</strong>: all ' + total + ' packets delivered IN ORDER to the application. Try the same chaos in the other mode (' + other + ') and compare how many retransmissions there were.',
+};
+
+type Text = typeof ES;
+
 @Component({
   selector: 'app-gbn-sim',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,21 +129,19 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎮 Simulador: Go-Back-N vs Selective Repeat</div>
-          <div class="caption">
-            Vos manejás la red: <strong>hacé click en un paquete en vuelo para perderlo</strong> y mirá cómo reacciona cada protocolo.
-          </div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
           <div class="mode">
             <button [class.on]="mode() === 'gbn'" (click)="setMode('gbn')">GBN</button>
             <button [class.on]="mode() === 'sr'" (click)="setMode('sr')">SR</button>
           </div>
-          <button class="ctl send" (click)="send()" [disabled]="!canSend()">📤 Enviar</button>
+          <button class="ctl send" (click)="send()" [disabled]="!canSend()">{{ t().send }}</button>
           <button class="ctl" [class.autoOn]="auto()" (click)="toggleAuto()">
-            {{ auto() ? '⏸ Auto' : '▶ Auto' }}
+            {{ auto() ? t().autoPause : t().autoPlay }}
           </button>
-          <button class="ctl" (click)="reset()">↺</button>
+          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
           <div class="speeds">
             @for (s of speedOptions; track s) {
               <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
@@ -55,7 +154,7 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
         <!-- EMISOR -->
         <div class="strip-row">
           <div class="side-label">
-            EMISOR
+            {{ t().sender }}
             <small>base={{ base() }} · nextseq={{ nextSeq() }}</small>
           </div>
           <div class="strip">
@@ -64,7 +163,7 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
               [style.left.%]="(base() / totalCount) * 100"
               [style.width.%]="(windowSize() / totalCount) * 100"
             >
-              <span class="wlabel">ventana N={{ n }}</span>
+              <span class="wlabel">{{ t().window }} N={{ n }}</span>
             </div>
             @for (sq of senderSquares(); track sq.i) {
               <div class="sq" [class]="sq.cls">
@@ -79,7 +178,7 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
 
         <!-- CANAL -->
         <div class="channel">
-          <div class="channel-hint">— el canal · click en un paquete = 💥 se pierde —</div>
+          <div class="channel-hint">{{ t().hint }}</div>
           @for (f of flights(); track f.id) {
             <button
               class="flight"
@@ -90,7 +189,7 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
               [style.top.px]="flightY(f)"
               [style.opacity]="flightOpacity(f)"
               (click)="shoot(f.id)"
-              title="Click para perder este paquete"
+              [title]="t().lose"
             >
               {{ f.kind === 'data' ? 'pkt' + f.seq : 'ACK' + f.seq }}
             </button>
@@ -100,9 +199,9 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
         <!-- RECEPTOR -->
         <div class="strip-row">
           <div class="side-label">
-            RECEPTOR
+            {{ t().receiver }}
             <small>
-              @if (mode() === 'gbn') { espero pkt{{ expected() }} } @else { rcv_base={{ rcvBase() }} }
+              @if (mode() === 'gbn') { {{ t().expect }} pkt{{ expected() }} } @else { rcv_base={{ rcvBase() }} }
             </small>
           </div>
           <div class="strip">
@@ -126,17 +225,17 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
       </div>
 
       <div class="legend">
-        <span><i class="lg ok"></i> confirmado / entregado</span>
-        <span><i class="lg sent"></i> enviado, sin ACK</span>
-        <span><i class="lg ready"></i> usable (en ventana)</span>
+        <span><i class="lg ok"></i> {{ t().legOk }}</span>
+        <span><i class="lg sent"></i> {{ t().legSent }}</span>
+        <span><i class="lg ready"></i> {{ t().legReady }}</span>
         @if (mode() === 'sr') {
-          <span><i class="lg buf"></i> buffereado fuera de orden</span>
+          <span><i class="lg buf"></i> {{ t().legBuf }}</span>
         }
-        <span><i class="lg tmr"></i> timer RTO corriendo</span>
+        <span><i class="lg tmr"></i> {{ t().legTmr }}</span>
       </div>
 
       <div class="status" [class.done]="done()">
-        <span [innerHTML]="log()"></span>
+        <span [innerHTML]="log()(t())"></span>
       </div>
     </div>
   `,
@@ -212,6 +311,7 @@ const AUTO_GAP = 1150; // ms entre envíos automáticos
   `,
 })
 export class GbnSim implements OnDestroy {
+  readonly t = injectText(ES, EN);
   readonly totalCount = TOTAL;
   readonly n = N;
   readonly speedOptions = [0.5, 1, 2];
@@ -234,9 +334,8 @@ export class GbnSim implements OnDestroy {
   readonly bufferedV = signal<boolean[]>(Array(TOTAL).fill(false));
 
   readonly flights = signal<Flight[]>([]);
-  readonly log = signal(
-    'Elegí el modo, mandá paquetes con 📤 (o activá ▶ Auto) y rompé la red haciendo click en los paquetes en vuelo. Compará después con el otro modo.',
-  );
+  /** the log is kept as a function of the texts, so it follows the language */
+  readonly log = signal<(t: Text) => string>((t) => t.intro);
   readonly done = signal(false);
 
   // timers
@@ -311,11 +410,7 @@ export class GbnSim implements OnDestroy {
     if (m === this.mode()) return;
     this.mode.set(m);
     this.reset();
-    this.log.set(
-      m === 'gbn'
-        ? '<strong>Go-Back-N</strong>: receptor simple (solo acepta EN ORDEN), UN timer, ACKs acumulativos. Ante timeout retransmite TODA la ventana.'
-        : '<strong>Selective Repeat</strong>: el receptor BUFFEREA fuera de orden, ACKs individuales, un timer POR paquete. Retransmite solo lo perdido.',
-    );
+    this.log.set((t) => (m === 'gbn' ? t.gbnIntro : t.srIntro));
   }
 
   reset(): void {
@@ -335,7 +430,7 @@ export class GbnSim implements OnDestroy {
     this.gbnTimer = null;
     this.srTimers.clear();
     this.timerTick.update((v) => v + 1);
-    this.log.set('Simulación reiniciada. Mandá paquetes con 📤 o activá ▶ Auto.');
+    this.log.set((t) => t.resetMsg);
   }
 
   toggleAuto(): void {
@@ -356,7 +451,8 @@ export class GbnSim implements OnDestroy {
     } else {
       this.srTimers.set(seq, 0);
     }
-    this.log.set('📤 Emisor: sale <strong>pkt' + seq + '</strong>. En vuelo sin confirmar: ' + (seq + 1 - this.base()) + ' (máx ' + N + ').');
+    const inFlight = seq + 1 - this.base();
+    this.log.set((t) => t.sent(seq, inFlight, N));
     this.ensureLoop();
   }
 
@@ -364,7 +460,8 @@ export class GbnSim implements OnDestroy {
     this.flights.update((arr) =>
       arr.map((f) => {
         if (f.id === id && !f.lost && f.p < 0.85) {
-          this.log.set('💥 ¡Perdiste <strong>' + (f.kind === 'data' ? 'pkt' : 'ACK') + f.seq + '</strong>! Ahora mirá cómo se recupera el protocolo…');
+          const what = (f.kind === 'data' ? 'pkt' : 'ACK') + f.seq;
+          this.log.set((t) => t.lost(what));
           return { ...f, lost: true };
         }
         return f;
@@ -434,7 +531,7 @@ export class GbnSim implements OnDestroy {
       for (const seq of expired) {
         this.srTimers.set(seq, 0);
         this.spawnData(seq, true);
-        this.log.set('⏰ Timeout de <strong>pkt' + seq + '</strong> → SR retransmite <strong>SOLO ese</strong> (timer individual).');
+        this.log.set((t) => t.srTimeout(seq));
       }
     }
     this.timerTick.update((v) => v + 1);
@@ -465,9 +562,7 @@ export class GbnSim implements OnDestroy {
     const to = this.nextSeq();
     this.gbnTimer = 0;
     for (let s = from; s < to; s++) this.spawnData(s, true);
-    this.log.set(
-      '⏰ <strong>TIMEOUT</strong> → GBN retransmite <strong>TODA la ventana</strong>: pkt' + from + '…pkt' + (to - 1) + ' ("volvé N atrás"), aunque algunos hayan llegado bien.',
-    );
+    this.log.set((t) => t.gbnTimeout(from, to - 1));
   }
 
   private onDataArrive(seq: number): void {
@@ -476,17 +571,17 @@ export class GbnSim implements OnDestroy {
       if (seq === exp) {
         this.deliveredV.update((d) => d.map((v, i) => (i === seq ? true : v)));
         this.expected.set(exp + 1);
-        this.log.set('📥 Receptor: <strong>pkt' + seq + '</strong> EN ORDEN → entregado a la app. Mando <strong>ACK' + seq + '</strong> (acumulativo).');
+        this.log.set((t) => t.gbnInOrder(seq));
         this.spawnAck(seq);
       } else if (seq < exp) {
-        this.log.set('📥 Receptor: pkt' + seq + ' duplicado (ya lo tenía) → re-ACK' + (exp - 1) + '.');
+        this.log.set((t) => t.gbnDup(seq, exp - 1));
         this.spawnAck(exp - 1);
       } else {
         if (exp > 0) {
-          this.log.set('📥 Receptor GBN: <strong>pkt' + seq + ' FUERA de orden</strong> (esperaba pkt' + exp + ') → <strong>DESCARTADO</strong> (no bufferea) + re-ACK' + (exp - 1) + ' duplicado.');
+          this.log.set((t) => t.gbnOut(seq, exp));
           this.spawnAck(exp - 1);
         } else {
-          this.log.set('📥 Receptor GBN: pkt' + seq + ' fuera de orden (esperaba pkt0) → descartado. No hay nada en orden que re-ACKear.');
+          this.log.set((t) => t.gbnOutFirst(seq));
         }
       }
     } else {
@@ -497,12 +592,12 @@ export class GbnSim implements OnDestroy {
         this.buffered[seq] = true;
         this.bufferedV.set([...this.buffered]);
         if (seq === rb) {
-          this.log.set('📥 Receptor SR: <strong>pkt' + seq + '</strong> en orden → ACK' + seq + ' individual. Entrego todo lo contiguo.');
+          this.log.set((t) => t.srInOrder(seq));
         } else {
-          this.log.set('📥 Receptor SR: pkt' + seq + ' fuera de orden → <strong>lo BUFFEREO</strong> (violeta) y mando ACK' + seq + ' individual.');
+          this.log.set((t) => t.srOut(seq));
         }
       } else {
-        this.log.set('📥 Receptor SR: pkt' + seq + ' duplicado → re-ACK' + seq + ' igual (el ACK anterior pudo perderse).');
+        this.log.set((t) => t.srDup(seq));
       }
       this.spawnAck(seq);
       // entregar contiguos
@@ -521,11 +616,11 @@ export class GbnSim implements OnDestroy {
     if (this.mode() === 'gbn') {
       if (seq >= this.base()) {
         this.base.set(seq + 1);
-        this.log.set('✅ Emisor: llega <strong>ACK' + seq + '</strong> acumulativo → la ventana desliza: base=' + (seq + 1) + '.');
+        this.log.set((t) => t.gbnAck(seq));
         if (this.base() < this.nextSeq()) this.gbnTimer = 0;
         else this.gbnTimer = null;
       } else {
-        this.log.set('✅ Emisor: ACK' + seq + ' duplicado/viejo — no mueve la ventana (en TCP, 3 de estos disparan fast retransmit).');
+        this.log.set((t) => t.gbnOldAck(seq));
       }
     } else {
       this.acked[seq] = true;
@@ -535,9 +630,10 @@ export class GbnSim implements OnDestroy {
       while (b < TOTAL && this.acked[b]) b++;
       if (b !== this.base()) {
         this.base.set(b);
-        this.log.set('✅ Emisor SR: ACK' + seq + ' individual → base desliza hasta ' + b + '.');
+        this.log.set((t) => t.srAckSlide(seq, b));
       } else {
-        this.log.set('✅ Emisor SR: ACK' + seq + ' individual → marcado, pero la base espera a pkt' + this.base() + '.');
+        const wait = this.base();
+        this.log.set((t) => t.srAckWait(seq, wait));
       }
     }
   }
@@ -551,9 +647,8 @@ export class GbnSim implements OnDestroy {
       this.auto.set(false);
       this.gbnTimer = null;
       this.srTimers.clear();
-      this.log.set(
-        '🎉 <strong>Transferencia completa</strong>: los ' + TOTAL + ' paquetes entregados EN ORDEN a la aplicación. Probá el mismo caos en el otro modo (' + (this.mode() === 'gbn' ? 'SR' : 'GBN') + ') y compará cuántas retransmisiones hubo.',
-      );
+      const other = this.mode() === 'gbn' ? 'SR' : 'GBN';
+      this.log.set((t) => t.done(TOTAL, other));
     }
   }
 

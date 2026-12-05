@@ -5,6 +5,8 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { injectText } from '../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from './text';
 
 interface CwndPoint {
   cwnd: number;
@@ -65,6 +67,89 @@ const PAD = { l: 44, r: 40, t: 16, b: 38 };
 const MAX_Y = 22;
 const STEP_MS = 620;
 
+/** the events of a series, keyed by point index */
+function events(data: CwndPoint[]): Record<number, string> {
+  return Object.fromEntries(data.flatMap((p, i) => (p.event ? [[i, p.event]] : [])));
+}
+
+const ES = {
+  ...COMMON_ES,
+  title: '📈 Evolución de la ventana de congestión (cwnd)',
+  caption: 'La misma historia de pérdidas, contada por Tahoe y por Reno.',
+  xAxis: 'tiempo (rondas de RTT) →',
+  placeholder: '▶ Play o ⏭ para ver, ronda a ronda, cómo crece cwnd y dónde está ssthresh.',
+  cheatSs: '<b>exponencial</b> = el salto se AGRANDA (×2)',
+  cheatCa: '<b>lineal</b> = saltos IGUALES (+1)',
+  cheatCut: 'al chocar ssthresh: deja de duplicar, pasa a sumar de a 1',
+  legSs: 'slow start (exponencial, ×2)',
+  legCa: 'congestion avoidance (lineal, +1)',
+  legSsth: 'ssthresh (umbral)',
+  legDrop: 'caída por pérdida',
+  timeoutBadge: '⏰ TIMEOUT → cwnd = 1',
+  head: { ss: 'crecimiento EXPONENCIAL', ca: 'crecimiento LINEAL', drop: 'CAÍDA por pérdida' },
+  rule: { ss: 'cwnd se DUPLICA cada RTT', ca: 'cwnd suma +1 MSS cada RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
+  note: {
+    ss: 'los saltos se agrandan: +1, +2, +4, +8… hasta chocar ssthresh.',
+    ca: 'saltos siempre iguales de +1 — la subida "aditiva" del AIMD.',
+    timeout: 'Tahoe y Reno reaccionan igual al timeout: reinician en 1 (slow start).',
+    half: 'la bajada "multiplicativa" del AIMD: a la mitad.',
+  },
+  events: { reno: events(RENO), tahoe: events(TAHOE) },
+  idle: 'Presioná ▶ Play (o ⏭ paso a paso) para ver cómo evoluciona cwnd ronda a ronda.',
+  done: '<strong>AIMD completo.</strong> Subida aditiva (+1) + bajada multiplicativa (÷2) = el diente de sierra. Dos flujos con este patrón convergen al reparto justo del enlace.',
+  phaseSs: '<strong>Slow start</strong>: mientras cwnd &lt; ssthresh, se duplica (×2) cada RTT.',
+  phaseCa: '<strong>Congestion avoidance</strong>: alcanzado ssthresh, sube +1 por RTT.',
+  phaseDrop: '<strong>Reacción a la pérdida</strong>: baja ssthresh (÷2).',
+};
+
+const SS_START = 'Slow start: cwnd starts at 1 MSS and DOUBLES every RTT.';
+const TO_CA = 'Reached ssthresh (16): switches to congestion avoidance → +1 MSS per RTT (linear).';
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📈 How the congestion window (cwnd) evolves',
+  caption: 'The same story of losses, told by Tahoe and by Reno.',
+  xAxis: 'time (RTT rounds) →',
+  placeholder: '▶ Play or ⏭ to see, round by round, how cwnd grows and where ssthresh is.',
+  cheatSs: '<b>exponential</b> = the jump GROWS (×2)',
+  cheatCa: '<b>linear</b> = EQUAL jumps (+1)',
+  cheatCut: 'on hitting ssthresh: it stops doubling and adds 1 at a time',
+  legSs: 'slow start (exponential, ×2)',
+  legCa: 'congestion avoidance (linear, +1)',
+  legSsth: 'ssthresh (threshold)',
+  legDrop: 'drop due to loss',
+  timeoutBadge: '⏰ TIMEOUT → cwnd = 1',
+  head: { ss: 'EXPONENTIAL growth', ca: 'LINEAR growth', drop: 'DROP due to loss' },
+  rule: { ss: 'cwnd DOUBLES every RTT', ca: 'cwnd adds +1 MSS every RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
+  note: {
+    ss: 'the jumps grow: +1, +2, +4, +8… until hitting ssthresh.',
+    ca: 'always equal jumps of +1 — the "additive" increase of AIMD.',
+    timeout: 'Tahoe and Reno react the same way to a timeout: they restart at 1 (slow start).',
+    half: 'the "multiplicative" decrease of AIMD: cut in half.',
+  },
+  events: {
+    reno: {
+      0: SS_START,
+      4: TO_CA,
+      9: '💥 3 duplicate ACKs = MILD congestion (ACKs keep flowing). Reno: ssthresh = cwnd/2 = 10, cwnd = 10 → FAST RECOVERY, without going through slow start.',
+      14: '⏰ TIMEOUT = SEVERE congestion (nothing arrives). ssthresh = cwnd/2 = 7, cwnd = 1 → slow start from scratch.',
+      17: 'ssthresh (7) reached → linear again. This pattern is the AIMD "sawtooth".',
+    },
+    tahoe: {
+      0: SS_START,
+      4: TO_CA,
+      9: '💥 3 duplicate ACKs. Tahoe does NOT tell the signals apart: EVERY loss → ssthresh = 10, cwnd = 1 MSS and slow start from scratch. It over-punishes the mild case.',
+      13: 'ssthresh (10) reached → linear growth.',
+      18: '⏰ Timeout: ssthresh = 7, cwnd = 1 and slow start (here Tahoe and Reno agree).',
+    },
+  },
+  idle: 'Press ▶ Play (or ⏭ step by step) to see how cwnd evolves round by round.',
+  done: '<strong>AIMD complete.</strong> Additive increase (+1) + multiplicative decrease (÷2) = the sawtooth. Two flows with this pattern converge to a fair share of the link.',
+  phaseSs: '<strong>Slow start</strong>: while cwnd &lt; ssthresh, it doubles (×2) every RTT.',
+  phaseCa: '<strong>Congestion avoidance</strong>: once ssthresh is reached, it goes up +1 per RTT.',
+  phaseDrop: '<strong>Reaction to loss</strong>: ssthresh drops (÷2).',
+};
+
 @Component({
   selector: 'app-cwnd-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,8 +157,8 @@ const STEP_MS = 620;
     <div class="chart">
       <div class="head">
         <div class="titles">
-          <div class="title">📈 Evolución de la ventana de congestión (cwnd)</div>
-          <div class="caption">La misma historia de pérdidas, contada por Tahoe y por Reno.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="variant">
@@ -82,7 +167,7 @@ const STEP_MS = 620;
           </div>
           <button class="ctl step" (click)="stepOne()" [disabled]="playing()">⏭</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : done() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), done()) }}
           </button>
         </div>
       </div>
@@ -98,7 +183,7 @@ const STEP_MS = 620;
           <line [attr.x1]="padL" [attr.y1]="yPos(0)" [attr.x2]="w - padR" [attr.y2]="yPos(0)" stroke="#4a5578" stroke-width="1.5" />
           <line [attr.x1]="padL" [attr.y1]="padT" [attr.x2]="padL" [attr.y2]="yPos(0)" stroke="#4a5578" stroke-width="1.5" />
           <text [attr.x]="(w - padR + padL) / 2" [attr.y]="h - 6" text-anchor="middle" fill="#8b95b5" font-size="12">
-            tiempo (rondas de RTT) →
+            {{ t().xAxis }}
           </text>
           <text [attr.x]="12" [attr.y]="(padT + yPos(0)) / 2" text-anchor="middle" fill="#8b95b5" font-size="12"
                 [attr.transform]="'rotate(-90 12 ' + (padT + yPos(0)) / 2 + ')'">cwnd (MSS)</text>
@@ -150,22 +235,22 @@ const STEP_MS = 620;
               <div class="gnote">{{ growthNote() }}</div>
             </div>
           } @else {
-            <div class="placeholder">▶ Play o ⏭ para ver, ronda a ronda, cómo crece cwnd y dónde está ssthresh.</div>
+            <div class="placeholder">{{ t().placeholder }}</div>
           }
 
           <div class="cheat">
-            <div class="ch ss"><b>exponencial</b> = el salto se AGRANDA (×2)</div>
-            <div class="ch ca"><b>lineal</b> = saltos IGUALES (+1)</div>
-            <div class="ch cut">al chocar ssthresh: deja de duplicar, pasa a sumar de a 1</div>
+            <div class="ch ss" [innerHTML]="t().cheatSs"></div>
+            <div class="ch ca" [innerHTML]="t().cheatCa"></div>
+            <div class="ch cut">{{ t().cheatCut }}</div>
           </div>
         </div>
       </div>
 
       <div class="legend">
-        <span><i class="sw" style="background:#4ade80"></i> slow start (exponencial, ×2)</span>
-        <span><i class="sw" style="background:#58a6ff"></i> congestion avoidance (lineal, +1)</span>
-        <span><i class="sw dash purple"></i> ssthresh (umbral)</span>
-        <span><i class="sw dash"></i> caída por pérdida</span>
+        <span><i class="sw" style="background:#4ade80"></i> {{ t().legSs }}</span>
+        <span><i class="sw" style="background:#58a6ff"></i> {{ t().legCa }}</span>
+        <span><i class="sw dash purple"></i> {{ t().legSsth }}</span>
+        <span><i class="sw dash"></i> {{ t().legDrop }}</span>
       </div>
 
       <div class="status" [class.idle]="revealed() === 0">
@@ -233,6 +318,8 @@ const STEP_MS = 620;
   `,
 })
 export class CwndChart implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly w = W;
   readonly h = H;
   readonly padL = PAD.l;
@@ -282,7 +369,7 @@ export class CwndChart implements OnDestroy {
   phaseLabel(): string {
     const k = this.growthKind();
     const cw = this.curPoint()?.cwnd ?? 0;
-    if (k === 'drop') return cw === 1 ? '⏰ TIMEOUT → cwnd = 1' : '💥 3 dup → fast recovery';
+    if (k === 'drop') return cw === 1 ? this.t().timeoutBadge : '💥 3 dup → fast recovery';
     return k === 'ss' ? '📈 SLOW START' : '➕ CONGESTION AVOIDANCE';
   }
   badgeClass(): string {
@@ -306,47 +393,31 @@ export class CwndChart implements OnDestroy {
     return '↗'; // slow start topeado al llegar a ssthresh
   }
   growthHead(): string {
-    switch (this.growthKind()) {
-      case 'ss': return 'crecimiento EXPONENCIAL';
-      case 'ca': return 'crecimiento LINEAL';
-      case 'drop': return 'CAÍDA por pérdida';
-      default: return 'fast recovery';
-    }
+    return this.t().head[this.growthKind()];
   }
   growthRule(): string {
-    switch (this.growthKind()) {
-      case 'ss': return 'cwnd se DUPLICA cada RTT';
-      case 'ca': return 'cwnd suma +1 MSS cada RTT';
-      case 'drop': return this.curPoint()!.cwnd === 1 ? 'timeout → cwnd = 1' : 'ssthresh = cwnd/2';
-      default: return 'cwnd = ssthresh + 3';
-    }
+    const r = this.t().rule;
+    const k = this.growthKind();
+    if (k === 'drop') return this.curPoint()!.cwnd === 1 ? r.timeout : r.half;
+    return r[k];
   }
   growthNote(): string {
-    switch (this.growthKind()) {
-      case 'ss': return 'los saltos se agrandan: +1, +2, +4, +8… hasta chocar ssthresh.';
-      case 'ca': return 'saltos siempre iguales de +1 — la subida "aditiva" del AIMD.';
-      case 'drop': return this.curPoint()!.cwnd === 1
-        ? 'Tahoe y Reno reaccionan igual al timeout: reinician en 1 (slow start).'
-        : 'la bajada "multiplicativa" del AIMD: a la mitad.';
-      default: return 'Reno no vuelve a slow start ante 3 ACKs duplicados.';
-    }
+    const n = this.t().note;
+    const k = this.growthKind();
+    if (k === 'drop') return this.curPoint()!.cwnd === 1 ? n.timeout : n.half;
+    return n[k];
   }
 
   readonly statusMsg = computed(() => {
+    const t = this.t();
     const n = this.revealed();
-    if (n === 0) return 'Presioná ▶ Play (o ⏭ paso a paso) para ver cómo evoluciona cwnd ronda a ronda.';
-    const data = this.data();
+    if (n === 0) return t.idle;
+    const evs = t.events[this.variant()];
     let lastEvent = '';
-    for (let i = 0; i < n && i < data.length; i++) if (data[i].event) lastEvent = data[i].event!;
-    if (this.done()) {
-      return '<strong>AIMD completo.</strong> Subida aditiva (+1) + bajada multiplicativa (÷2) = el diente de sierra. Dos flujos con este patrón convergen al reparto justo del enlace.';
-    }
+    for (let i = 0; i < n && i < this.data().length; i++) if (evs[i]) lastEvent = evs[i];
+    if (this.done()) return t.done;
     const k = this.growthKind();
-    const phase = k === 'ss'
-      ? '<strong>Slow start</strong>: mientras cwnd &lt; ssthresh, se duplica (×2) cada RTT.'
-      : k === 'ca'
-        ? '<strong>Congestion avoidance</strong>: alcanzado ssthresh, sube +1 por RTT.'
-        : '<strong>Reacción a la pérdida</strong>: baja ssthresh (÷2).';
+    const phase = k === 'ss' ? t.phaseSs : k === 'ca' ? t.phaseCa : t.phaseDrop;
     return lastEvent ? lastEvent + ' — ' + phase : phase;
   });
 

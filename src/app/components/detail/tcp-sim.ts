@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../text';
 
 interface Flight {
   id: number;
@@ -22,6 +24,108 @@ const TRAVEL = 2400; // ms de viaje one-way
 const RTO = 6600; // ms de timeout
 const AUTO_GAP = 950; // ms entre envíos automáticos
 
+const ES = {
+  ...COMMON_ES,
+  title: '🎮 Simulador TCP: cliente ↔ servidor, en vivo',
+  caption:
+    'Vos manejás la red: <strong>hacé click en un segmento en vuelo para perderlo</strong> y mirá si TCP se recupera con <strong>3 ACKs duplicados (fast retransmit)</strong> o por <strong>timeout</strong>.',
+  send: '📤 Enviar',
+  window: 'ventana',
+  phase: 'fase',
+  dupAcks: 'ACKs duplicados',
+  spark: 'cwnd en el tiempo',
+  client: '💻 CLIENTE',
+  hint: '— el canal · click en un segmento o ACK = 💥 se pierde —',
+  lose: 'Click para perder',
+  server: '🖥 SERVIDOR',
+  expects: 'espera',
+  legOk: 'ACKeado',
+  legSent: 'enviado, sin ACK',
+  legReady: 'usable (en ventana)',
+  legBuf: 'recibido fuera de orden (buffer)',
+  legDel: 'entregado a la app',
+  legTmr: 'timer RTO corriendo',
+  intro:
+    'Arrancá con ▶ Auto (o mandá segmentos con 📤). Cuando haya varios en vuelo, hacé <strong>click en uno</strong> para perderlo y observá el cwnd y los ACKs duplicados.',
+  sent: (seq: number, inFlight: number, win: number) =>
+    '📤 Cliente: sale <strong>seq ' + seq + '</strong>. En vuelo: ' + inFlight + ' (ventana ' + win + ').',
+  lost: (what: string) =>
+    '💥 ¡Perdiste <strong>' + what + '</strong>! Mirá qué gatilla: 3 ACKs duplicados (fast retransmit) o, si el flujo se corta, un timeout.',
+  inOrder: (seq: number, r: number) =>
+    '📥 Servidor: <strong>seq ' + seq + '</strong> en orden → entrego a la app y ACKeo pidiendo <strong>' + r + '</strong> (acumulativo).',
+  outOfOrder: (seq: number, r: number) =>
+    '📥 Servidor: seq ' + seq + ' fuera de orden → lo <strong>BUFFEREO</strong> (violeta) y mando <strong>ACK duplicado</strong> pidiendo ' + r + '.',
+  leaveFr: (ack: number, ss: number) =>
+    '✅ Cliente: ACK ' + ack + ' confirma la retransmisión → sale de <strong>fast recovery</strong>, cwnd = ssthresh = ' + ss + ' (congestion avoidance).',
+  ss: (ack: number, cwnd: number) =>
+    '✅ Cliente: ACK ' + ack + ' nuevo → <strong>slow start</strong>: cwnd = ' + cwnd + ' (se duplica cada RTT).',
+  ca: (ack: number, cwnd: string) =>
+    '✅ Cliente: ACK ' + ack + ' nuevo → <strong>congestion avoidance</strong>: cwnd sube +1/cwnd (≈ ' + cwnd + ').',
+  fastRetx: (base: number, nss: number, cwnd: number) =>
+    '⚡ <strong>3 ACKs duplicados</strong> → <strong>FAST RETRANSMIT</strong> de seq ' + base + ' sin esperar timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + cwnd + ' (fast recovery). Es la señal LEVE: los ACKs siguen fluyendo.',
+  inflate: (d: number, cwnd: number) =>
+    '✅ Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
+  dup: (ack: number, d: number) =>
+    '✅ Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit — todavía falta.',
+  timeout: (base: number, nss: number) =>
+    '⏰ <strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.',
+  done: (n: number) =>
+    '🎉 <strong>Transferencia completa</strong>: los ' + n + ' segmentos entregados en orden. Fijate en la curva de cwnd: el arranque exponencial (slow start) y los "dientes de sierra" que dejó cada pérdida (AIMD).',
+  resetMsg: 'Reiniciado. Arrancá con ▶ Auto y, cuando la ventana crezca, tirá un segmento para ver fast retransmit vs timeout.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🎮 TCP simulator: client ↔ server, live',
+  caption:
+    'You run the network: <strong>click a segment in flight to lose it</strong> and see whether TCP recovers with <strong>3 duplicate ACKs (fast retransmit)</strong> or through a <strong>timeout</strong>.',
+  send: '📤 Send',
+  window: 'window',
+  phase: 'phase',
+  dupAcks: 'duplicate ACKs',
+  spark: 'cwnd over time',
+  client: '💻 CLIENT',
+  hint: '— the channel · click a segment or ACK = 💥 it gets lost —',
+  lose: 'Click to lose it',
+  server: '🖥 SERVER',
+  expects: 'expects',
+  legOk: 'ACKed',
+  legSent: 'sent, not ACKed',
+  legReady: 'usable (in window)',
+  legBuf: 'received out of order (buffer)',
+  legDel: 'delivered to the app',
+  legTmr: 'RTO timer running',
+  intro:
+    'Start with ▶ Auto (or send segments with 📤). When several are in flight, <strong>click one</strong> to lose it and watch cwnd and the duplicate ACKs.',
+  sent: (seq, inFlight, win) =>
+    '📤 Client: <strong>seq ' + seq + '</strong> goes out. In flight: ' + inFlight + ' (window ' + win + ').',
+  lost: (what) =>
+    '💥 You lost <strong>' + what + '</strong>! See what it triggers: 3 duplicate ACKs (fast retransmit) or, if the flow stops, a timeout.',
+  inOrder: (seq, r) =>
+    '📥 Server: <strong>seq ' + seq + '</strong> in order → I deliver it to the app and ACK asking for <strong>' + r + '</strong> (cumulative).',
+  outOfOrder: (seq, r) =>
+    '📥 Server: seq ' + seq + ' out of order → I <strong>BUFFER</strong> it (purple) and send a <strong>duplicate ACK</strong> asking for ' + r + '.',
+  leaveFr: (ack, ss) =>
+    '✅ Client: ACK ' + ack + ' confirms the retransmission → leaves <strong>fast recovery</strong>, cwnd = ssthresh = ' + ss + ' (congestion avoidance).',
+  ss: (ack, cwnd) =>
+    '✅ Client: new ACK ' + ack + ' → <strong>slow start</strong>: cwnd = ' + cwnd + ' (it doubles every RTT).',
+  ca: (ack, cwnd) =>
+    '✅ Client: new ACK ' + ack + ' → <strong>congestion avoidance</strong>: cwnd grows by +1/cwnd (≈ ' + cwnd + ').',
+  fastRetx: (base, nss, cwnd) =>
+    '⚡ <strong>3 duplicate ACKs</strong> → <strong>FAST RETRANSMIT</strong> of seq ' + base + ' without waiting for a timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + cwnd + ' (fast recovery). It is the MILD signal: ACKs keep flowing.',
+  inflate: (d, cwnd) =>
+    '✅ Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
+  dup: (ack, d) =>
+    '✅ Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires — not there yet.',
+  timeout: (base, nss) =>
+    '⏰ <strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). Not enough ACKs arrived for fast retransmit.',
+  done: (n) =>
+    '🎉 <strong>Transfer complete</strong>: all ' + n + ' segments delivered in order. Look at the cwnd curve: the exponential start (slow start) and the "sawtooth" each loss left behind (AIMD).',
+  resetMsg: 'Reset. Start with ▶ Auto and, once the window grows, drop a segment to see fast retransmit vs timeout.',
+};
+
+type Text = typeof ES;
+
 @Component({
   selector: 'app-tcp-sim',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,18 +133,15 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎮 Simulador TCP: cliente ↔ servidor, en vivo</div>
-          <div class="caption">
-            Vos manejás la red: <strong>hacé click en un segmento en vuelo para perderlo</strong> y mirá si TCP se recupera con
-            <strong>3 ACKs duplicados (fast retransmit)</strong> o por <strong>timeout</strong>.
-          </div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
-          <button class="ctl send" (click)="send()" [disabled]="!canSend()">📤 Enviar</button>
+          <button class="ctl send" (click)="send()" [disabled]="!canSend()">{{ t().send }}</button>
           <button class="ctl" [class.autoOn]="auto()" (click)="toggleAuto()">
-            {{ auto() ? '⏸ Auto' : '▶ Auto' }}
+            {{ auto() ? t().autoPause : t().autoPlay }}
           </button>
-          <button class="ctl" (click)="reset()">↺</button>
+          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
           <div class="speeds">
             @for (s of speedOptions; track s) {
               <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
@@ -61,15 +162,15 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
             <span class="mval">{{ ssthreshInt() }}</span>
           </div>
           <div class="metric">
-            <span class="mlab">ventana = min(cwnd, rwnd)</span>
+            <span class="mlab">{{ t().window }} = min(cwnd, rwnd)</span>
             <span class="mval">{{ windowSize() }} <small>· rwnd {{ rwnd }}</small></span>
           </div>
           <div class="metric">
-            <span class="mlab">fase</span>
+            <span class="mlab">{{ t().phase }}</span>
             <span class="phase" [class]="phase()">{{ phaseLabel() }}</span>
           </div>
           <div class="metric">
-            <span class="mlab">ACKs duplicados</span>
+            <span class="mlab">{{ t().dupAcks }}</span>
             <span class="mval dup" [class.hot]="dupAcks() > 0">{{ dupAcks() }}<small> / 3</small></span>
           </div>
         </div>
@@ -83,7 +184,7 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
               <circle [attr.cx]="m.x" [attr.cy]="m.y" r="2.4" [class]="m.cls" />
             }
           </svg>
-          <div class="sparklab">cwnd en el tiempo · <i class="dot fr"></i> fast retransmit · <i class="dot to"></i> timeout</div>
+          <div class="sparklab">{{ t().spark }} · <i class="dot fr"></i> fast retransmit · <i class="dot to"></i> timeout</div>
         </div>
       </div>
 
@@ -91,13 +192,13 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
         <!-- CLIENTE (emisor) -->
         <div class="strip-row">
           <div class="side-label">
-            💻 CLIENTE
+            {{ t().client }}
             <small>sendBase={{ sendBase() }} · nextSeq={{ nextSeq() }}</small>
           </div>
           <div class="strip">
             @if (windowBox().show) {
               <div class="window" [style.left.%]="windowBox().left" [style.width.%]="windowBox().width">
-                <span class="wlabel">ventana {{ windowSize() }}</span>
+                <span class="wlabel">{{ t().window }} {{ windowSize() }}</span>
               </div>
             }
             @for (sq of senderSquares(); track sq.i) {
@@ -113,7 +214,7 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
 
         <!-- CANAL -->
         <div class="channel">
-          <div class="channel-hint">— el canal · click en un segmento o ACK = 💥 se pierde —</div>
+          <div class="channel-hint">{{ t().hint }}</div>
           @for (f of flights(); track f.id) {
             <button
               class="flight"
@@ -124,7 +225,7 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
               [style.top.px]="flightY(f)"
               [style.opacity]="flightOpacity(f)"
               (click)="shoot(f.id)"
-              title="Click para perder"
+              [title]="t().lose"
             >
               {{ f.kind === 'data' ? 'seq ' + f.seq : 'ack ' + f.seq }}
             </button>
@@ -134,8 +235,8 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
         <!-- SERVIDOR (receptor) -->
         <div class="strip-row">
           <div class="side-label">
-            🖥 SERVIDOR
-            <small>espera seq={{ rcvBase() }}</small>
+            {{ t().server }}
+            <small>{{ t().expects }} seq={{ rcvBase() }}</small>
           </div>
           <div class="strip">
             @for (sq of receiverSquares(); track sq.i) {
@@ -151,16 +252,16 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
       </div>
 
       <div class="legend">
-        <span><i class="lg ok"></i> ACKeado</span>
-        <span><i class="lg sent"></i> enviado, sin ACK</span>
-        <span><i class="lg ready"></i> usable (en ventana)</span>
-        <span><i class="lg buf"></i> recibido fuera de orden (buffer)</span>
-        <span><i class="lg del"></i> entregado a la app</span>
-        <span><i class="lg tmr"></i> timer RTO corriendo</span>
+        <span><i class="lg ok"></i> {{ t().legOk }}</span>
+        <span><i class="lg sent"></i> {{ t().legSent }}</span>
+        <span><i class="lg ready"></i> {{ t().legReady }}</span>
+        <span><i class="lg buf"></i> {{ t().legBuf }}</span>
+        <span><i class="lg del"></i> {{ t().legDel }}</span>
+        <span><i class="lg tmr"></i> {{ t().legTmr }}</span>
       </div>
 
       <div class="status" [class.done]="done()">
-        <span [innerHTML]="log()"></span>
+        <span [innerHTML]="log()(t())"></span>
       </div>
     </div>
   `,
@@ -258,6 +359,7 @@ const AUTO_GAP = 950; // ms entre envíos automáticos
   `,
 })
 export class TcpSim implements OnDestroy {
+  readonly t = injectText(ES, EN);
   readonly n = N;
   readonly rwnd = RWND;
   readonly speedOptions = [0.5, 1, 2];
@@ -281,9 +383,8 @@ export class TcpSim implements OnDestroy {
 
   readonly flights = signal<Flight[]>([]);
   readonly cwndHist = signal<CwndPoint[]>([{ cwnd: 1, ss: SSTHRESH0 }]);
-  readonly log = signal(
-    'Arrancá con ▶ Auto (o mandá segmentos con 📤). Cuando haya varios en vuelo, hacé <strong>click en uno</strong> para perderlo y observá el cwnd y los ACKs duplicados.',
-  );
+  /** the log is kept as a function of the texts, so it follows the language */
+  readonly log = signal<(t: Text) => string>((t) => t.intro);
   readonly done = signal(false);
 
   private rtoTimer: number | null = null; // ms del timer del segmento más viejo sin ACK
@@ -408,7 +509,9 @@ export class TcpSim implements OnDestroy {
     this.spawnData(seq, false);
     this.nextSeq.set(seq + 1);
     if (this.rtoTimer === null) this.rtoTimer = 0;
-    this.log.set('📤 Cliente: sale <strong>seq ' + seq + '</strong>. En vuelo: ' + (seq + 1 - this.sendBase()) + ' (ventana ' + this.windowSize() + ').');
+    const inFlight = seq + 1 - this.sendBase();
+    const win = this.windowSize();
+    this.log.set((t) => t.sent(seq, inFlight, win));
     this.ensureLoop();
   }
 
@@ -416,9 +519,8 @@ export class TcpSim implements OnDestroy {
     this.flights.update((arr) =>
       arr.map((f) => {
         if (f.id === id && !f.lost && f.p < 0.85) {
-          this.log.set(
-            '💥 ¡Perdiste <strong>' + (f.kind === 'data' ? 'seq ' : 'ack ') + f.seq + '</strong>! Mirá qué gatilla: 3 ACKs duplicados (fast retransmit) o, si el flujo se corta, un timeout.',
-          );
+          const what = (f.kind === 'data' ? 'seq ' : 'ack ') + f.seq;
+          this.log.set((t) => t.lost(what));
           return { ...f, lost: true };
         }
         return f;
@@ -516,9 +618,9 @@ export class TcpSim implements OnDestroy {
     this.deliveredV.set(del);
     this.rcvBase.set(r);
     if (seq === rb) {
-      this.log.set('📥 Servidor: <strong>seq ' + seq + '</strong> en orden → entrego a la app y ACKeo pidiendo <strong>' + r + '</strong> (acumulativo).');
+      this.log.set((t) => t.inOrder(seq, r));
     } else {
-      this.log.set('📥 Servidor: seq ' + seq + ' fuera de orden → lo <strong>BUFFEREO</strong> (violeta) y mando <strong>ACK duplicado</strong> pidiendo ' + r + '.');
+      this.log.set((t) => t.outOfOrder(seq, r));
     }
     this.spawnAck(r); // ACK = próximo esperado
   }
@@ -533,18 +635,21 @@ export class TcpSim implements OnDestroy {
         // salir de fast recovery: cwnd baja a ssthresh (deflación)
         this.cwnd.set(this.ssthresh());
         this.phase.set('ca');
-        this.log.set('✅ Cliente: ACK ' + ack + ' confirma la retransmisión → sale de <strong>fast recovery</strong>, cwnd = ssthresh = ' + this.ssthreshInt() + ' (congestion avoidance).');
+        const ss = this.ssthreshInt();
+        this.log.set((t) => t.leaveFr(ack, ss));
       } else {
         if (this.cwnd() < this.ssthresh()) {
           // slow start: +1 MSS por ACK (exponencial por RTT)
           this.cwnd.update((c) => c + 1);
           if (this.cwnd() >= this.ssthresh()) this.phase.set('ca');
-          this.log.set('✅ Cliente: ACK ' + ack + ' nuevo → <strong>slow start</strong>: cwnd = ' + this.cwndInt() + ' (se duplica cada RTT).');
+          const cw = this.cwndInt();
+          this.log.set((t) => t.ss(ack, cw));
         } else {
           // congestion avoidance: +1 MSS por RTT ≈ +1/cwnd por ACK
           this.cwnd.update((c) => c + 1 / c);
           this.phase.set('ca');
-          this.log.set('✅ Cliente: ACK ' + ack + ' nuevo → <strong>congestion avoidance</strong>: cwnd sube +1/cwnd (≈ ' + this.cwnd().toFixed(2) + ').');
+          const cw = this.cwnd().toFixed(2);
+          this.log.set((t) => t.ca(ack, cw.replace('.', t.decimal)));
         }
       }
       this.pushCwnd();
@@ -562,14 +667,16 @@ export class TcpSim implements OnDestroy {
         this.spawnData(base, true);
         this.rtoTimer = 0;
         this.pushCwnd('fr');
-        this.log.set('⚡ <strong>3 ACKs duplicados</strong> → <strong>FAST RETRANSMIT</strong> de seq ' + base + ' sin esperar timeout. ssthresh = cwnd/2 = ' + nss + ', cwnd = ' + this.cwndInt() + ' (fast recovery). Es la señal LEVE: los ACKs siguen fluyendo.');
+        const cw = this.cwndInt();
+        this.log.set((t) => t.fastRetx(base, nss, cw));
       } else if (d > 3) {
         // inflar ventana en fast recovery
         this.cwnd.update((c) => c + 1);
         this.pushCwnd();
-        this.log.set('✅ Cliente: ACK dup #' + d + ' → infla cwnd a ' + this.cwndInt() + ' (cada dup extra es un segmento que SÍ llegó).');
+        const cw = this.cwndInt();
+        this.log.set((t) => t.inflate(d, cw));
       } else {
-        this.log.set('✅ Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit — todavía falta.');
+        this.log.set((t) => t.dup(ack, d));
       }
     }
     // ack < base: viejo, se ignora
@@ -589,7 +696,7 @@ export class TcpSim implements OnDestroy {
     this.spawnData(base, true);
     this.rtoTimer = 0;
     this.pushCwnd('to');
-    this.log.set('⏰ <strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.');
+    this.log.set((t) => t.timeout(base, nss));
   }
 
   private checkDone(): void {
@@ -598,7 +705,7 @@ export class TcpSim implements OnDestroy {
       this.done.set(true);
       this.auto.set(false);
       this.rtoTimer = null;
-      this.log.set('🎉 <strong>Transferencia completa</strong>: los ' + N + ' segmentos entregados en orden. Fijate en la curva de cwnd: el arranque exponencial (slow start) y los "dientes de sierra" que dejó cada pérdida (AIMD).');
+      this.log.set((t) => t.done(N));
     }
   }
 
@@ -620,7 +727,7 @@ export class TcpSim implements OnDestroy {
     this.cwndHist.set([{ cwnd: 1, ss: SSTHRESH0 }]);
     this.rtoTimer = null;
     this.timerTick.update((v) => v + 1);
-    this.log.set('Reiniciado. Arrancá con ▶ Auto y, cuando la ventana crezca, tirá un segmento para ver fast retransmit vs timeout.');
+    this.log.set((t) => t.resetMsg);
   }
 
   ngOnDestroy(): void {

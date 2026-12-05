@@ -5,6 +5,8 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface SeqMsg {
   from: 'c' | 's';
@@ -79,6 +81,49 @@ const Y_BOT = 770;
 const XC = 215;
 const XS = 565;
 
+const ES = {
+  ...COMMON_ES,
+  title: '▶ TCP en detalle: diagrama de secuencia completo',
+  caption: 'Handshake · datos con seq/ack reales · pérdida + timeout · cierre en 4 vías. Los estados cambian en vivo.',
+  phases: ['🤝 Handshake', '📦 Datos', '💥 Pérdida', '👋 Cierre'],
+  client: 'Cliente',
+  server: 'Servidor',
+  time: 'tiempo ↓',
+  retx: 'retransmisión',
+  anns: ANNS.map((a) => a.text),
+  done: '<strong>Ciclo de vida completo.</strong> Conexión establecida (3 vías), datos numerados por byte con ACKs acumulativos, una pérdida recuperada por timeout, y cierre ordenado en 4 vías con TIME_WAIT. Todo el estado vive SOLO en los extremos: la red nunca se enteró.',
+  idle: 'Presioná ▶ Play — o saltá directo a una fase con los botones de arriba. El diagrama se va acumulando: al final tenés la foto completa para repasar.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '▶ TCP in detail: the complete sequence diagram',
+  caption: 'Handshake · data with real seq/ack · loss + timeout · 4-way close. The states change live.',
+  phases: ['🤝 Handshake', '📦 Data', '💥 Loss', '👋 Close'],
+  client: 'Client',
+  server: 'Server',
+  time: 'time ↓',
+  retx: 'retransmission',
+  anns: [
+    '<strong>Phase 1 — Three-way handshake</strong>: synchronize the initial sequence numbers (ISN) of both sides.',
+    '1. <strong>SYN</strong> with a random ISN (seq=100). The client moves to <strong>SYN_SENT</strong>. A random ISN makes it harder for an attacker to inject segments.',
+    '2. <strong>SYN-ACK</strong>: seq=300 (the server’s ISN), ack=101. The server allocates buffers and variables → <strong>SYN_RCVD</strong> (this is what a SYN flood exploits).',
+    '3. <strong>ACK</strong> (ack=301): both <strong>ESTABLISHED</strong>. Why 3 ways? Each side confirms that the other received its ISN, and an old duplicate SYN does not create ghost connections.',
+    '<strong>Phase 2 — Data</strong>: TCP numbers <strong>BYTES</strong>, not segments. Two 500-byte segments go out pipelined: seq=101 and seq=601.',
+    '<strong>Cumulative</strong> ACKs: ack=601 means "I got everything up to byte 600, I expect 601". ack=1101 confirms both at once.',
+    '<strong>Phase 3 — Loss</strong>: seq=1101 goes out and the <strong>RTO timer</strong> starts running (red bar on the left). RTO = EstimatedRTT + 4·DevRTT.',
+    '💥 The segment <strong>was lost</strong> in the network. The client does not know it: there is only silence — the ACK that never comes. The timer keeps running down…',
+    '⏰ <strong>TIMEOUT</strong>: the RTO expired. It retransmits the oldest unacknowledged segment and <strong>doubles the RTO</strong> (exponential backoff — if the network is struggling, don’t hammer it).',
+    'ack=1601 confirms the retransmission. Recovered without anyone stepping in: that is <strong>reliable transfer</strong> over a network that loses packets.',
+    '<strong>Phase 4 — 4-way close</strong>: TCP is full-duplex, so <strong>each direction is closed separately</strong>. The client sends FIN → FIN_WAIT_1.',
+    'The server ACKs the FIN and stays in <strong>CLOSE_WAIT</strong>: its direction is still open, it can finish sending whatever it has left.',
+    'The server sends its own <strong>FIN</strong> → <strong>LAST_ACK</strong>.',
+    'Final ACK. The client waits in <strong>TIME_WAIT</strong> (~2·MSL): it can re-ACK if the ACK gets lost, and it lets stray segments die before the 4-tuple is reused.',
+  ],
+  done: '<strong>Complete life cycle.</strong> Connection established (3-way), data numbered by byte with cumulative ACKs, a loss recovered by timeout, and an orderly 4-way close with TIME_WAIT. All the state lives ONLY at the ends: the network never knew.',
+  idle: 'Press ▶ Play — or jump straight to a phase with the buttons above. The diagram builds up: at the end you have the full picture to review.',
+};
+
 @Component({
   selector: 'app-tcp-seq',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,14 +131,14 @@ const XS = 565;
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">▶ TCP en detalle: diagrama de secuencia completo</div>
-          <div class="caption">Handshake · datos con seq/ack reales · pérdida + timeout · cierre en 4 vías. Los estados cambian en vivo.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
-          <button class="ctl" (click)="reset()" title="Reiniciar">↺</button>
+          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
           <div class="speeds">
             @for (s of speedOptions; track s) {
               <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
@@ -103,9 +148,9 @@ const XS = 565;
       </div>
 
       <div class="phases">
-        @for (ph of phases; track ph.t) {
+        @for (ph of phases; track ph.t; let pi = $index) {
           <button class="phase" [class.on]="currentPhase() === ph.t" (click)="jumpTo(ph.t)">
-            {{ ph.label }}
+            {{ t().phases[pi] }}
           </button>
         }
       </div>
@@ -113,9 +158,9 @@ const XS = 565;
       <svg viewBox="0 0 780 810" preserveAspectRatio="xMidYMid meet">
         <!-- cabeceras -->
         <rect [attr.x]="xc - 70" y="18" width="140" height="40" rx="9" fill="#4caf50" />
-        <text [attr.x]="xc" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Cliente</text>
+        <text [attr.x]="xc" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">{{ t().client }}</text>
         <rect [attr.x]="xs - 70" y="18" width="140" height="40" rx="9" fill="#1976d2" />
-        <text [attr.x]="xs" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Servidor</text>
+        <text [attr.x]="xs" y="43" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">{{ t().server }}</text>
 
         <!-- badges de estado actual -->
         <rect [attr.x]="xc - 66" y="64" width="132" height="22" rx="11" fill="#0b0f19" stroke="#4caf50" />
@@ -126,7 +171,7 @@ const XS = 565;
         <!-- líneas de vida -->
         <line [attr.x1]="xc" [attr.y1]="yTop - 6" [attr.x2]="xc" [attr.y2]="timeY()" stroke="#3d4a6b" stroke-width="2.5" />
         <line [attr.x1]="xs" [attr.y1]="yTop - 6" [attr.x2]="xs" [attr.y2]="timeY()" stroke="#3d4a6b" stroke-width="2.5" />
-        <text x="30" y="98" fill="#5c6a8e" font-size="10.5">tiempo ↓</text>
+        <text x="30" y="98" fill="#5c6a8e" font-size="10.5">{{ t().time }}</text>
 
         <!-- cambios de estado sobre las líneas de vida -->
         @for (st of visibleStates(); track st.t + st.side) {
@@ -207,16 +252,18 @@ const XS = 565;
   `,
 })
 export class TcpSeq implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly xc = XC;
   readonly xs = XS;
   readonly yTop = Y_TOP;
   readonly speedOptions = [0.5, 1, 1.5, 2];
 
   readonly phases = [
-    { t: 0, label: '🤝 Handshake' },
-    { t: 6800, label: '📦 Datos' },
-    { t: 11900, label: '💥 Pérdida' },
-    { t: 21500, label: '👋 Cierre' },
+    { t: 0 },
+    { t: 6800 },
+    { t: 11900 },
+    { t: 21500 },
   ];
 
   readonly tMs = signal(0);
@@ -277,6 +324,7 @@ export class TcpSeq implements OnDestroy {
 
   readonly visibleMsgs = computed(() => {
     const t = this.tMs();
+    const retx = this.t().retx;
     return MSGS.filter((m) => t >= m.t0).map((m, idx) => {
       const rawP = Math.min((t - m.t0) / (m.t1 - m.t0), 1);
       const p = m.lost ? Math.min(rawP, 0.62) : rawP;
@@ -294,6 +342,7 @@ export class TcpSeq implements OnDestroy {
         `${xTip - hl * Math.cos(ang - 0.44)},${yTip - hl * Math.sin(ang - 0.44)}`,
         `${xTip - hl * Math.cos(ang + 0.44)},${yTip - hl * Math.sin(ang + 0.44)}`,
       ].join(' ');
+      const label = m.label.replace('retransmisión', retx);
       const labelX = (x0 + x1) / 2;
       const labelY = (y0 + y1) / 2 - 9;
       return {
@@ -308,25 +357,24 @@ export class TcpSeq implements OnDestroy {
         showHead: !m.lost && p > 0.05,
         lostMark: !!m.lost && rawP >= 0.62,
         opacity: 1,
-        label: m.label,
+        label,
         labelVisible: p > 0.25,
         labelX,
         labelY,
-        labelW: m.label.length * 6.6 + 14,
+        labelW: label.length * 6.6 + 14,
       };
     });
   });
 
   readonly statusMsg = computed(() => {
+    const tx = this.t();
     const t = this.tMs();
-    if (this.finished()) {
-      return '<strong>Ciclo de vida completo.</strong> Conexión establecida (3 vías), datos numerados por byte con ACKs acumulativos, una pérdida recuperada por timeout, y cierre ordenado en 4 vías con TIME_WAIT. Todo el estado vive SOLO en los extremos: la red nunca se enteró.';
-    }
-    if (t === 0 && !this.playing()) {
-      return 'Presioná ▶ Play — o saltá directo a una fase con los botones de arriba. El diagrama se va acumulando: al final tenés la foto completa para repasar.';
-    }
-    let cur = ANNS[0].text;
-    for (const a of ANNS) if (a.t <= t) cur = a.text;
+    if (this.finished()) return tx.done;
+    if (t === 0 && !this.playing()) return tx.idle;
+    let cur = tx.anns[0];
+    ANNS.forEach((a, i) => {
+      if (a.t <= t) cur = tx.anns[i];
+    });
     return cur;
   });
 

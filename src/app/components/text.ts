@@ -1,0 +1,38 @@
+// Strings shared by every animated widget (the step controls).
+// Each widget spreads these into its own ES/EN dictionaries:
+//   readonly t = injectText({ ...COMMON_ES, ... }, { ...COMMON_EN, ... });
+
+export const COMMON_ES = {
+  play: '▶ Play',
+  pause: '⏸ Pausa',
+  replay: '↺ Repetir',
+  reset: 'Reiniciar',
+  autoPlay: '▶ Auto',
+  autoPause: '⏸ Auto',
+  speed: 'Velocidad',
+  prevStep: 'Paso anterior',
+  nextStep: 'Paso siguiente',
+  goToStep: (i: number) => `Ir al paso ${i}`,
+  end: 'fin',
+  decimal: ',',
+};
+
+export const COMMON_EN: typeof COMMON_ES = {
+  play: '▶ Play',
+  pause: '⏸ Pause',
+  replay: '↺ Replay',
+  reset: 'Reset',
+  autoPlay: '▶ Auto',
+  autoPause: '⏸ Auto',
+  speed: 'Speed',
+  prevStep: 'Previous step',
+  nextStep: 'Next step',
+  goToStep: (i) => `Go to step ${i}`,
+  end: 'end',
+  decimal: '.',
+};
+
+/** the play/pause/replay label for a stepped widget */
+export function playLabel(c: typeof COMMON_ES, playing: boolean, finished: boolean): string {
+  return playing ? c.pause : finished ? c.replay : c.play;
+}

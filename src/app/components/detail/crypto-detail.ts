@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Criptografía simétrica vs asimétrica vs híbrida (Kurose cap. 8).
    El esquema híbrido es el que usa TLS: asimétrica para acordar la clave, simétrica para el volumen. */
@@ -90,6 +92,92 @@ const HIB: CStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔐 Simétrica vs asimétrica vs híbrida',
+  caption: 'Por qué ninguna alcanza sola — y por qué TLS usa las dos juntas.',
+  sym: 'Simétrica',
+  asym: 'Asimétrica',
+  hyb: 'Híbrida ⭐',
+  bulk: '⇄ tráfico masivo cifrado con AES',
+  listening: '(escuchando…)',
+  cmpHead: '📊 Comparación (esto se pregunta seguro)',
+  cmpRows: [
+    ['claves', '1 compartida', 'par pública / privada'],
+    ['velocidad', '<b class="g">rápida</b> (AES)', '<b class="r">~1000× más lenta</b>'],
+    ['claves para N usuarios', '<b class="r">N(N−1)/2</b>', '<b class="g">2N</b>'],
+    ['problema principal', '<b>distribuir la clave</b>', '<b>costo de cómputo</b>'],
+    ['algoritmos', 'AES, 3DES', 'RSA, Diffie-Hellman, ECC'],
+    ['se usa para…', 'el <b>volumen</b> de datos', '<b>acordar la clave</b> + firmar'],
+  ],
+  hnote: '⭐ <b>Híbrido</b> = asimétrica para intercambiar una <b>clave de sesión</b> + simétrica para el resto. Es lo que hace <b>TLS</b>, y la respuesta correcta a "¿cuál se usa en la práctica?": <b>las dos</b>.',
+  words: {} as Record<string, string>,
+  simSteps: SIM.map((s) => s.msg),
+  asimSteps: ASIM.map((s) => s.msg),
+  hibSteps: HIB.map((s) => s.msg),
+  simDone: '<strong>Simétrica</strong>: rápida y perfecta para el volumen, pero choca con <strong>cómo distribuir la clave</strong> y no escala a muchos usuarios. Mirá la <strong>Asimétrica</strong> para ver cómo se resuelve eso.',
+  asimDone: '<strong>Asimétrica</strong>: resuelve la distribución de claves (nadie comparte secretos), pero es <strong>demasiado lenta</strong> para cifrar todo. Ahora mirá la <strong>Híbrida ⭐</strong>: la combinación que se usa de verdad.',
+  hibDone: '<strong>Híbrido = lo mejor de los dos mundos.</strong> Asimétrica <em>una vez</em> para acordar la clave de sesión; simétrica (AES) para todo el tráfico. Es el esquema de <strong>TLS/HTTPS, SSH y VPNs</strong>. Si te preguntan "¿cuál se usa?", la respuesta es <strong>las dos, así</strong>.',
+  idle: 'Presioná ▶ Play. Recorré los tres modos en orden: simétrica → asimétrica → híbrida, y vas a ver por qué se llegó a la combinación.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔐 Symmetric vs asymmetric vs hybrid',
+  caption: 'Why neither is enough on its own — and why TLS uses both together.',
+  sym: 'Symmetric',
+  asym: 'Asymmetric',
+  hyb: 'Hybrid ⭐',
+  bulk: '⇄ bulk traffic encrypted with AES',
+  listening: '(listening…)',
+  cmpHead: '📊 Comparison (this will definitely be asked)',
+  cmpRows: [
+    ['keys', '1 shared', 'public / private pair'],
+    ['speed', '<b class="g">fast</b> (AES)', '<b class="r">~1000× slower</b>'],
+    ['keys for N users', '<b class="r">N(N−1)/2</b>', '<b class="g">2N</b>'],
+    ['main problem', '<b>distributing the key</b>', '<b>computing cost</b>'],
+    ['algorithms', 'AES, 3DES', 'RSA, Diffie-Hellman, ECC'],
+    ['used for…', 'the <b>bulk</b> of the data', '<b>agreeing on the key</b> + signing'],
+  ],
+  hnote: '⭐ <b>Hybrid</b> = asymmetric to exchange a <b>session key</b> + symmetric for the rest. It is what <b>TLS</b> does, and the right answer to "which one is used in practice?": <b>both</b>.',
+  words: {
+    '🔑 Ks (nueva)': '🔑 Ks (new)',
+    '🔒 ruido inútil': '🔒 useless noise',
+    '🔑 K … ¿cómo?': '🔑 K … how?',
+    '😈 ¡se roba la clave!': '😈 steals the key!',
+    '🔓 pub-B (inútil)': '🔓 pub-B (useless)',
+    '🔒 no puede abrir': '🔒 can’t open it',
+    '🔒 vio pasar algo cifrado': '🔒 saw something encrypted go by',
+    '🔒 AES-Ks(datos)': '🔒 AES-Ks(data)',
+  },
+  simSteps: [
+    'In <strong>symmetric cryptography</strong> Alice and Bob share <strong>ONE SAME secret key K</strong>. The same key encrypts and decrypts. The standard algorithm today is <strong>AES</strong>.',
+    'Alice encrypts the message with K: <span class="f">c = K(m)</span>. What comes out is indistinguishable from noise.',
+    'Trudy is listening on the channel, but <strong>without K she can’t do anything</strong> with what she captured. Bob decrypts with the same K: <span class="f">m = K(c)</span>.',
+    '✅ <strong>Advantage: it is FAST</strong> — orders of magnitude faster than asymmetric. It is what is used to encrypt the <strong>bulk</strong> of the data.',
+    '❌ <strong>The hard problem: distributing the key.</strong> How do you get K to Bob if you’ve never met him? If you send it over the same channel, Trudy grabs it. And with <strong>N users</strong> you need <strong>N(N−1)/2</strong> different keys — it doesn’t scale.',
+  ],
+  asimSteps: [
+    'In <strong>asymmetric</strong> cryptography each party has a <strong>key pair</strong>: the <strong>public</strong> key (published, anyone knows it) and the <strong>private</strong> key (secret, it never leaves its owner). What is encrypted with one can <strong>only</strong> be decrypted with the other.',
+    'Bob <strong>publishes his public key</strong>. Trudy having it <strong>doesn’t matter</strong>: with the public key you can only <em>encrypt</em>, not decrypt. That’s the magic — no secret has to be shared beforehand.',
+    'For <strong>confidentiality</strong>, Alice encrypts with the <strong>receiver’s PUBLIC key</strong>: <span class="f">c = pub-B(m)</span>. <strong>RSA</strong> relies on the fact that <strong>factoring the product of two large primes is infeasible</strong>.',
+    'Only Bob can open it, with <strong>his private key</strong>: <span class="f">m = priv-B(c)</span>. Trudy has the public key and still can’t.',
+    '✅ <strong>It solves key distribution</strong>, and with <strong>N users</strong> only <strong>2N</strong> keys are needed. ❌ But it is <strong>VERY SLOW</strong> (~1000× slower than AES): encrypting a whole video with RSA would be infeasible.',
+  ],
+  hibSteps: [
+    'The real solution: the <strong>HYBRID scheme</strong>. The idea: use <strong>each one for what it’s good at</strong> — asymmetric (slow but solves distribution) <strong>only</strong> to agree on a key, and symmetric (fast) for everything else.',
+    '1. Alice generates a <strong>symmetric session key Ks</strong> — at random, and <strong>only for this conversation</strong>.',
+    '2. She encrypts <strong>that small key</strong> with <strong>Bob’s public key</strong> and sends it to him. Since Ks is short, the cost of asymmetric crypto <strong>is paid only ONCE</strong>.',
+    '3. Bob opens it with his <strong>private key</strong> and recovers Ks. <strong>Now both share a symmetric key</strong> — and Trudy, who saw everything go by, <strong>doesn’t have it</strong>.',
+    '4. From here on, <strong>all the traffic goes with AES using Ks</strong>: fast and secure. The data flows back and forth at full speed.',
+    '👉 <strong>This is exactly what TLS/HTTPS does</strong> every time you open a website. And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong> — without it, MITM.',
+  ],
+  simDone: '<strong>Symmetric</strong>: fast and perfect for the bulk, but it runs into <strong>how to distribute the key</strong> and doesn’t scale to many users. Look at <strong>Asymmetric</strong> to see how that gets solved.',
+  asimDone: '<strong>Asymmetric</strong>: it solves key distribution (nobody shares secrets), but it is <strong>too slow</strong> to encrypt everything. Now look at <strong>Hybrid ⭐</strong>: the combination that is actually used.',
+  hibDone: '<strong>Hybrid = the best of both worlds.</strong> Asymmetric <em>once</em> to agree on the session key; symmetric (AES) for all the traffic. It is the scheme behind <strong>TLS/HTTPS, SSH and VPNs</strong>. If they ask "which one is used?", the answer is <strong>both, like this</strong>.',
+  idle: 'Press ▶ Play. Go through the three modes in order: symmetric → asymmetric → hybrid, and you’ll see why the combination came about.',
+};
+
 @Component({
   selector: 'app-crypto-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,18 +185,18 @@ const HIB: CStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔐 Simétrica vs asimétrica vs híbrida</div>
-          <div class="caption">Por qué ninguna alcanza sola — y por qué TLS usa las dos juntas.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'sim'" (click)="setMode('sim')">Simétrica</button>
-            <button [class.on]="mode() === 'asim'" (click)="setMode('asim')">Asimétrica</button>
-            <button [class.on]="mode() === 'hib'" (click)="setMode('hib')">Híbrida ⭐</button>
+            <button [class.on]="mode() === 'sim'" (click)="setMode('sim')">{{ t().sym }}</button>
+            <button [class.on]="mode() === 'asim'" (click)="setMode('asim')">{{ t().asym }}</button>
+            <button [class.on]="mode() === 'hib'" (click)="setMode('hib')">{{ t().hyb }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -123,7 +211,7 @@ const HIB: CStep[] = [
         <div class="party alice">
           <div class="pav">👩 Alice</div>
           <div class="bag">
-            @for (b of aliceBag(); track b) { <span class="kb" [class.sym]="b.includes('🔑')">{{ b }}</span> }
+            @for (b of aliceBag(); track b) { <span class="kb" [class.sym]="b.includes('🔑')">{{ word(b) }}</span> }
             @if (aliceBag().length === 0) { <span class="kb empty">—</span> }
           </div>
         </div>
@@ -131,21 +219,21 @@ const HIB: CStep[] = [
         <div class="channel">
           <div class="chline"></div>
           @if (wire(); as w) {
-            <div class="wire" [class]="'w-' + w.kind" [style.left.%]="w.x">{{ w.text }}</div>
+            <div class="wire" [class]="'w-' + w.kind" [style.left.%]="w.x">{{ word(w.text) }}</div>
           }
           @if (bulkOn()) {
-            <div class="bulk">⇄ tráfico masivo cifrado con AES</div>
+            <div class="bulk">{{ t().bulk }}</div>
           }
           <div class="trudy" [class.danger]="dangerOn()">
             <div class="tav">🕵 Trudy</div>
-            <div class="tsees">{{ trudySees() || '(escuchando…)' }}</div>
+            <div class="tsees">{{ trudySees() ? word(trudySees()) : t().listening }}</div>
           </div>
         </div>
 
         <div class="party bob">
           <div class="pav">🧔 Bob</div>
           <div class="bag">
-            @for (b of bobBag(); track b) { <span class="kb" [class.sym]="b.includes('🔑')" [class.priv]="b.includes('🔐')">{{ b }}</span> }
+            @for (b of bobBag(); track b) { <span class="kb" [class.sym]="b.includes('🔑')" [class.priv]="b.includes('🔐')">{{ word(b) }}</span> }
             @if (bobBag().length === 0) { <span class="kb empty">—</span> }
           </div>
         </div>
@@ -162,15 +250,12 @@ const HIB: CStep[] = [
       </div>
 
       <div class="cmp">
-        <div class="chead">📊 Comparación (esto se pregunta seguro)</div>
-        <div class="crow ch"><span></span><span class="c1">Simétrica</span><span class="c2">Asimétrica</span></div>
-        <div class="crow"><span class="cq">claves</span><span>1 compartida</span><span>par pública / privada</span></div>
-        <div class="crow"><span class="cq">velocidad</span><span><b class="g">rápida</b> (AES)</span><span><b class="r">~1000× más lenta</b></span></div>
-        <div class="crow"><span class="cq">claves para N usuarios</span><span><b class="r">N(N−1)/2</b></span><span><b class="g">2N</b></span></div>
-        <div class="crow"><span class="cq">problema principal</span><span><b>distribuir la clave</b></span><span><b>costo de cómputo</b></span></div>
-        <div class="crow"><span class="cq">algoritmos</span><span>AES, 3DES</span><span>RSA, Diffie-Hellman, ECC</span></div>
-        <div class="crow"><span class="cq">se usa para…</span><span>el <b>volumen</b> de datos</span><span><b>acordar la clave</b> + firmar</span></div>
-        <div class="hnote">⭐ <b>Híbrido</b> = asimétrica para intercambiar una <b>clave de sesión</b> + simétrica para el resto. Es lo que hace <b>TLS</b>, y la respuesta correcta a "¿cuál se usa en la práctica?": <b>las dos</b>.</div>
+        <div class="chead">{{ t().cmpHead }}</div>
+        <div class="crow ch"><span></span><span class="c1">{{ t().sym }}</span><span class="c2">{{ t().asym }}</span></div>
+        @for (r of t().cmpRows; track $index) {
+          <div class="crow"><span class="cq">{{ r[0] }}</span><span [innerHTML]="r[1]"></span><span [innerHTML]="r[2]"></span></div>
+        }
+        <div class="hnote" [innerHTML]="t().hnote"></div>
       </div>
 
       <div class="dots">
@@ -227,7 +312,7 @@ const HIB: CStep[] = [
     .status.idle { color: var(--text-dim); font-style: italic; }
     .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
     .stepno.ok { background: #2ea043; }
-    .status .f { font-family: Consolas, monospace; background: #10151f; border: 1px solid #2d3750; border-radius: 5px; padding: 0 5px; color: #79c0ff; }
+    .status ::ng-deep .f { font-family: Consolas, monospace; background: #10151f; border: 1px solid #2d3750; border-radius: 5px; padding: 0 5px; color: #79c0ff; }
 
     .cmp { margin-top: 12px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 11px; }
     .chead { font-weight: 700; font-size: 0.8rem; color: #fff; margin-bottom: 8px; }
@@ -235,8 +320,8 @@ const HIB: CStep[] = [
     .crow:not(.ch) { background: #161d2b; border: 1px solid #232b3e; margin-bottom: 3px; color: var(--text); }
     .crow.ch { font-size: 0.58rem; text-transform: uppercase; font-weight: 700; color: #5c6a8e; }
     .crow .c1 { color: #ffd54f; } .crow .c2 { color: #c792ea; }
-    .cq { color: var(--text-dim); } .crow b { color: #fff; } .crow b.g { color: #7ee787; } .crow b.r { color: #ef9a9a; }
-    .hnote { margin-top: 7px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.7rem; color: var(--text-dim); line-height: 1.5; } .hnote b { color: #ffd54f; }
+    .cq { color: var(--text-dim); } .crow ::ng-deep b { color: #fff; } .crow ::ng-deep b.g { color: #7ee787; } .crow ::ng-deep b.r { color: #ef9a9a; }
+    .hnote { margin-top: 7px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.7rem; color: var(--text-dim); line-height: 1.5; } .hnote ::ng-deep b { color: #ffd54f; }
 
     .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
     .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
@@ -252,6 +337,8 @@ const HIB: CStep[] = [
   `,
 })
 export class CryptoDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<Mode>('sim');
   readonly steps = computed<CStep[]>(() =>
     this.mode() === 'sim' ? SIM : this.mode() === 'asim' ? ASIM : HIB,
@@ -307,20 +394,17 @@ export class CryptoDetail extends SteppedAnim implements OnDestroy {
     return { text: st.wire.text, kind: st.wire.kind, x };
   });
 
+  word(s: string): string {
+    return this.t().words[s] ?? s;
+  }
+
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      const m = this.mode();
-      if (m === 'sim') {
-        return '<strong>Simétrica</strong>: rápida y perfecta para el volumen, pero choca con <strong>cómo distribuir la clave</strong> y no escala a muchos usuarios. Mirá la <strong>Asimétrica</strong> para ver cómo se resuelve eso.';
-      }
-      if (m === 'asim') {
-        return '<strong>Asimétrica</strong>: resuelve la distribución de claves (nadie comparte secretos), pero es <strong>demasiado lenta</strong> para cifrar todo. Ahora mirá la <strong>Híbrida ⭐</strong>: la combinación que se usa de verdad.';
-      }
-      return '<strong>Híbrido = lo mejor de los dos mundos.</strong> Asimétrica <em>una vez</em> para acordar la clave de sesión; simétrica (AES) para todo el tráfico. Es el esquema de <strong>TLS/HTTPS, SSH y VPNs</strong>. Si te preguntan "¿cuál se usa?", la respuesta es <strong>las dos, así</strong>.';
-    }
+    const t = this.t();
+    const m = this.mode();
+    if (this.finished()) return m === 'sim' ? t.simDone : m === 'asim' ? t.asimDone : t.hibDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Recorré los tres modos en orden: simétrica → asimétrica → híbrida, y vas a ver por qué se llegó a la combinación.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (m === 'sim' ? t.simSteps : m === 'asim' ? t.asimSteps : t.hibSteps)[i];
   });
 
   private ease(t: number): number {

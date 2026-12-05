@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -92,6 +94,81 @@ const CON_STEPS: MitmStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '😈 Man-in-the-middle: el ataque y por qué la PKI lo frena',
+  caption: 'Primero mirá el ataque funcionar ("Sin PKI"), después cómo el certificado lo rompe ("Con PKI").',
+  sinBtn: 'Sin PKI 😈',
+  conBtn: 'Con PKI 🛡',
+  rootCa: '🏛 CA raíz',
+  rootCaSub: 'su clave pública ya está en el trust store de Alice',
+  aliceSub: 'quiere mandar un secreto',
+  rejected: '✖ certificado RECHAZADO',
+  trudySub: 'en el medio del canal',
+  bobSub: 'par de claves K_B / privada',
+  words: {} as Record<string, string>,
+  sinSteps: SIN_STEPS.map((s) => s.msg),
+  conSteps: CON_STEPS.map((s) => s.msg),
+  sinDone: '<strong>Ataque exitoso 💀</strong>: Trudy lee y modifica todo, y el canal "funciona" — indetectable. La raíz del problema: <strong>nada liga una clave pública a una identidad</strong>. La solución: que alguien de confianza la firme → probá el modo <strong>"Con PKI 🛡"</strong>.',
+  conDone: '<strong>Ataque frustrado 🛡</strong>: la PKI convierte "confiá en esta clave" en "confiá en la CA que la firmó". Esto es EXACTAMENTE el paso de verificación del certificado en el <strong>handshake TLS</strong> — y también por qué Diffie-Hellman a secas (sin autenticación) sigue siendo vulnerable a MITM.',
+  sinIdle: 'Presioná ▶ Play y mirá cómo Trudy se hace pasar por Bob ante Alice y por Alice ante Bob — sin que nadie lo note.',
+  conIdle: 'Mismo escenario, pero ahora Bob tiene un certificado firmado por una CA. Mirá dónde se le rompe el truco a Trudy.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '😈 Man-in-the-middle: the attack and why PKI stops it',
+  caption: 'First watch the attack work ("No PKI"), then how the certificate breaks it ("With PKI").',
+  sinBtn: 'No PKI 😈',
+  conBtn: 'With PKI 🛡',
+  rootCa: '🏛 Root CA',
+  rootCaSub: 'its public key is already in Alice’s trust store',
+  aliceSub: 'wants to send a secret',
+  rejected: '✖ certificate REJECTED',
+  trudySub: 'in the middle of the channel',
+  bobSub: 'key pair K_B / private',
+  words: {
+    '🔑 necesito la clave pública de Bob': '🔑 I need Bob’s public key',
+    '¿tu clave pública, Bob?': 'your public key, Bob?',
+    'K_B (mi clave pública)': 'K_B (my public key)',
+    'K_T — "soy Bob" 😈': 'K_T — "I’m Bob" 😈',
+    '🔒 secreto cifrado con K_T': '🔒 secret encrypted with K_T',
+    '😈 descifrando…': '😈 decrypting…',
+    '🔒 re-cifrado con K_B': '🔒 re-encrypted with K_B',
+    '📜 cert X.509: [Bob, K_B] firmado': '📜 X.509 cert: [Bob, K_B] signed',
+    '¿tu certificado, Bob?': 'your certificate, Bob?',
+    '📜 [Bob, K_B] + firma CA': '📜 [Bob, K_B] + CA signature',
+    '📜 [Bob, K_T] firma FALSA 😈': '📜 [Bob, K_T] FAKE signature 😈',
+    '🔍 verificando firma…': '🔍 verifying signature…',
+    '📜 [Bob, K_B] ✔ (el real, verificado)': '📜 [Bob, K_B] ✔ (the real one, verified)',
+    '🔒 secreto cifrado con K_B real': '🔒 secret encrypted with the real K_B',
+  },
+  sinSteps: [
+    'Alice wants to send Bob a secret. To encrypt it she needs his <strong>public key</strong>… and she asks for it over the network. Problem: <strong>Trudy is in the middle</strong> (open WiFi, ARP spoofing, a compromised router).',
+    'The request travels… and goes through Trudy’s hands.',
+    'Trudy <strong>lets it through</strong> unchanged. Nobody suspects anything — a good MITM is invisible.',
+    'Bob replies with his real key… but the reply <strong>dies at Trudy</strong>: she intercepts it and keeps it for later.',
+    'Trudy <strong>REPLACES it with HER own key</strong>. Alice has no way to tell them apart: a public key is just a number — <strong>nothing ties it to Bob’s identity</strong>.',
+    'Alice trustingly encrypts "with Bob’s key"… which is actually Trudy’s.',
+    'Trudy decrypts with HER private key: she <strong>READS everything</strong>, and can <strong>MODIFY</strong> whatever she wants before forwarding. Confidentiality and integrity: broken.',
+    'She re-encrypts with Bob’s REAL key and forwards it. For Bob, the message arrives perfectly. <strong>The channel "works": neither Alice nor Bob notices ANYTHING.</strong>',
+  ],
+  conSteps: [
+    '<strong>Before anything else</strong>: Bob went to a <strong>CA</strong> (Certificate Authority), proved his identity, and the CA <strong>signed an X.509 certificate</strong> for him: the pair (Bob’s identity + K_B) hashed and encrypted with the <strong>CA’s private key</strong>.',
+    'Alice asks for the key again… but now she expects a <strong>certificate</strong>, not a bare key.',
+    'Trudy lets the request through, hoping to repeat her trick…',
+    'Bob sends his certificate. Trudy grabs it… and this is where it gets hard for her: if she <strong>swaps K_B for K_T, the CA’s signature stops verifying</strong> — and she can’t re-sign it because she <strong>doesn’t have the CA’s private key</strong>.',
+    'Suppose she tries anyway: she builds a bogus certificate with her key and a made-up signature…',
+    'Alice verifies the signature with the <strong>CA’s public key</strong> (preinstalled in her trust store): <strong>✖ it DOESN’T VALIDATE → she rejects it and hangs up</strong>. Trudy’s trick has been exposed.',
+    'All Trudy can do is let the REAL certificate through. Alice verifies the signature: <strong>✔ valid</strong> → now she knows K_B belongs to Bob. The chain of trust can have intermediate CAs up to a root.',
+    'Alice encrypts with the <strong>verified</strong> K_B. Trudy is still in the middle and sees the message go by… but it’s just <strong>undecipherable bytes</strong>: she doesn’t have Bob’s private key.',
+  ],
+  sinDone: '<strong>Successful attack 💀</strong>: Trudy reads and modifies everything, and the channel "works" — undetectable. The root of the problem: <strong>nothing ties a public key to an identity</strong>. The solution: have someone trusted sign it → try the <strong>"With PKI 🛡"</strong> mode.',
+  conDone: '<strong>Attack foiled 🛡</strong>: PKI turns "trust this key" into "trust the CA that signed it". This is EXACTLY the certificate verification step in the <strong>TLS handshake</strong> — and also why plain Diffie-Hellman (without authentication) is still vulnerable to MITM.',
+  sinIdle: 'Press ▶ Play and watch Trudy pose as Bob to Alice and as Alice to Bob — without anyone noticing.',
+  conIdle: 'Same scenario, but now Bob has a certificate signed by a CA. Watch where Trudy’s trick breaks down.',
+};
+
 @Component({
   selector: 'app-mitm-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,17 +176,17 @@ const CON_STEPS: MitmStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">😈 Man-in-the-middle: el ataque y por qué la PKI lo frena</div>
-          <div class="caption">Primero mirá el ataque funcionar ("Sin PKI"), después cómo el certificado lo rompe ("Con PKI").</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'sin'" (click)="setMode('sin')">Sin PKI 😈</button>
-            <button [class.on]="mode() === 'con'" (click)="setMode('con')">Con PKI 🛡</button>
+            <button [class.on]="mode() === 'sin'" (click)="setMode('sin')">{{ t().sinBtn }}</button>
+            <button [class.on]="mode() === 'con'" (click)="setMode('con')">{{ t().conBtn }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -132,21 +209,21 @@ const CON_STEPS: MitmStep[] = [
 
         @if (mode() === 'con') {
           <div class="node can" [class.active]="active(ca)" [style.left.%]="ca.x" [style.top.%]="ca.y">
-            <strong>🏛 CA raíz</strong><small>su clave pública ya está en el trust store de Alice</small>
+            <strong>{{ t().rootCa }}</strong><small>{{ t().rootCaSub }}</small>
           </div>
         }
 
         <div class="node alicen" [class.active]="active(alice)" [style.left.%]="alice.x" [style.top.%]="alice.y">
-          <strong>👩 Alice</strong><small>quiere mandar un secreto</small>
+          <strong>👩 Alice</strong><small>{{ t().aliceSub }}</small>
           @if (showReject()) {
-            <span class="reject">✖ certificado RECHAZADO</span>
+            <span class="reject">{{ t().rejected }}</span>
           }
         </div>
         <div class="node trudyn" [class.evil]="evil()" [class.active]="active(trudy)" [style.left.%]="trudy.x" [style.top.%]="trudy.y">
-          <strong>😈 Trudy</strong><small>en el medio del canal</small>
+          <strong>😈 Trudy</strong><small>{{ t().trudySub }}</small>
         </div>
         <div class="node bobn" [class.active]="active(bob)" [style.left.%]="bob.x" [style.top.%]="bob.y">
-          <strong>👨 Bob</strong><small>par de claves K_B / privada</small>
+          <strong>👨 Bob</strong><small>{{ t().bobSub }}</small>
         </div>
 
         @if (card(); as c) {
@@ -241,6 +318,8 @@ const CON_STEPS: MitmStep[] = [
   `,
 })
 export class MitmDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly alice = ALICE;
   readonly trudy = TRUDY;
   readonly bob = BOB;
@@ -271,7 +350,7 @@ export class MitmDetail extends SteppedAnim implements OnDestroy {
     const s = this.steps()[i];
     const p = this.ease(this.progress());
     return {
-      text: s.text,
+      text: this.t().words[s.text] ?? s.text,
       color: s.color ?? '#ffd54f',
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
@@ -298,18 +377,12 @@ export class MitmDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'sin'
-        ? '<strong>Ataque exitoso 💀</strong>: Trudy lee y modifica todo, y el canal "funciona" — indetectable. La raíz del problema: <strong>nada liga una clave pública a una identidad</strong>. La solución: que alguien de confianza la firme → probá el modo <strong>"Con PKI 🛡"</strong>.'
-        : '<strong>Ataque frustrado 🛡</strong>: la PKI convierte "confiá en esta clave" en "confiá en la CA que la firmó". Esto es EXACTAMENTE el paso de verificación del certificado en el <strong>handshake TLS</strong> — y también por qué Diffie-Hellman a secas (sin autenticación) sigue siendo vulnerable a MITM.';
-    }
+    const t = this.t();
+    const sin = this.mode() === 'sin';
+    if (this.finished()) return sin ? t.sinDone : t.conDone;
     const i = this.index();
-    if (i < 0) {
-      return this.mode() === 'sin'
-        ? 'Presioná ▶ Play y mirá cómo Trudy se hace pasar por Bob ante Alice y por Alice ante Bob — sin que nadie lo note.'
-        : 'Mismo escenario, pero ahora Bob tiene un certificado firmado por una CA. Mirá dónde se le rompe el truco a Trudy.';
-    }
-    return this.steps()[i].msg;
+    if (i < 0) return sin ? t.sinIdle : t.conIdle;
+    return (sin ? t.sinSteps : t.conSteps)[i];
   });
 
   private ease(t: number): number {

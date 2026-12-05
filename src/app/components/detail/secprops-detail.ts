@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Las 5 propiedades de seguridad (Kurose cap. 8): cada una es INDEPENDIENTE
    y se consigue con un mecanismo distinto. Cifrar no resuelve todo. */
@@ -77,6 +79,83 @@ const STEPS: SStep[] = [
   },
 ];
 
+const PROPS_EN: Prop[] = [
+  {
+    id: 'conf', icon: '🔒', name: 'Confidentiality', short: 'nobody READS it',
+    garantiza: 'Only the sender and the receiver understand the content of the message.',
+    ataque: 'Sniffing (passive eavesdropping)',
+    ataqueEj: 'Trudy captures the traffic and reads everything that goes through the channel.',
+    mecanismo: 'ENCRYPTION',
+    mecEj: 'AES (symmetric) for the bulk · RSA to agree on the key.',
+  },
+  {
+    id: 'integ', icon: '🧩', name: 'Integrity', short: 'nobody CHANGES it',
+    garantiza: 'Any alteration of the message in transit is detected.',
+    ataque: 'Modification in transit',
+    ataqueEj: 'Trudy intercepts the message, changes the amount of the transfer and forwards it.',
+    mecanismo: 'HASH + MAC / HMAC',
+    mecEj: 'A fingerprint of the message mixed with a shared secret is sent along.',
+  },
+  {
+    id: 'auth', icon: '🪪', name: 'Authentication', short: 'knowing WHO you’re talking to',
+    garantiza: 'Confirming the identity of the other end (and the origin of each message).',
+    ataque: 'Impersonation / MITM / replay',
+    ataqueEj: 'Trudy pretends to be Alice, or replays a valid message she recorded earlier.',
+    mecanismo: 'NONCE + signature/MAC + CERTIFICATES',
+    mecEj: 'The nonce proves you are alive right now; the certificate, that the public key is yours.',
+  },
+  {
+    id: 'norep', icon: '✍', name: 'Non-repudiation', short: 'they can’t DENY it',
+    garantiza: 'The sender can’t later deny having sent the message.',
+    ataque: 'The sender itself denies sending it',
+    ataqueEj: 'Alice signs a payment order and later says "I never sent that".',
+    mecanismo: 'DIGITAL SIGNATURE (and only that)',
+    mecEj: 'A hash encrypted with the sender’s PRIVATE key: nobody else could have produced it.',
+  },
+  {
+    id: 'disp', icon: '⚡', name: 'Availability', short: 'the service WORKS',
+    garantiza: 'The service remains accessible to legitimate users.',
+    ataque: 'DoS / DDoS',
+    ataqueEj: 'SYN flood: thousands of half-open connections until the resources run out.',
+    mecanismo: 'Redundancy, filtering, rate limiting',
+    mecEj: 'SYN cookies, scrubbing centers, CDNs that absorb the traffic.',
+  },
+];
+
+const ES = {
+  ...COMMON_ES,
+  title: '🎯 Las 5 propiedades: qué ataca a cada una y con qué se logra',
+  caption: 'Son independientes — cifrar no resuelve todo.',
+  props: PROPS,
+  guarantees: 'garantiza',
+  ifMissing: '❌ si falta',
+  mechanism: '✅ mecanismo',
+  mh: ['propiedad', 'la ataca…', 'se logra con…'],
+  steps: STEPS.map((s) => s.msg),
+  idle: 'Presioná ▶ Play: una por una, qué garantiza cada propiedad, qué ataque la rompe y con qué mecanismo se consigue.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🎯 The 5 properties: what attacks each one and how it is achieved',
+  caption: 'They are independent — encryption doesn’t solve everything.',
+  props: PROPS_EN,
+  guarantees: 'guarantees',
+  ifMissing: '❌ if missing',
+  mechanism: '✅ mechanism',
+  mh: ['property', 'attacked by…', 'achieved with…'],
+  steps: [
+    'Security is not <strong>one</strong> thing: it is <strong>five distinct, independent properties</strong>. The classic oral exam mistake is believing that <strong>encryption</strong> solves them all — each one needs <strong>its own mechanism</strong>.',
+    ...PROPS_EN.flatMap((p) => [
+      `<strong>${p.name}</strong> — ${p.garantiza}`,
+      `❌ <strong>If it is missing</strong>: ${p.ataqueEj} <em>(${p.ataque})</em>`,
+      `✅ <strong>Achieved with ${p.mecanismo}</strong>. ${p.mecEj}`,
+    ]),
+    '👉 <strong>The three mix-ups they ask about</strong>: <strong>(1)</strong> integrity ≠ confidentiality — a message can arrive intact but read by everyone, or encrypted but altered; <strong>(2)</strong> <strong>encryption doesn’t authenticate</strong> — encrypting the message doesn’t prove who sent it; <strong>(3)</strong> <strong>HMAC doesn’t give non-repudiation</strong>, because both ends share the secret and either of them could produce it: that takes a <strong>digital signature</strong>.',
+  ],
+  idle: 'Press ▶ Play: one by one, what each property guarantees, which attack breaks it and which mechanism achieves it.',
+};
+
 @Component({
   selector: 'app-secprops-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,13 +163,13 @@ const STEPS: SStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎯 Las 5 propiedades: qué ataca a cada una y con qué se logra</div>
-          <div class="caption">Son independientes — cifrar no resuelve todo.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -102,7 +181,7 @@ const STEPS: SStep[] = [
       </div>
 
       <div class="cards">
-        @for (p of props; track p.id; let i = $index) {
+        @for (p of t().props; track p.id; let i = $index) {
           <button class="card" [class.on]="curProp() === i" [class.done]="isSeen(i)" (click)="goTo(i)">
             <span class="ci">{{ p.icon }}</span>
             <span class="cn">{{ p.name }}</span>
@@ -115,22 +194,22 @@ const STEPS: SStep[] = [
         <div class="detail">
           <div class="dtop"><span class="di">{{ p.icon }}</span><span class="dn">{{ p.name }}</span></div>
           <div class="drow" [class.on]="phaseAt('garantiza')">
-            <span class="dl">garantiza</span>
+            <span class="dl">{{ t().guarantees }}</span>
             <span class="dv">{{ p.garantiza }}</span>
           </div>
           <div class="drow bad" [class.on]="phaseAt('ataque')">
-            <span class="dl">❌ si falta</span>
+            <span class="dl">{{ t().ifMissing }}</span>
             <span class="dv"><b>{{ p.ataque }}</b> — {{ p.ataqueEj }}</span>
           </div>
           <div class="drow good" [class.on]="phaseAt('mecanismo')">
-            <span class="dl">✅ mecanismo</span>
+            <span class="dl">{{ t().mechanism }}</span>
             <span class="dv"><b>{{ p.mecanismo }}</b> — {{ p.mecEj }}</span>
           </div>
         </div>
       } @else {
         <div class="matrix">
-          <div class="mrow mh"><span>propiedad</span><span>la ataca…</span><span>se logra con…</span></div>
-          @for (p of props; track p.id) {
+          <div class="mrow mh"><span>{{ t().mh[0] }}</span><span>{{ t().mh[1] }}</span><span>{{ t().mh[2] }}</span></div>
+          @for (p of t().props; track p.id) {
             <div class="mrow">
               <span class="mp">{{ p.icon }} {{ p.name }}</span>
               <span class="ma">{{ p.ataque }}</span>
@@ -216,6 +295,8 @@ const STEPS: SStep[] = [
   `,
 })
 export class SecpropsDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly props = PROPS;
 
@@ -242,7 +323,7 @@ export class SecpropsDetail extends SteppedAnim implements OnDestroy {
 
   cur(): Prop | null {
     const p = this.curProp();
-    return p >= 0 ? PROPS[p] : null;
+    return p >= 0 ? this.t().props[p] : null;
   }
 
   /** una propiedad ya "vista" si algún paso anterior la mostró */
@@ -270,10 +351,11 @@ export class SecpropsDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) return STEPS[STEPS.length - 1].msg;
+    const t = this.t();
+    if (this.finished()) return t.steps[STEPS.length - 1];
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: una por una, qué garantiza cada propiedad, qué ataque la rompe y con qué mecanismo se consigue.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   ngOnDestroy(): void {

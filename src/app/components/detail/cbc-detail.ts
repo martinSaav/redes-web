@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Modos de operación de un cifrador de bloque: ECB (inseguro) vs CBC (encadenado con IV).
    El clásico "problema del pingüino": con ECB, bloques iguales → cifrados iguales. */
@@ -68,6 +70,58 @@ const CBC: Step[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🧊 Modos de cifrado: ECB (roto) vs CBC (encadenado)',
+  caption: 'Por qué cifrar bloque por bloque filtra información — el problema del pingüino.',
+  iv: 'IV aleatorio (viaja en claro)',
+  plain: 'texto plano',
+  cipher: 'cifrado',
+  chainNote: '↩ cada bloque se mezcla (XOR) con el <b>cifrado anterior</b> — o con el <b>IV</b> el primero',
+  leak: '⚠ <b>c1 = c3</b> → bloques iguales producen cifrados iguales → <b>se filtra la estructura</b>',
+  imgHead: '🐧 La imagen "cifrada"',
+  ecbImg: '⚠ ECB: el dibujo se sigue viendo. No cifra la estructura.',
+  cbcImg: '✔ CBC: ruido. No se distingue nada del original.',
+  warn: '<b>⚠ Regla de oro:</b> <b>NUNCA reusar un IV con la misma clave.</b> Si el IV se repite, vuelven a aparecer los patrones y el cifrado se vuelve atacable. Es exactamente <b>lo que rompió a WEP</b> (IV de 24 bits que se repetía a las pocas horas).',
+  ecbSteps: ECB.map((s) => s.msg),
+  cbcSteps: CBC.map((s) => s.msg),
+  ecbDone: '<strong>ECB no se usa nunca en serio.</strong> Cifra cada bloque aislado, así que <strong>patrones del texto plano sobreviven al cifrado</strong>. Pasá a <strong>CBC ✔</strong> para ver el arreglo.',
+  cbcDone: '<strong>CBC</strong>: encadenar cada bloque con el cifrado anterior (y arrancar con un <strong>IV aleatorio</strong>) hace que bloques repetidos den cifrados distintos, y que el mismo mensaje cifrado dos veces se vea diferente. Es el modo que vas a nombrar si te preguntan por AES en la práctica.',
+  idle: 'Presioná ▶ Play. Mirá primero ECB (y su falla), después CBC.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🧊 Cipher modes: ECB (broken) vs CBC (chained)',
+  caption: 'Why encrypting block by block leaks information — the penguin problem.',
+  iv: 'random IV (travels in the clear)',
+  plain: 'plaintext',
+  cipher: 'ciphertext',
+  chainNote: '↩ each block is mixed (XOR) with the <b>previous ciphertext</b> — or with the <b>IV</b> for the first one',
+  leak: '⚠ <b>c1 = c3</b> → equal blocks produce equal ciphertexts → <b>the structure leaks</b>',
+  imgHead: '🐧 The "encrypted" image',
+  ecbImg: '⚠ ECB: the drawing is still visible. It doesn’t encrypt the structure.',
+  cbcImg: '✔ CBC: noise. Nothing of the original can be made out.',
+  warn: '<b>⚠ Golden rule:</b> <b>NEVER reuse an IV with the same key.</b> If the IV repeats, the patterns come back and the encryption becomes attackable. It is exactly <b>what broke WEP</b> (a 24-bit IV that repeated after a few hours).',
+  ecbSteps: [
+    'A block cipher (like <strong>AES</strong>) encrypts in <strong>fixed-size blocks</strong>. The message is split up: here <strong>m1 and m3 are the SAME text</strong> ("HOLA") — watch what happens to them.',
+    '<strong>ECB (Electronic Code Book)</strong> is the most obvious thing: encrypt <strong>each block separately</strong> with the same key, with no relation between them. <span class="f">c_i = K(m_i)</span>.',
+    'Everything gets encrypted… and here is the disaster: since m1 = m3 and the function is the same, <strong>c1 and c3 come out IDENTICAL</strong>.',
+    '👉 <strong>The problem</strong>: the attacker decrypts nothing, but <strong>sees the STRUCTURE</strong> of the message — which parts repeat and where. With an image it’s dramatic: <strong>the penguin is still recognizable</strong> even though it is "encrypted".',
+  ],
+  cbcSteps: [
+    '<strong>CBC (Cipher Block Chaining)</strong> fixes this by <strong>chaining</strong> the blocks. It starts with a <strong>random</strong> <strong>IV</strong> (initialization vector), which travels <strong>in the clear</strong> along with the message.',
+    'The first block is mixed with the IV before encrypting: <span class="f">c1 = K(m1 ⊕ IV)</span>. The <strong>⊕ is XOR</strong>.',
+    'And from then on, <strong>each block is mixed with the PREVIOUS CIPHERTEXT</strong>: <span class="f">c_i = K(m_i ⊕ c_(i−1))</span>. That’s why it’s called "chaining": each link depends on the previous one.',
+    'We reach m3, which <strong>is still "HOLA" just like m1</strong>… but now it is mixed with c2, which is different from the IV. Result: <strong>c3 ≠ c1</strong>. <strong>The repetition is gone.</strong>',
+    'All the ciphertext blocks are <strong>different from each other</strong> even though the plaintext repeats. Now the image really does look like <strong>pure noise</strong>.',
+    'An extra benefit: since the IV is <strong>random per message</strong>, <strong>encrypting the same text twice gives different results</strong>. The attacker can’t even tell whether you repeated the message.',
+  ],
+  ecbDone: '<strong>ECB is never used for real.</strong> It encrypts each block in isolation, so <strong>plaintext patterns survive the encryption</strong>. Switch to <strong>CBC ✔</strong> to see the fix.',
+  cbcDone: '<strong>CBC</strong>: chaining each block with the previous ciphertext (and starting with a <strong>random IV</strong>) makes repeated blocks give different ciphertexts, and makes the same message encrypted twice look different. It is the mode you’ll name if they ask about AES in practice.',
+  idle: 'Press ▶ Play. Look at ECB first (and its flaw), then CBC.',
+};
+
 @Component({
   selector: 'app-cbc-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,8 +129,8 @@ const CBC: Step[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🧊 Modos de cifrado: ECB (roto) vs CBC (encadenado)</div>
-          <div class="caption">Por qué cifrar bloque por bloque filtra información — el problema del pingüino.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
@@ -85,7 +139,7 @@ const CBC: Step[] = [
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -100,11 +154,11 @@ const CBC: Step[] = [
         <div class="diagram">
           @if (mode() === 'cbc') {
             <div class="ivrow">
-              <span class="iv" [class.hi]="ivHi()">IV aleatorio (viaja en claro)</span>
+              <span class="iv" [class.hi]="ivHi()">{{ t().iv }}</span>
             </div>
           }
 
-          <div class="row lbl"><span class="rl">texto plano</span></div>
+          <div class="row lbl"><span class="rl">{{ t().plain }}</span></div>
           <div class="row">
             @for (b of blocks; track $index; let i = $index) {
               <div class="blk plain" [class.hi]="isHi(i)">{{ b }}</div>
@@ -121,7 +175,7 @@ const CBC: Step[] = [
             }
           </div>
 
-          <div class="row lbl"><span class="rl">cifrado</span></div>
+          <div class="row lbl"><span class="rl">{{ t().cipher }}</span></div>
           <div class="row">
             @for (b of blocks; track $index; let i = $index) {
               <div class="blk cipher" [class.on]="i < upto()" [class.hi]="isHi(i)" [class.leak]="leakOn() && (i === 0 || i === 2)">
@@ -131,25 +185,23 @@ const CBC: Step[] = [
           </div>
 
           @if (mode() === 'cbc' && chain() >= 0) {
-            <div class="chainnote">↩ cada bloque se mezcla (XOR) con el <b>cifrado anterior</b> — o con el <b>IV</b> el primero</div>
+            <div class="chainnote" [innerHTML]="t().chainNote"></div>
           }
           @if (leakOn()) {
-            <div class="leakmsg">⚠ <b>c1 = c3</b> → bloques iguales producen cifrados iguales → <b>se filtra la estructura</b></div>
+            <div class="leakmsg" [innerHTML]="t().leak"></div>
           }
         </div>
 
         @if (showImg()) {
           <div class="imgpanel">
-            <div class="ihead">🐧 La imagen "cifrada"</div>
+            <div class="ihead">{{ t().imgHead }}</div>
             <div class="grid" [class.noise]="mode() === 'cbc'">
               @for (p of pixels; track $index) {
                 <i [class.on]="mode() === 'ecb' ? p : noiseAt($index)"></i>
               }
             </div>
             <div class="inote" [class.bad]="mode() === 'ecb'">
-              {{ mode() === 'ecb'
-                ? '⚠ ECB: el dibujo se sigue viendo. No cifra la estructura.'
-                : '✔ CBC: ruido. No se distingue nada del original.' }}
+              {{ mode() === 'ecb' ? t().ecbImg : t().cbcImg }}
             </div>
           </div>
         }
@@ -165,9 +217,7 @@ const CBC: Step[] = [
         <span [innerHTML]="statusMsg()"></span>
       </div>
 
-      <div class="warn">
-        <b>⚠ Regla de oro:</b> <b>NUNCA reusar un IV con la misma clave.</b> Si el IV se repite, vuelven a aparecer los patrones y el cifrado se vuelve atacable. Es exactamente <b>lo que rompió a WEP</b> (IV de 24 bits que se repetía a las pocas horas).
-      </div>
+      <div class="warn" [innerHTML]="t().warn"></div>
 
       <div class="dots">
         @for (st of steps(); track $index; let i = $index) {
@@ -214,8 +264,8 @@ const CBC: Step[] = [
     .ar { color: #4a5878; }
     .kk { font-family: Consolas, monospace; font-size: 0.6rem; font-weight: 800; color: #c792ea; background: #2a1d33; border: 1px solid #7c3aed55; border-radius: 4px; padding: 0 4px; }
 
-    .chainnote { margin-top: 9px; font-size: 0.64rem; color: var(--text-dim); } .chainnote b { color: #ffd54f; }
-    .leakmsg { margin-top: 9px; font-size: 0.68rem; color: #ef9a9a; background: rgba(178,59,59,0.12); border: 1px solid #b23b3b55; border-radius: 7px; padding: 6px 9px; } .leakmsg b { color: #ff8a80; }
+    .chainnote { margin-top: 9px; font-size: 0.64rem; color: var(--text-dim); } .chainnote ::ng-deep b { color: #ffd54f; }
+    .leakmsg { margin-top: 9px; font-size: 0.68rem; color: #ef9a9a; background: rgba(178,59,59,0.12); border: 1px solid #b23b3b55; border-radius: 7px; padding: 6px 9px; } .leakmsg ::ng-deep b { color: #ff8a80; }
 
     .imgpanel { width: 168px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .ihead { font-size: 0.72rem; font-weight: 700; color: #fff; margin-bottom: 7px; }
@@ -230,10 +280,10 @@ const CBC: Step[] = [
     .status.idle { color: var(--text-dim); font-style: italic; }
     .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
     .stepno.ok { background: #2ea043; }
-    .status .f { font-family: Consolas, monospace; background: #10151f; border: 1px solid #2d3750; border-radius: 5px; padding: 0 5px; color: #79c0ff; }
+    .status ::ng-deep .f { font-family: Consolas, monospace; background: #10151f; border: 1px solid #2d3750; border-radius: 5px; padding: 0 5px; color: #79c0ff; }
 
     .warn { margin-top: 10px; font-size: 0.72rem; line-height: 1.5; color: var(--text); background: rgba(178,59,59,0.1); border: 1px solid #b23b3b55; border-radius: 8px; padding: 9px 11px; }
-    .warn b { color: #ff8a80; }
+    .warn ::ng-deep b { color: #ff8a80; }
 
     .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
     .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
@@ -245,6 +295,8 @@ const CBC: Step[] = [
   `,
 })
 export class CbcDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'ecb' | 'cbc'>('ecb');
   readonly steps = computed<Step[]>(() => (this.mode() === 'ecb' ? ECB : CBC));
   readonly blocks = PLAIN;
@@ -320,14 +372,12 @@ export class CbcDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'ecb'
-        ? '<strong>ECB no se usa nunca en serio.</strong> Cifra cada bloque aislado, así que <strong>patrones del texto plano sobreviven al cifrado</strong>. Pasá a <strong>CBC ✔</strong> para ver el arreglo.'
-        : '<strong>CBC</strong>: encadenar cada bloque con el cifrado anterior (y arrancar con un <strong>IV aleatorio</strong>) hace que bloques repetidos den cifrados distintos, y que el mismo mensaje cifrado dos veces se vea diferente. Es el modo que vas a nombrar si te preguntan por AES en la práctica.';
-    }
+    const t = this.t();
+    const ecb = this.mode() === 'ecb';
+    if (this.finished()) return ecb ? t.ecbDone : t.cbcDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Mirá primero ECB (y su falla), después CBC.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (ecb ? t.ecbSteps : t.cbcSteps)[i];
   });
 
   ngOnDestroy(): void {

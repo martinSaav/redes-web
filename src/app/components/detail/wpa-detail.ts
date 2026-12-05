@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -70,6 +72,58 @@ const KEY_ROWS: KeyRow[] = [
   { k: 'GTK', v: 'clave de grupo (broadcast)', kind: 'gtk' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔐 WPA2: el four-way handshake, clave por clave',
+  caption: 'De la PMK compartida a las claves de sesión — sin que la clave maestra viaje jamás.',
+  secBand: '🔒 canal cifrado AES-CCMP',
+  client: '📱 Cliente',
+  clientSub: 'conoce la passphrase → PMK',
+  apSub: 'PMK + emite la GTK del grupo',
+  keysHead: '🔑 Material de claves',
+  foot: 'la PMK es de LARGO PLAZO; PTK y GTK son <b>temporales</b> y frescas por los nonces — por eso reinstalar claves (KRACK) era tan grave',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>KRACK (2017)</strong>: un atacante retransmitía el <strong>msg 3</strong> y forzaba al cliente a <strong>REINSTALAR la clave</strong>, reseteando el contador de nonces → <strong>reuso de nonce con la misma clave</strong> (el pecado que ya había matado a WEP). <strong>WPA3</strong> responde con SAE (handshake resistente a diccionario) y claves más largas.',
+  idle: 'Presioná ▶ Play. Las 4 fases de 802.11i: descubrimiento → autenticación/PMK → este four-way handshake → tráfico cifrado.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔐 WPA2: the four-way handshake, key by key',
+  caption: 'From the shared PMK to the session keys — without the master key ever being sent.',
+  secBand: '🔒 AES-CCMP encrypted channel',
+  client: '📱 Client',
+  clientSub: 'knows the passphrase → PMK',
+  apSub: 'PMK + issues the group GTK',
+  keysHead: '🔑 Key material',
+  foot: 'the PMK is LONG-TERM; the PTK and GTK are <b>temporary</b> and fresh thanks to the nonces — that is why reinstalling keys (KRACK) was so serious',
+  words: {
+    '📶 asociado — pero nada cifrado aún': '📶 associated — but nothing encrypted yet',
+    '🔑 derivando PTK…': '🔑 deriving PTK…',
+    '🔍 verifica MIC ✔': '🔍 checks MIC ✔',
+    '📦 datos cifrados (AES-CCMP) 🔒': '📦 encrypted data (AES-CCMP) 🔒',
+    'de la passphrase / EAP': 'from the passphrase / EAP',
+    'del AP · en claro': 'from the AP · in the clear',
+    'del cliente': 'from the client',
+    'PTK (cliente)': 'PTK (client)',
+    'la misma — MIC ✔': 'the same one — MIC ✔',
+    'clave de grupo (broadcast)': 'group key (broadcast)',
+  },
+  steps: [
+    'The client has already associated with the AP (beacons → probe → associate). Both have the <strong>PMK</strong> (master key): derived from the <strong>passphrase</strong> in WPA-Personal, or delivered after <strong>EAP authentication against an AS server</strong> in WPA-Enterprise. The PMK <strong>is never sent</strong> — and NOTHING is encrypted yet.',
+    '<strong>Message 1</strong>: the AP sends its <strong>ANonce</strong> (a single-use number), in the clear — a nonce isn’t secret, it is <em>freshness</em>: it guarantees this session doesn’t reuse old material.',
+    'The client generates its <strong>SNonce</strong> and can now derive the <strong>PTK</strong> (Pairwise Transient Key) = f(<strong>PMK</strong>, ANonce, SNonce, MAC<sub>AP</sub>, MAC<sub>cli</sub>). A FRESH session key thanks to the two nonces.',
+    '<strong>Message 2</strong>: it sends the SNonce + a <strong>MIC</strong> (integrity, computed with the PTK). The MIC <strong>proves it has the PMK without sending it</strong>: only someone who knows the passphrase could compute it.',
+    'The AP now has both nonces → it derives the <strong>SAME PTK</strong> and checks the MIC: ✔ the client is authentic (MUTUAL authentication: msg 3 will prove to the client that the AP also has the PMK).',
+    '<strong>Message 3</strong>: the AP sends the <strong>GTK</strong> (Group Temporal Key, for the cell’s broadcast/multicast traffic) <strong>encrypted with the PTK</strong>, plus the order to install the keys.',
+    '<strong>Message 4</strong>: confirmation. Both <strong>install</strong> the PTK (unicast) and the GTK (group). Four-way handshake complete.',
+    'Only NOW does encrypted traffic begin (AES-CCMP). Each frame carries its nonce counter: <strong>a nonce must never be reused with the same key</strong>… keep that sentence in mind for the end.',
+  ],
+  done: '<strong>KRACK (2017)</strong>: an attacker replayed <strong>msg 3</strong> and forced the client to <strong>REINSTALL the key</strong>, resetting the nonce counter → <strong>nonce reuse with the same key</strong> (the sin that had already killed WEP). <strong>WPA3</strong> answers with SAE (a dictionary-resistant handshake) and longer keys.',
+  idle: 'Press ▶ Play. The 4 phases of 802.11i: discovery → authentication/PMK → this four-way handshake → encrypted traffic.',
+};
+
 @Component({
   selector: 'app-wpa-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,13 +131,13 @@ const KEY_ROWS: KeyRow[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔐 WPA2: el four-way handshake, clave por clave</div>
-          <div class="caption">De la PMK compartida a las claves de sesión — sin que la clave maestra viaje jamás.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -101,36 +155,33 @@ const KEY_ROWS: KeyRow[] = [
           </svg>
 
           @if (secure()) {
-            <div class="secband" [style.left.%]="50" [style.top.%]="cli.y - 12">🔒 canal cifrado AES-CCMP</div>
+            <div class="secband" [style.left.%]="50" [style.top.%]="cli.y - 12">{{ t().secBand }}</div>
           }
 
           <div class="node clin" [class.active]="activeN(cli)" [style.left.%]="cli.x" [style.top.%]="cli.y">
-            <strong>📱 Cliente</strong><small>conoce la passphrase → PMK</small>
+            <strong>{{ t().client }}</strong><small>{{ t().clientSub }}</small>
           </div>
           <div class="node apn" [class.active]="activeN(ap)" [style.left.%]="ap.x" [style.top.%]="ap.y">
-            <strong>📡 Access Point</strong><small>PMK + emite la GTK del grupo</small>
+            <strong>📡 Access Point</strong><small>{{ t().apSub }}</small>
           </div>
 
           @if (card(); as c) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color" [style.box-shadow]="'0 0 12px ' + c.color + '55'">
-              {{ c.text }}
+              {{ t().words[c.text] ?? c.text }}
             </div>
           }
         </div>
 
         <div class="table">
-          <div class="thead">🔑 Material de claves</div>
+          <div class="thead">{{ t().keysHead }}</div>
           @for (r of keyRows(); track r.k) {
             <div class="trow" [class.flash]="r.flash" [class]="r.kind">
-              <span class="k">{{ r.k }}</span>
-              <span class="v">{{ r.v }}</span>
+              <span class="k">{{ t().words[r.k] ?? r.k }}</span>
+              <span class="v">{{ t().words[r.v] ?? r.v }}</span>
             </div>
           }
-          <div class="tfoot">
-            la PMK es de LARGO PLAZO; PTK y GTK son <b>temporales</b> y frescas por los nonces —
-            por eso reinstalar claves (KRACK) era tan grave
-          </div>
+          <div class="tfoot" [innerHTML]="t().foot"></div>
         </div>
       </div>
 
@@ -210,7 +261,7 @@ const KEY_ROWS: KeyRow[] = [
     .trow.gtk .k { color: #ce93d8; }
     .trow.flash { border-color: #7ee787; box-shadow: 0 0 10px rgba(126,231,135,0.3); }
     .tfoot { margin-top: auto; color: #5c6a8e; font-size: 0.6rem; font-style: italic; padding-top: 8px; line-height: 1.55; }
-    .tfoot b { color: #8b95b5; }
+    .tfoot ::ng-deep b { color: #8b95b5; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -230,6 +281,8 @@ const KEY_ROWS: KeyRow[] = [
   `,
 })
 export class WpaDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly cli = CLI;
   readonly ap = AP;
@@ -288,12 +341,11 @@ export class WpaDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>KRACK (2017)</strong>: un atacante retransmitía el <strong>msg 3</strong> y forzaba al cliente a <strong>REINSTALAR la clave</strong>, reseteando el contador de nonces → <strong>reuso de nonce con la misma clave</strong> (el pecado que ya había matado a WEP). <strong>WPA3</strong> responde con SAE (handshake resistente a diccionario) y claves más largas.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Las 4 fases de 802.11i: descubrimiento → autenticación/PMK → este four-way handshake → tráfico cifrado.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

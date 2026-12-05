@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -77,6 +79,64 @@ const KEY_ROWS: KeyRow[] = [
   { k: 'k_MAC S→C', v: 'derivada del MS', kind: 'key' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔐 TLS en detalle: el handshake y las claves derivándose en vivo',
+  caption: 'Certificado → PMS → Master Secret → 4 claves de sesión. El panel de la derecha se completa paso a paso.',
+  caRoot: '🏛 CA raíz',
+  caSub: 'en el trust store del browser',
+  chainOk: '✔ cadena válida',
+  client: '💻 Cliente',
+  server: '🖥 Servidor',
+  serverSub: 'con certificado X.509 · :443',
+  keysHead: '🔑 Material criptográfico (ambos lados)',
+  empty: '(nada todavía — el canal es texto plano)',
+  foot: 'TLS 1.3: handshake en 1-RTT (0-RTT al reconectar) + forward secrecy por defecto',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Canal seguro completo</strong>: autenticación (certificado + CA), confidencialidad (cifrado simétrico con claves de sesión) e integridad (MAC + secuencia). <strong>QUIC</strong> integra este handshake con el de transporte: conexión + claves en 1 solo RTT. Y PGP hace el mismo combo para mail: firmar y cifrar.',
+  idle: 'Presioná ▶ Play y seguí el panel de la derecha: arranca vacío y termina con las 4 claves de sesión derivadas.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔐 TLS in detail: the handshake and the keys being derived live',
+  caption: 'Certificate → PMS → Master Secret → 4 session keys. The panel on the right fills in step by step.',
+  caRoot: '🏛 Root CA',
+  caSub: 'in the browser’s trust store',
+  chainOk: '✔ valid chain',
+  client: '💻 Client',
+  server: '🖥 Server',
+  serverSub: 'with an X.509 certificate · :443',
+  keysHead: '🔑 Cryptographic material (both sides)',
+  empty: '(nothing yet — the channel is plain text)',
+  foot: 'TLS 1.3: 1-RTT handshake (0-RTT when reconnecting) + forward secrecy by default',
+  words: {
+    '🔐 quiero HTTPS con el server': '🔐 I want HTTPS with the server',
+    'ClientHello · versiones + suites + nonce_C': 'ClientHello · versions + suites + nonce_C',
+    '🔍 verificando certificado…': '🔍 checking the certificate…',
+    'PMS cifrado con K_pública del server 🔒': 'PMS encrypted with the server’s public K 🔒',
+    '🔑 derivando claves…': '🔑 deriving keys…',
+    '🔒 secreto compartido': '🔒 shared secret',
+    'k_cifrado C→S': 'k_enc C→S',
+    'k_cifrado S→C': 'k_enc S→C',
+    'derivada del MS': 'derived from the MS',
+  },
+  steps: [
+    'There is already a TCP connection. Goal: a channel with <strong>confidentiality + integrity + authentication</strong>. The plan: authenticate the server with its certificate and agree on symmetric session keys (hybrid: asymmetric crypto only to get started).',
+    '1. <strong>Client Hello</strong>: supported TLS versions, cipher suites, and a <strong>client nonce</strong> (a single-use number — see the panel: the first piece of cryptographic material).',
+    '2. <strong>Server Hello</strong>: the chosen suite + its <strong>X.509 certificate</strong> (identity + public key, signed by a CA) + the <strong>server nonce</strong>.',
+    '3. The client <strong>validates the chain of signatures</strong> up to a root CA in its trust store (see the CA light up). Without this step, anyone could sit in the middle with their own key — this is what stops <strong>MITM</strong>.',
+    '4. The client generates the <strong>Pre-Master Secret</strong> and sends it encrypted with the <strong>server’s public key</strong>: only the server, with its private key, can decrypt it. Trudy in the middle sees only noise.',
+    '5. BOTH sides derive the <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong> — the nonces prevent reusing material from old sessions (anti-replay across sessions). The MS yields <strong>4 keys</strong>: encryption + MAC, for EACH direction. Full panel →',
+    '6. Real data: each record travels <strong>encrypted</strong> and with a <strong>MAC + sequence number</strong> implicit (it stops reordering and replay WITHIN the session).',
+    'The response comes back over the same secure channel, with ITS keys (the ones for the server→client direction).',
+    '7. Closing is EXPLICIT: <strong>close-notify</strong>. Without it, an attacker could cut the TCP connection and make you believe the message ended there (<strong>truncation attack</strong>).',
+  ],
+  done: '<strong>Secure channel complete</strong>: authentication (certificate + CA), confidentiality (symmetric encryption with session keys) and integrity (MAC + sequence). <strong>QUIC</strong> merges this handshake with the transport one: connection + keys in a single RTT. And PGP does the same combo for email: sign and encrypt.',
+  idle: 'Press ▶ Play and follow the panel on the right: it starts empty and ends with the 4 derived session keys.',
+};
+
 @Component({
   selector: 'app-tls-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,13 +144,13 @@ const KEY_ROWS: KeyRow[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔐 TLS en detalle: el handshake y las claves derivándose en vivo</div>
-          <div class="caption">Certificado → PMS → Master Secret → 4 claves de sesión. El panel de la derecha se completa paso a paso.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -110,38 +170,38 @@ const KEY_ROWS: KeyRow[] = [
           </svg>
 
           <div class="node can" [class.checking]="caCheck()" [style.left.%]="ca.x" [style.top.%]="ca.y">
-            <strong>🏛 CA raíz</strong><small>en el trust store del browser</small>
+            <strong>{{ t().caRoot }}</strong><small>{{ t().caSub }}</small>
             @if (caCheck()) {
-              <span class="okbadge">✔ cadena válida</span>
+              <span class="okbadge">{{ t().chainOk }}</span>
             }
           </div>
           <div class="node clin" [class.active]="activeN(cli)" [style.left.%]="cli.x" [style.top.%]="cli.y">
-            <strong>💻 Cliente</strong><small>browser</small>
+            <strong>{{ t().client }}</strong><small>browser</small>
           </div>
           <div class="node srvn" [class.active]="activeN(srv)" [style.left.%]="srv.x" [style.top.%]="srv.y">
-            <strong>🖥 Servidor</strong><small>con certificado X.509 · :443</small>
+            <strong>{{ t().server }}</strong><small>{{ t().serverSub }}</small>
           </div>
 
           @if (card(); as c) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color" [style.box-shadow]="'0 0 14px ' + c.color + '55'">
-              {{ c.text }}
+              {{ t().words[c.text] ?? c.text }}
             </div>
           }
         </div>
 
         <div class="table">
-          <div class="thead">🔑 Material criptográfico (ambos lados)</div>
+          <div class="thead">{{ t().keysHead }}</div>
           @for (r of keyRows(); track r.k) {
             <div class="trow" [class.flash]="r.flash" [class.iskey]="r.kind === 'key'" [class.isms]="r.kind === 'ms'">
-              <span class="k">{{ r.k }}</span>
-              <span class="v">{{ r.v }}</span>
+              <span class="k">{{ t().words[r.k] ?? r.k }}</span>
+              <span class="v">{{ t().words[r.v] ?? r.v }}</span>
             </div>
           }
           @if (keyRows().length === 0) {
-            <div class="tempty">(nada todavía — el canal es texto plano)</div>
+            <div class="tempty">{{ t().empty }}</div>
           }
-          <div class="tfoot">TLS 1.3: handshake en 1-RTT (0-RTT al reconectar) + forward secrecy por defecto</div>
+          <div class="tfoot">{{ t().foot }}</div>
         </div>
       </div>
 
@@ -240,6 +300,8 @@ const KEY_ROWS: KeyRow[] = [
   `,
 })
 export class TlsDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly cli = CLI;
   readonly srv = SRV;
@@ -301,12 +363,11 @@ export class TlsDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Canal seguro completo</strong>: autenticación (certificado + CA), confidencialidad (cifrado simétrico con claves de sesión) e integridad (MAC + secuencia). <strong>QUIC</strong> integra este handshake con el de transporte: conexión + claves en 1 solo RTT. Y PGP hace el mismo combo para mail: firmar y cifrar.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play y seguí el panel de la derecha: arranca vacío y termina con las 4 claves de sesión derivadas.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

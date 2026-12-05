@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -90,6 +92,76 @@ const TRANSPORT_STEPS: IStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🛡 IPsec: modo túnel (VPN) vs modo transporte',
+  caption: 'Qué parte del datagrama se cifra, qué queda visible, y quién hace el trabajo.',
+  modeTunnel: '🚇 Túnel (VPN)',
+  modeTransport: '📦 Transporte',
+  site: '🏢 sede',
+  inet: '☁ Internet (hostil)',
+  saHead: (where: string) => `📄 SA en el ${where} (negociada por IKE)`,
+  saDest: 'destino',
+  saProto: 'protocolo',
+  saEnc: 'cifrado',
+  saInteg: 'integridad',
+  saDir: 'sentido',
+  saUni: 'unidireccional →',
+  noteEsp: '= integridad + confidencialidad (lo usual)',
+  noteAh: '= solo integridad/autenticación, sin cifrar',
+  noteIke: '= negocia SAs y claves (el "handshake" de IPsec)',
+  noteBack: 'para el tráfico de vuelta hace falta OTRA SA (son unidireccionales)',
+  words: {} as Record<string, string>,
+  tunnelSteps: TUNNEL_STEPS.map((s) => s.msg),
+  transportSteps: TRANSPORT_STEPS.map((s) => s.msg),
+  tunnelDone: '<strong>Modo túnel</strong> = el caso VPN: datagrama ENTERO cifrado + header nuevo gateway→gateway; oculta hasta las IPs internas y los hosts ni se enteran. Compará con "📦 Transporte" para ver la diferencia exacta.',
+  transportDone: '<strong>Modo transporte</strong>: solo el payload cifrado, header original visible, trabajo en los hosts. Regla mnemotécnica: <strong>túnel = gateways + todo adentro; transporte = hosts + solo el contenido</strong>.',
+  idle: 'Presioná ▶ Play y mirá los "chips" del datagrama: qué headers se agregan y qué parte queda rayada (cifrada).',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🛡 IPsec: tunnel mode (VPN) vs transport mode',
+  caption: 'Which part of the datagram is encrypted, what stays visible, and who does the work.',
+  modeTunnel: '🚇 Tunnel (VPN)',
+  modeTransport: '📦 Transport',
+  site: '🏢 site',
+  inet: '☁ Internet (hostile)',
+  saHead: (where) => `📄 SA at the ${where} (negotiated by IKE)`,
+  saDest: 'destination',
+  saProto: 'protocol',
+  saEnc: 'encryption',
+  saInteg: 'integrity',
+  saDir: 'direction',
+  saUni: 'one-way →',
+  noteEsp: '= integrity + confidentiality (the usual choice)',
+  noteAh: '= integrity/authentication only, no encryption',
+  noteIke: '= negotiates SAs and keys (the IPsec "handshake")',
+  noteBack: 'return traffic needs ANOTHER SA (they are one-way)',
+  words: {
+    'TCP + datos': 'TCP + data',
+    '🔒 IP 10.1.0.5→10.2.0.9 + TCP + datos': '🔒 IP 10.1.0.5→10.2.0.9 + TCP + data',
+    '🔒 TCP + datos': '🔒 TCP + data',
+  },
+  tunnelSteps: [
+    'Two sites with <strong>private</strong> ranges (10.1/16 and 10.2/16) joined over the Internet. Before any data, <strong>IKE</strong> negotiated an <strong>SA</strong> (Security Association) between the gateways: a <strong>ONE-WAY</strong> "contract" with keys and algorithms, identified by its <strong>SPI</strong> (table →).',
+    'Host A sends an ordinary datagram to 10.2.0.9. <strong>Inside the site it travels IN THE CLEAR</strong> — trust is internal; A doesn’t even know IPsec exists.',
+    'The gateway <strong>encapsulates (TUNNEL mode)</strong>: the <strong>ENTIRE</strong> ORIGINAL datagram is encrypted and authenticated, and a <strong>NEW IP</strong> header (gateway → gateway) + the <strong>ESP</strong> header with the SPI are prepended. The internal IPs <strong>have vanished from view</strong>.',
+    'It crosses the Internet: a sniffer in the middle sees only <strong>200.1.1.1 → 200.2.2.2</strong> and opaque bytes. Not who is talking inside, nor what they say. That IS the VPN.',
+    'The destination gateway looks up <strong>SPI 0x1A2B</strong> in its SA database → gets the algorithms and keys; it <strong>checks integrity</strong> (ESP includes it), <strong>decrypts</strong> and decapsulates: the original datagram reappears.',
+    'And the original continues in the clear to host B, which didn’t notice anything either. IPsec was <strong>transparent to the endpoints</strong>.',
+  ],
+  transportSteps: [
+    '<strong>TRANSPORT</strong> mode: the SA is <strong>host-to-host</strong> (A ↔ B directly, no gateways involved). Typical for protecting a specific flow between two machines.',
+    'A encapsulates: <strong>ONLY the payload</strong> (TCP + data) is encrypted and the ESP header is inserted. The <strong>ORIGINAL IP header stays visible</strong> — it is needed to route to B.',
+    'In transit, anyone can see <strong>WHO is talking</strong> (10.1.0.5 → 10.2.0.9: the real endpoints)… but not <strong>WHAT they say</strong>. Less metadata privacy than the tunnel, less overhead.',
+    'B looks up the SPI, checks integrity and decrypts. Done: in transport mode the <strong>hosts do the work</strong>; in tunnel mode the <strong>gateways</strong> do it and the hosts don’t even notice.',
+  ],
+  tunnelDone: '<strong>Tunnel mode</strong> = the VPN case: the ENTIRE datagram encrypted + a new gateway→gateway header; it hides even the internal IPs and the hosts don’t notice. Compare with "📦 Transport" to see the exact difference.',
+  transportDone: '<strong>Transport mode</strong>: only the payload is encrypted, the original header is visible, the work happens on the hosts. Mnemonic: <strong>tunnel = gateways + everything inside; transport = hosts + only the content</strong>.',
+  idle: 'Press ▶ Play and watch the datagram’s "chips": which headers are added and which part is hatched (encrypted).',
+};
+
 @Component({
   selector: 'app-ipsec-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,17 +169,17 @@ const TRANSPORT_STEPS: IStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🛡 IPsec: modo túnel (VPN) vs modo transporte</div>
-          <div class="caption">Qué parte del datagrama se cifra, qué queda visible, y quién hace el trabajo.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'tunnel'" (click)="setMode('tunnel')">🚇 Túnel (VPN)</button>
-            <button [class.on]="mode() === 'transport'" (click)="setMode('transport')">📦 Transporte</button>
+            <button [class.on]="mode() === 'tunnel'" (click)="setMode('tunnel')">{{ t().modeTunnel }}</button>
+            <button [class.on]="mode() === 'transport'" (click)="setMode('transport')">{{ t().modeTransport }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -120,9 +192,9 @@ const TRANSPORT_STEPS: IStep[] = [
 
       <div class="board">
         <div class="canvas">
-          <div class="zone z1">🏢 sede 1 · 10.1.0.0/16</div>
-          <div class="zone z2">🏢 sede 2 · 10.2.0.0/16</div>
-          <div class="zone net">☁ Internet (hostil)</div>
+          <div class="zone z1">{{ t().site }} 1 · 10.1.0.0/16</div>
+          <div class="zone z2">{{ t().site }} 2 · 10.2.0.0/16</div>
+          <div class="zone net">{{ t().inet }}</div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="a.x" [attr.y1]="a.y" [attr.x2]="gw1.x" [attr.y2]="gw1.y" />
@@ -146,27 +218,27 @@ const TRANSPORT_STEPS: IStep[] = [
           @if (pkt(); as p) {
             <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y">
               @for (ch of p.chips; track $index) {
-                <span class="chip" [class]="ch.kind">{{ ch.text }}</span>
+                <span class="chip" [class]="ch.kind">{{ t().words[ch.text] ?? ch.text }}</span>
               }
             </div>
           }
         </div>
 
         <div class="table">
-          <div class="thead">📄 SA en el {{ mode() === 'tunnel' ? 'gateway' : 'host' }} (negociada por IKE)</div>
+          <div class="thead">{{ t().saHead(mode() === 'tunnel' ? 'gateway' : 'host') }}</div>
           <div class="sarow" [class.flash]="saFlash()">
             <span class="sk">SPI</span><span class="sv">{{ mode() === 'tunnel' ? '0x1A2B' : '0x77F0' }}</span>
-            <span class="sk">destino</span><span class="sv">{{ mode() === 'tunnel' ? '200.2.2.2' : '10.2.0.9' }}</span>
-            <span class="sk">protocolo</span><span class="sv">ESP</span>
-            <span class="sk">cifrado</span><span class="sv">AES-CBC</span>
-            <span class="sk">integridad</span><span class="sv">HMAC-SHA</span>
-            <span class="sk">sentido</span><span class="sv">unidireccional →</span>
+            <span class="sk">{{ t().saDest }}</span><span class="sv">{{ mode() === 'tunnel' ? '200.2.2.2' : '10.2.0.9' }}</span>
+            <span class="sk">{{ t().saProto }}</span><span class="sv">ESP</span>
+            <span class="sk">{{ t().saEnc }}</span><span class="sv">AES-CBC</span>
+            <span class="sk">{{ t().saInteg }}</span><span class="sv">HMAC-SHA</span>
+            <span class="sk">{{ t().saDir }}</span><span class="sv">{{ t().saUni }}</span>
           </div>
           <div class="notes">
-            <div class="nline"><b class="g">ESP</b> = integridad + confidencialidad (lo usual)</div>
-            <div class="nline"><b class="o">AH</b> = solo integridad/autenticación, sin cifrar</div>
-            <div class="nline"><b class="p">IKE</b> = negocia SAs y claves (el "handshake" de IPsec)</div>
-            <div class="nline dim">para el tráfico de vuelta hace falta OTRA SA (son unidireccionales)</div>
+            <div class="nline"><b class="g">ESP</b> {{ t().noteEsp }}</div>
+            <div class="nline"><b class="o">AH</b> {{ t().noteAh }}</div>
+            <div class="nline"><b class="p">IKE</b> {{ t().noteIke }}</div>
+            <div class="nline dim">{{ t().noteBack }}</div>
           </div>
         </div>
       </div>
@@ -275,6 +347,8 @@ const TRANSPORT_STEPS: IStep[] = [
   `,
 })
 export class IpsecDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly a = A;
   readonly gw1 = GW1;
   readonly gw2 = GW2;
@@ -326,15 +400,12 @@ export class IpsecDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'tunnel'
-        ? '<strong>Modo túnel</strong> = el caso VPN: datagrama ENTERO cifrado + header nuevo gateway→gateway; oculta hasta las IPs internas y los hosts ni se enteran. Compará con "📦 Transporte" para ver la diferencia exacta.'
-        : '<strong>Modo transporte</strong>: solo el payload cifrado, header original visible, trabajo en los hosts. Regla mnemotécnica: <strong>túnel = gateways + todo adentro; transporte = hosts + solo el contenido</strong>.';
-    }
+    const t = this.t();
+    const tunnel = this.mode() === 'tunnel';
+    if (this.finished()) return tunnel ? t.tunnelDone : t.transportDone;
     const i = this.index();
-    if (i < 0)
-      return 'Presioná ▶ Play y mirá los "chips" del datagrama: qué headers se agregan y qué parte queda rayada (cifrada).';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (tunnel ? t.tunnelSteps : t.transportSteps)[i];
   });
 
   private ease(t: number): number {

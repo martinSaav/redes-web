@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 /* El medio inalámbrico es hostil: atenuación con la distancia, SNR→BER,
    modulación adaptativa (más lejos = modulación más robusta y lenta) y multipath. */
@@ -44,35 +46,35 @@ const STEPS: MedStep[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '📉 El canal inalámbrico: atenuación, SNR, BER y multipath',
+  title: 'El canal inalámbrico: atenuación, SNR, BER y multipath',
   caption: 'Por qué más lejos = menos tasa y más errores — y qué es el multipath.',
-  obstacle: '🧱 obstáculo',
+  obstacle: 'obstáculo',
   distance: '← distancia →',
   snr: 'SNR (señal / ruido)',
   modulation: 'Modulación',
   rate: 'Tasa',
   ber: 'BER (prob. error/bit)',
   received: 'bits recibidos',
-  noErrors: 'sin errores ✔',
+  noErrors: 'sin errores',
   bitErrors: (n: number) => n + ' bit(s) con error → retransmisión',
   echo: 'eco ⟿',
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Resumen del canal hostil</strong>: la SNR manda. Más distancia/obstáculos → menos SNR → el emisor baja a modulación más robusta (menos tasa) y aun así sube la BER. Sumale <strong>multipath</strong> e <strong>interferencia</strong> de otras fuentes y tenés un medio impredecible: por eso WiFi <strong>evita (CA) + ACK</strong> en vez de detectar colisiones (CD).',
-  idle: 'Presioná ▶ Play: alejá el receptor del AP y mirá la SNR caer, la modulación bajar y aparecer los errores de bit.',
+  idle: 'Presioná Reproducir: alejá el receptor del AP y mirá la SNR caer, la modulación bajar y aparecer los errores de bit.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '📉 The wireless channel: attenuation, SNR, BER and multipath',
+  title: 'The wireless channel: attenuation, SNR, BER and multipath',
   caption: 'Why farther away = lower rate and more errors — and what multipath is.',
-  obstacle: '🧱 obstacle',
+  obstacle: 'obstacle',
   distance: '← distance →',
   snr: 'SNR (signal / noise)',
   modulation: 'Modulation',
   rate: 'Rate',
   ber: 'BER (bit error prob.)',
   received: 'received bits',
-  noErrors: 'no errors ✔',
+  noErrors: 'no errors',
   bitErrors: (n) => n + ' bit(s) in error → retransmission',
   echo: 'echo ⟿',
   steps: [
@@ -82,12 +84,13 @@ const EN: typeof ES = {
     '<strong>Multipath</strong>: the signal bounces off obstacles and arrives over <strong>several paths with different delays</strong>. The copies <strong>overlap out of phase</strong> (inter-symbol interference) → the BER gets worse even if you don’t move any farther. For all these reasons, wireless <strong>can’t use CSMA/CD</strong>: the channel is unpredictable and your own signal drowns out the other one.',
   ],
   done: '<strong>The hostile channel in a nutshell</strong>: SNR rules. More distance/obstacles → less SNR → the sender steps down to a more robust modulation (lower rate) and the BER still goes up. Add <strong>multipath</strong> and <strong>interference</strong> from other sources and you get an unpredictable medium: that’s why WiFi <strong>avoids (CA) + ACKs</strong> instead of detecting collisions (CD).',
-  idle: 'Press ▶ Play: move the receiver away from the AP and watch the SNR fall, the modulation step down and bit errors appear.',
+  idle: 'Press Play: move the receiver away from the AP and watch the SNR fall, the modulation step down and bit errors appear.',
 };
 
 @Component({
   selector: 'app-medium-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -96,16 +99,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -126,10 +120,10 @@ const EN: typeof ES = {
           }
 
           <div class="node ap" [style.left.%]="ap.x" [style.top.%]="ap.y">
-            <strong>📡 AP</strong>
+            <strong>AP</strong>
           </div>
           <div class="node rx" [style.left.%]="rxX()" [style.top.%]="ap.y">
-            <strong>📱</strong>
+            <strong>Host</strong>
           </div>
 
           <!-- señal viajando -->
@@ -166,83 +160,43 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas { position: relative; flex: 1; min-width: 0; min-height: 240px; background: radial-gradient(ellipse at 20% 45%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .canvas { position: relative; flex: 1; min-width: 0; min-height: 240px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .rays { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .direct { stroke: #4a5878; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
-    .reflect { stroke: #ab47bc; stroke-width: 0.7; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+    .direct { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .reflect { stroke: var(--st-idle-line); stroke-width: 0.7; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
 
-    .wall { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-size: 0.62rem; color: #ce93d8; background: #2a1d33; border: 1px solid #6a3d7a; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 7px 10px; box-shadow: 0 3px 8px rgba(0,0,0,0.4); transition: left 0.2s linear; }
-    .node strong { font-size: 0.9rem; color: #fff; }
-    .node.ap { background: #f68c1f; } .node.rx { background: #3949ab; }
-    .sig { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: rgba(8,12,22,0.96); border: 1.5px solid #ffd54f; border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.66rem; font-weight: 700; color: #e6e9f0; white-space: nowrap; }
+    .wall { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-size: 0.62rem; color: var(--text-dim); background: var(--w-card); border: 1px solid var(--st-idle-line); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 7px 10px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: left 0.2s linear; }
+    .node strong { font-size: 0.9rem; color: var(--text); }
+    .sig { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.66rem; font-weight: 700; color: var(--text); white-space: nowrap; }
     .sig.echo { opacity: 0.5; border-style: dashed; }
-    .distlbl { position: absolute; bottom: 8px; transform: translateX(-50%); font-size: 0.6rem; color: #5c6a8e; font-style: italic; }
+    .distlbl { position: absolute; bottom: 8px; transform: translateX(-50%); font-size: 0.6rem; color: var(--st-idle); font-style: italic; }
 
     .side { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .meter { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .mlabel { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-bottom: 6px; } .mlabel b { color: #fff; font-family: Consolas, monospace; }
-    .bar { height: 12px; background: #1a2132; border: 1px solid #2d3750; border-radius: 6px; overflow: hidden; }
+    .meter { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .mlabel { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-bottom: 6px; } .mlabel b { color: var(--text); font-family: Consolas, monospace; }
+    .bar { height: 12px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 6px; overflow: hidden; }
     .fill { height: 100%; border-radius: 6px 0 0 6px; transition: width 0.4s, background 0.4s; }
-    .kv { display: grid; grid-template-columns: 1.3fr 1fr; gap: 4px 8px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; align-items: center; }
-    .k { font-size: 0.66rem; color: var(--text-dim); } .v { font-family: Consolas, monospace; font-weight: 800; font-size: 0.82rem; color: #cfe3ff; text-align: right; }
-    .v.hot { color: #7ee787; } .v.bad { color: #ef9a9a; }
-    .stream { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .kv { display: grid; grid-template-columns: 1.3fr 1fr; gap: 4px 8px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-items: center; }
+    .k { font-size: 0.66rem; color: var(--text-dim); } .v { font-family: Consolas, monospace; font-weight: 800; font-size: 0.82rem; color: var(--text); text-align: right; }
+    .v.bad { color: var(--st-dead-fg); }
+    .stream { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
     .slabel { font-size: 0.64rem; color: var(--text-dim); margin-bottom: 6px; }
     .bits { display: flex; gap: 3px; flex-wrap: wrap; }
-    .bit { width: 17px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; color: #cfe3ff; background: #1a2132; border: 1px solid #2d3750; border-radius: 4px; transition: background 0.3s, color 0.3s; }
-    .bit.err { background: #4a1d1d; color: #ff8a80; border-color: #b23b3b; box-shadow: 0 0 8px rgba(239,83,80,0.5); }
-    .snote { margin-top: 7px; font-size: 0.64rem; color: #7ee787; } .snote.bad { color: #ef9a9a; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .bit { width: 17px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; transition: background 0.3s, color 0.3s; }
+    .bit.err { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
+    .snote { margin-top: 7px; font-size: 0.64rem; color: var(--st-ok-fg); } .snote.bad { color: var(--st-dead-fg); }
 
     @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class MediumDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly ap = AP;
   readonly wall = WALL;
@@ -282,9 +236,10 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
 
   snrColor(): string {
     const s = this.cur().snr;
-    if (s > 70) return '#2ea043';
-    if (s > 45) return '#d4a72c';
-    return '#e5534b';
+    // good link ok, degraded wait, bit errors dead
+    if (s > 70) return 'var(--st-ok)';
+    if (s > 45) return 'var(--st-wait)';
+    return 'var(--st-dead)';
   }
 
   readonly signals = computed(() => {
@@ -294,7 +249,7 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     const rx = this.rxX();
     const out = [{
-      x: AP.x + (rx - AP.x) * p, y: AP.y, text: '📶 ' + st.rate, color: this.snrColor(), echo: false,
+      x: AP.x + (rx - AP.x) * p, y: AP.y, text: st.rate, color: this.snrColor(), echo: false,
     }];
     if (st.multipath) {
       // eco reflejado: recorre AP→pared→rx, llega retrasado
@@ -309,7 +264,7 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
         const t = (pe - 0.5) / 0.5;
         ex = WALL.x + (rx - WALL.x) * t; ey = WALL.y + (AP.y - WALL.y) * t;
       }
-      out.push({ x: ex, y: ey, text: this.t().echo, color: '#ab47bc', echo: true });
+      out.push({ x: ex, y: ey, text: this.t().echo, color: 'var(--st-idle-line)', echo: true });
       void total;
     }
     return out;

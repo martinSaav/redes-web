@@ -10,8 +10,12 @@ const C1 = [1, 1, 1, -1, 1, -1, -1, -1];
 const C2 = [1, -1, 1, 1, 1, -1, 1, 1];
 
 const ES = {
-  title: '🎚 CDMA: codificar, sumar en el canal y decodificar (Figs. 7.5–7.6)',
+  title: 'CDMA: codificar, sumar en el canal y decodificar (Figs. 7.5–7.6)',
   caption: 'Click en los bits de datos para cambiarlos. Todo se recalcula con las ecuaciones del libro.',
+  mode: 'Emisores',
+  rxCode: 'Código del receptor',
+  right: 'correcto',
+  wrong: 'incorrecto',
   one: '1 emisor (Fig. 7.5)',
   two: '2 emisores (Fig. 7.6)',
   sender: 'Emisor',
@@ -19,7 +23,7 @@ const ES = {
   data: 'datos',
   chSum: 'Canal: las señales se SUMAN — Z* = Z¹ + Z²',
   chOne: 'Canal: pasa Z¹ tal cual',
-  rxHead: '📥 Receptor — decodifica con',
+  rxHead: 'Receptor — decodifica con',
   codes: 'códigos',
   orthogonal: 'ortogonales',
   oneText: '<strong>Un solo emisor</strong>: cada bit de datos (representando el 0 como −1) se multiplica por el código de <strong>M = 8 chips</strong> — por eso se habla de <strong>tasa de chipping</strong>, 8 veces más rápida que la de datos. El receptor multiplica lo que llega por el <strong>mismo código</strong>, suma y divide por M: como c·c = 1 en cada chip, la suma da exactamente ±8 y recupera el bit. Cambiá los bits y pasá a <strong>2 emisores</strong>.',
@@ -28,8 +32,12 @@ const ES = {
 };
 
 const EN: typeof ES = {
-  title: '🎚 CDMA: encode, add up in the channel and decode (Figs. 7.5–7.6)',
+  title: 'CDMA: encode, add up in the channel and decode (Figs. 7.5–7.6)',
   caption: 'Click on the data bits to change them. Everything is recomputed with the book’s equations.',
+  mode: 'Senders',
+  rxCode: 'Receiver code',
+  right: 'correct',
+  wrong: 'wrong',
   one: '1 sender (Fig. 7.5)',
   two: '2 senders (Fig. 7.6)',
   sender: 'Sender',
@@ -37,7 +45,7 @@ const EN: typeof ES = {
   data: 'data',
   chSum: 'Channel: the signals ADD UP — Z* = Z¹ + Z²',
   chOne: 'Channel: Z¹ goes through as is',
-  rxHead: '📥 Receiver — decodes with',
+  rxHead: 'Receiver — decodes with',
   codes: 'the codes are',
   orthogonal: 'orthogonal',
   oneText: '<strong>A single sender</strong>: each data bit (representing 0 as −1) is multiplied by the code of <strong>M = 8 chips</strong> — that’s why we talk about a <strong>chipping rate</strong>, 8 times faster than the data rate. The receiver multiplies what arrives by the <strong>same code</strong>, adds up and divides by M: since c·c = 1 on every chip, the sum is exactly ±8 and the bit is recovered. Change the bits and switch to <strong>2 senders</strong>.',
@@ -55,20 +63,20 @@ const EN: typeof ES = {
           <div class="title">{{ t().title }}</div>
           <div class="caption">{{ t().caption }}</div>
         </div>
-        <div class="mode">
-          <button [class.on]="two() === false" (click)="two.set(false); rx.set(1)">{{ t().one }}</button>
-          <button [class.on]="two()" (click)="two.set(true)">{{ t().two }}</button>
+        <div class="seg" role="group" [attr.aria-label]="t().mode">
+          <button type="button" [class.on]="two() === false" [attr.aria-pressed]="two() === false" (click)="two.set(false); rx.set(1)">{{ t().one }}</button>
+          <button type="button" [class.on]="two()" [attr.aria-pressed]="two()" (click)="two.set(true)">{{ t().two }}</button>
         </div>
       </div>
 
       <div class="grid">
         <!-- EMISOR 1 -->
         <div class="blk">
-          <div class="bh s1">📱 {{ t().sender }} 1 · {{ t().code }} c¹ = ({{ c1.join(', ') }})</div>
+          <div class="bh s1">{{ t().sender }} 1 · {{ t().code }} c¹ = ({{ c1.join(', ') }})</div>
           <div class="row">
             <span class="rl">{{ t().data }} dᵢ</span>
             @for (slot of [0, 1]; track slot) {
-              <button class="data" [class.neg]="b1()[slot] < 0" (click)="flip(1, slot)">
+              <button type="button" class="data" [class.neg]="b1()[slot] < 0" (click)="flip(1, slot)">
                 d{{ slot === 0 ? '₁' : '₀' }} = {{ b1()[slot] }}
               </button>
             }
@@ -89,11 +97,11 @@ const EN: typeof ES = {
 
         @if (two()) {
           <div class="blk">
-            <div class="bh s2">📱 {{ t().sender }} 2 · {{ t().code }} c² = ({{ c2.join(', ') }})</div>
+            <div class="bh s2">{{ t().sender }} 2 · {{ t().code }} c² = ({{ c2.join(', ') }})</div>
             <div class="row">
               <span class="rl">{{ t().data }} dᵢ</span>
               @for (slot of [0, 1]; track slot) {
-                <button class="data" [class.neg]="b2()[slot] < 0" (click)="flip(2, slot)">
+                <button type="button" class="data" [class.neg]="b2()[slot] < 0" (click)="flip(2, slot)">
                   d{{ slot === 0 ? '₁' : '₀' }} = {{ b2()[slot] }}
                 </button>
               }
@@ -109,7 +117,7 @@ const EN: typeof ES = {
 
         <!-- CANAL -->
         <div class="blk ch">
-          <div class="bh">📡 {{ two() ? t().chSum : t().chOne }}</div>
+          <div class="bh">{{ two() ? t().chSum : t().chOne }}</div>
           <div class="row">
             <span class="rl">Z*</span>
             @for (slot of [0, 1]; track slot) {
@@ -124,9 +132,9 @@ const EN: typeof ES = {
           <div class="bh">
             {{ t().rxHead }}
             @if (two()) {
-              <span class="rxsel">
-                <button [class.on]="rx() === 1" (click)="rx.set(1)">c¹</button>
-                <button [class.on]="rx() === 2" (click)="rx.set(2)">c²</button>
+              <span class="seg" role="group" [attr.aria-label]="t().rxCode">
+                <button type="button" [class.on]="rx() === 1" [attr.aria-pressed]="rx() === 1" (click)="rx.set(1)">c¹</button>
+                <button type="button" [class.on]="rx() === 2" [attr.aria-pressed]="rx() === 2" (click)="rx.set(2)">c²</button>
               </span>
             } @else { <b>c¹</b> }
           </div>
@@ -141,7 +149,7 @@ const EN: typeof ES = {
             @for (slot of [0, 1]; track slot) {
               <span class="res" [class.ok]="dec()[slot] === sent()[slot]">
                 {{ sum()[slot] }} / 8 = <b>{{ dec()[slot] }}</b>
-                {{ dec()[slot] === sent()[slot] ? '✔' : '✖' }}
+                <small>{{ dec()[slot] === sent()[slot] ? t().right : t().wrong }}</small>
               </span>
             }
           </div>
@@ -160,45 +168,32 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 0.78rem; }
-    .mode button.on { background: #ec4899; color: #fff; }
-
     .grid { display: flex; flex-direction: column; gap: 8px; }
-    .blk { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
-    .blk.ch { border-color: #f59e0b66; }
-    .blk.rx { border-color: #2ea04366; }
-    .bh { font-size: 0.74rem; font-weight: 700; color: #cfe3ff; margin-bottom: 7px; font-family: Consolas, monospace; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .bh.s1 { color: #79c0ff; } .bh.s2 { color: #c792ea; }
+    .blk { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 9px 10px; }
+    .bh { font-size: 0.74rem; font-weight: 700; color: var(--text); margin-bottom: 7px; font-family: Consolas, monospace; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .bh .seg button { padding: 1px 8px; font-family: Consolas, monospace; }
     .row { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 4px; }
     .rl { font-size: 0.66rem; color: var(--text-dim); font-family: Consolas, monospace; }
     .chips { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
     .chips i { font-style: normal; text-align: center; font-family: Consolas, monospace; font-size: 0.66rem; font-weight: 700; padding: 3px 0; border-radius: 3px; }
-    .p { background: #16304a; color: #9fd0ff; }
-    .n { background: #3d2228; color: #ff9aa2; }
-    .z { background: #1a2132; color: #5c6a8e; }
-    .p2 { background: #1c4a2a; color: #a6f0ad; }
-    .n2 { background: #4a1f1f; color: #ff8a80; }
-    .data { font-family: Consolas, monospace; font-weight: 800; font-size: 0.74rem; padding: 6px 4px; border-radius: 6px; cursor: pointer; background: #16304a; color: #9fd0ff; border: 1px solid #2f5f8f; }
-    .data.neg { background: #3d2228; color: #ff9aa2; border-color: #7a3540; }
-    .data:hover { filter: brightness(1.25); }
-    .slots { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 8px; font-size: 0.62rem; color: #5c6a8e; text-align: center; }
-    .rxsel { display: inline-flex; gap: 2px; }
-    .rxsel button { background: #161d2b; border: 1px solid #2d3750; color: var(--text-dim); border-radius: 5px; padding: 1px 8px; cursor: pointer; font-family: Consolas, monospace; font-weight: 700; }
-    .rxsel button.on { background: #2ea043; color: #fff; border-color: #2ea043; }
-    .res { font-family: Consolas, monospace; font-size: 0.74rem; text-align: center; padding: 5px; border-radius: 6px; background: #3d2228; color: #ff8a80; }
-    .res.ok { background: #13241a; color: #7ee787; }
+    /* chip values are signs, written as numbers: no colour, only weight */
+    .p, .p2 { background: var(--w-stage); color: var(--text); }
+    .n, .n2 { background: var(--w-stage); color: var(--text-dim); }
+    .z { background: var(--w-stage); color: var(--st-idle); }
+    .p2, .n2 { box-shadow: inset 0 0 0 1px var(--st-idle-line); }
+    .data { font-family: Consolas, monospace; font-weight: 800; font-size: 0.74rem; padding: 6px 4px; border-radius: 6px; cursor: pointer; background: var(--w-stage); color: var(--text); border: 1px solid var(--st-idle-line); }
+    .data.neg { color: var(--text-dim); }
+    .data:hover { border-color: var(--st-act); }
+    .slots { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 8px; font-size: 0.62rem; color: var(--st-idle); text-align: center; }
+    .res { font-family: Consolas, monospace; font-size: 0.74rem; text-align: center; padding: 5px; border-radius: 6px; background: var(--st-dead-bg); color: var(--st-dead-fg); border: 1px solid var(--st-dead); }
+    .res.ok { background: var(--st-ok-bg); color: var(--st-ok-fg); border-color: var(--st-ok); }
+    .res small { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.56rem; margin-left: 4px; }
     .res b { font-size: 0.86rem; }
 
     .eqs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 0.78rem; color: var(--text); }
-    .eq { background: #0b0f19; border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; font-family: Consolas, monospace; color: var(--yellow, #ffd54f); }
-    .eq b { color: #8b95b5; }
-    .eq.orth { color: #7ee787; }
-    .status { margin-top: 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 0.93rem; line-height: 1.5; }
+    .eq { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 6px; padding: 3px 9px; font-family: Consolas, monospace; color: var(--text); }
+    .eq b { color: var(--text-dim); }
+    .eq.orth { color: var(--st-ok-fg); border-color: var(--st-ok); }
 
     @media (max-width: 640px) {
       .row, .slots { grid-template-columns: 1fr; gap: 4px; }

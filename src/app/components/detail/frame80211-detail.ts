@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 /* La trama 802.11 y sus direcciones (Kurose cap. 7): por qué necesita 3 direcciones
    (4 en ad hoc) mientras que Ethernet solo usa 2. Escenario H1 ↔ AP ↔ R1. */
@@ -46,7 +48,7 @@ const UP: FStep[] = [
     addrs: { a1: 'AP', a2: 'H1', a3: 'R1' },
   },
   {
-    msg: '👉 <strong>Address 3 = MAC de R1</strong>: el <strong>destino final del otro lado del AP</strong>. <strong>Esta es la que Ethernet no necesita</strong>: sin ella, el AP recibiría la trama y <strong>no sabría a quién reenviarla</strong> en la LAN cableada.',
+    msg: '<strong>Address 3 = MAC de R1</strong>: el <strong>destino final del otro lado del AP</strong>. <strong>Esta es la que Ethernet no necesita</strong>: sin ella, el AP recibiría la trama y <strong>no sabría a quién reenviarla</strong> en la LAN cableada.',
     hi: ['Address 3'], kind: '80211', at: 'h1', pos: 0,
     addrs: { a1: 'AP', a2: 'H1', a3: 'R1' },
   },
@@ -88,15 +90,15 @@ const DOWN: FStep[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🏷 La trama 802.11: por qué necesita 3 direcciones (y no 2)',
+  title: 'La trama 802.11: por qué necesita 3 direcciones (y no 2)',
   caption: 'El AP como puente entre el aire y el cable — la pregunta clásica de oral.',
   upBtn: 'Subida H1→R1',
   downBtn: 'Bajada R1→H1',
   format: 'Formato de la trama 802.11',
   bytes: '(bytes de cada campo)',
   fnote: '<b>Address 4</b> se usa <b>solo en modo ad hoc</b> (sin AP, entre APs de un sistema de distribución). En modo infraestructura —el normal— van <b>3 direcciones</b>.',
-  air: '📡 aire · 802.11',
-  cable: '🔌 cable · Ethernet',
+  air: 'aire · 802.11',
+  cable: 'cable · Ethernet',
   wifiHost: 'host WiFi',
   l2Bridge: 'puente L2',
   mh: ['campo', 'qué guarda', 'para qué sirve'],
@@ -110,20 +112,20 @@ const ES = {
   downSteps: DOWN.map((s) => s.msg),
   upDone: '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque el enlace es punto a punto lógico; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong> — hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.',
   downDone: '<strong>En la bajada</strong> el addr2 pasa a ser el <strong>AP</strong> (es quien transmite por radio) y el addr3 sigue siendo <strong>R1</strong>, el origen real. Sin addr3, H1 creería que todo viene del AP. Esa es la función del tercer campo: <strong>preservar la punta del otro lado del puente</strong>.',
-  idle: 'Presioná ▶ Play: mirá qué MAC va en cada dirección y cómo el AP traduce entre 802.11 (3 direcciones) y Ethernet (2).',
+  idle: 'Presioná Reproducir: mirá qué MAC va en cada dirección y cómo el AP traduce entre 802.11 (3 direcciones) y Ethernet (2).',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🏷 The 802.11 frame: why it needs 3 addresses (and not 2)',
+  title: 'The 802.11 frame: why it needs 3 addresses (and not 2)',
   caption: 'The AP as a bridge between the air and the cable — the classic oral exam question.',
   upBtn: 'Uplink H1→R1',
   downBtn: 'Downlink R1→H1',
   format: '802.11 frame format',
   bytes: '(bytes per field)',
   fnote: '<b>Address 4</b> is used <b>only in ad hoc mode</b> (no AP, between the APs of a distribution system). In infrastructure mode —the normal one— there are <b>3 addresses</b>.',
-  air: '📡 air · 802.11',
-  cable: '🔌 cable · Ethernet',
+  air: 'air · 802.11',
+  cable: 'cable · Ethernet',
   wifiHost: 'WiFi host',
   l2Bridge: 'L2 bridge',
   mh: ['field', 'what it holds', 'what it’s for'],
@@ -137,7 +139,7 @@ const EN: typeof ES = {
     'Classic scenario: <strong>H1</strong> (a WiFi host) sends a packet to <strong>R1</strong> (the router’s interface on the wired LAN), going through the <strong>AP</strong>. The oral exam question: <strong>why does the 802.11 frame have 3 addresses when Ethernet uses 2?</strong>',
     'H1 builds the <strong>802.11</strong> frame. <strong>Address 1 = the AP’s MAC</strong>: it is the <strong>immediate receiver</strong> over the air, the one that has to <em>pick up</em> this frame now.',
     '<strong>Address 2 = H1’s MAC</strong>: the <strong>transmitter</strong>. The AP needs it to know who to send the layer-2 <strong>ACK</strong> to (remember: in WiFi every frame is acknowledged).',
-    '👉 <strong>Address 3 = R1’s MAC</strong>: the <strong>final destination on the other side of the AP</strong>. <strong>This is the one Ethernet doesn’t need</strong>: without it, the AP would receive the frame and <strong>wouldn’t know who to forward it to</strong> on the wired LAN.',
+    '<strong>Address 3 = R1’s MAC</strong>: the <strong>final destination on the other side of the AP</strong>. <strong>This is the one Ethernet doesn’t need</strong>: without it, the AP would receive the frame and <strong>wouldn’t know who to forward it to</strong> on the wired LAN.',
     'The <strong>802.11 frame travels through the air</strong> to the AP, with its three addresses on board.',
     'The <strong>AP acts as a bridge</strong>: it takes out the payload and builds an <strong>Ethernet</strong> frame with only <strong>2 addresses</strong> — destination <strong>R1</strong> (taken from Address 3) and source <strong>H1</strong> (from Address 2). The AP <strong>disappears</strong> from the header: it is transparent at layer 3.',
     'The Ethernet frame reaches <strong>R1</strong>. The moral: the <strong>3rd address is the glue</strong> between the wireless and the wired network — it lets the AP be a <strong>layer-2 bridge</strong> without the ends noticing.',
@@ -150,12 +152,13 @@ const EN: typeof ES = {
   ],
   upDone: '<strong>The short answer</strong>: Ethernet uses 2 addresses because the link is logically point-to-point; 802.11 needs a <strong>third</strong> one because the AP is a <strong>bridge</strong> — you have to say <em>who picks up the frame over the air</em> (addr1) and also <em>who it is for on the other side</em> (addr3). Try the <strong>Downlink</strong> view.',
   downDone: '<strong>On the downlink</strong> addr2 becomes the <strong>AP</strong> (it’s the one transmitting over the radio) and addr3 is still <strong>R1</strong>, the real source. Without addr3, H1 would think everything comes from the AP. That is the job of the third field: <strong>preserving the end on the other side of the bridge</strong>.',
-  idle: 'Press ▶ Play: watch which MAC goes in each address and how the AP translates between 802.11 (3 addresses) and Ethernet (2).',
+  idle: 'Press Play: watch which MAC goes in each address and how the AP translates between 802.11 (3 addresses) and Ethernet (2).',
 };
 
 @Component({
   selector: 'app-frame80211-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -164,20 +167,11 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'up'" (click)="setMode('up')">{{ t().upBtn }}</button>
-            <button [class.on]="mode() === 'down'" (click)="setMode('down')">{{ t().downBtn }}</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'up'" [attr.aria-pressed]="mode() === 'up'" (click)="setMode('up')">{{ t().upBtn }}</button>
+            <button type="button" [class.on]="mode() === 'down'" [attr.aria-pressed]="mode() === 'down'" (click)="setMode('down')">{{ t().downBtn }}</button>
           </div>
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -202,9 +196,9 @@ const EN: typeof ES = {
         <div class="medlbl air" >{{ t().air }}</div>
         <div class="medlbl cable">{{ t().cable }}</div>
 
-        <div class="node h1" [class.at]="atNode('h1')"><strong>💻 H1</strong><small>{{ t().wifiHost }}</small></div>
-        <div class="node ap" [class.at]="atNode('ap')"><strong>📡 AP</strong><small>{{ t().l2Bridge }}</small></div>
-        <div class="node r1" [class.at]="atNode('r1')"><strong>🔀 R1</strong><small>router (LAN)</small></div>
+        <div class="node h1" [class.at]="atNode('h1')"><strong>H1</strong><small>{{ t().wifiHost }}</small></div>
+        <div class="node ap" [class.at]="atNode('ap')"><strong>AP</strong><small>{{ t().l2Bridge }}</small></div>
+        <div class="node r1" [class.at]="atNode('r1')"><strong>R1</strong><small>router (LAN)</small></div>
 
         @if (frame(); as fr) {
           <div class="frame" [class.eth]="fr.kind === 'eth'" [style.left.%]="fr.x">
@@ -230,99 +224,57 @@ const EN: typeof ES = {
         }
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps().length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps(); track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 11px; cursor: pointer; font-weight: 700; font-size: 0.8rem; }
-    .mode button.on { background: #ec4899; color: #fff; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
-    .framewrap { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 12px; }
-    .fwhead { font-size: 0.76rem; font-weight: 700; color: #fff; margin-bottom: 8px; } .fwhead span { font-weight: 400; color: var(--text-dim); font-size: 0.66rem; }
+    .framewrap { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 11px; margin-bottom: 12px; }
+    .fwhead { font-size: 0.76rem; font-weight: 700; color: var(--text); margin-bottom: 8px; } .fwhead span { font-weight: 400; color: var(--text-dim); font-size: 0.66rem; }
     .fields { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 3px; }
-    .fld { flex: 1; min-width: 62px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 6px; padding: 6px 4px; border: 1px solid #2d3750; background: #1a2132; transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; }
+    .fld { flex: 1; min-width: 62px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 6px; padding: 6px 4px; border: 1px solid var(--w-line); background: var(--w-stage); transition: border-color 0.3s, box-shadow 0.3s, background 0.3s; }
     .fn { font-size: 0.58rem; color: var(--text-dim); text-align: center; line-height: 1.2; }
-    .fb { font-family: Consolas, monospace; font-size: 0.68rem; font-weight: 800; color: #cfe3ff; }
-    .fld.f-addr { background: #1b2438; } .fld.f-data { flex: 2.2; background: #16251c; } .fld.f-crc { background: #2a1d33; }
+    .fb { font-family: Consolas, monospace; font-size: 0.68rem; font-weight: 800; color: var(--text); }
+    .fld.f-data { flex: 2.2; }
     .fld.opt { border-style: dashed; opacity: 0.6; }
-    .fld.hi { border-color: #ffd54f; box-shadow: 0 0 14px rgba(255,213,79,0.4); background: #2b2a1a; }
-    .fld.hi .fn { color: #ffe082; } .fld.hi .fb { color: #ffd54f; }
-    .fnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.64rem; color: var(--text-dim); line-height: 1.45; } .fnote ::ng-deep b { color: #cfe3ff; }
+    /* the field the current step explains */
+    .fld.hi { border-color: var(--st-act); background: var(--st-act-bg); }
+    .fld.hi .fn { color: var(--st-act-fg); } .fld.hi .fb { color: var(--st-act-fg); }
+    .fnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.64rem; color: var(--text-dim); line-height: 1.45; } .fnote ::ng-deep b { color: var(--text); }
 
-    .canvas { position: relative; min-height: 150px; background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .canvas { position: relative; min-height: 150px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
     .wire { stroke-width: 0.8; vector-effect: non-scaling-stroke; }
-    .wire.air { stroke: #ec489988; stroke-dasharray: 3 2; } .wire.cable { stroke: #2ea04388; }
-    .medlbl { position: absolute; top: 12%; font-size: 0.6rem; font-weight: 700; padding: 1px 7px; border-radius: 7px; }
-    .medlbl.air { left: 20%; color: #f48fb1; background: rgba(236,72,153,0.1); border: 1px solid #ec489955; }
-    .medlbl.cable { left: 60%; color: #7ee787; background: rgba(46,160,67,0.1); border: 1px solid #2ea04355; }
+    /* air is dashed, cable is solid: the medium is in the line style and the label, not the colour */
+    .wire.air { stroke: var(--st-idle-line); stroke-dasharray: 3 2; } .wire.cable { stroke: var(--st-idle-line); }
+    .medlbl { position: absolute; top: 12%; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 7px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
+    .medlbl.air { left: 20%; border-style: dashed; }
+    .medlbl.cable { left: 60%; }
 
-    .node { position: absolute; top: 55%; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 6px 10px; min-width: 62px; box-shadow: 0 3px 8px rgba(0,0,0,0.4); border: 1.5px solid rgba(0,0,0,0.25); transition: border-color 0.3s, box-shadow 0.3s; }
-    .node strong { font-size: 0.74rem; color: #fff; } .node small { font-size: 0.54rem; color: rgba(255,255,255,0.8); }
-    .node.h1 { left: 16%; background: #2e7d32; } .node.ap { left: 50%; background: #f68c1f; } .node.r1 { left: 86%; background: #3949ab; }
-    .node.at { border-color: #ffd54f; box-shadow: 0 0 16px rgba(255,213,79,0.55); }
+    .node { position: absolute; top: 55%; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 6px 10px; min-width: 62px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: border-color 0.3s, box-shadow 0.3s; }
+    .node strong { font-size: 0.74rem; color: var(--text); } .node small { font-size: 0.54rem; color: var(--st-idle); }
+    .node.h1 { left: 16%; } .node.ap { left: 50%; } .node.r1 { left: 86%; }
+    .node.at { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .frame { position: absolute; top: 88%; transform: translate(-50%,-50%); z-index: 4; display: flex; align-items: center; gap: 5px; background: rgba(8,12,22,0.97); border: 1.5px solid #ffd54f; border-radius: 8px; padding: 4px 8px; box-shadow: 0 0 14px rgba(255,213,79,0.3); }
-    .frame.eth { border-color: #7ee787; box-shadow: 0 0 14px rgba(46,160,67,0.3); }
-    .ftag { font-size: 0.55rem; font-weight: 800; color: #ffd54f; padding-right: 5px; border-right: 1px solid #2d3750; }
-    .frame.eth .ftag { color: #7ee787; }
+    .frame { position: absolute; top: 88%; transform: translate(-50%,-50%); z-index: 4; display: flex; align-items: center; gap: 5px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 8px; }
+    .ftag { font-size: 0.55rem; font-weight: 800; color: var(--st-act-fg); padding-right: 5px; border-right: 1px solid var(--w-line); }
     .fa { display: flex; flex-direction: column; align-items: center; font-family: Consolas, monospace; line-height: 1.15; padding: 1px 4px; border-radius: 4px; transition: background 0.3s; }
-    .fa span { font-size: 0.5rem; color: #8b95b5; } .fa b { font-size: 0.68rem; color: #cfe3ff; }
-    .fa.glow { background: #2b2a1a; } .fa.glow b { color: #ffd54f; }
+    .fa span { font-size: 0.5rem; color: var(--text-dim); } .fa b { font-size: 0.68rem; color: var(--text); }
+    .fa.glow { background: var(--st-act-bg); } .fa.glow b { color: var(--st-act-fg); }
 
-    .meaning { margin-top: 12px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .meaning { margin-top: 12px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
     .mrow { display: grid; grid-template-columns: 0.7fr 1.5fr 1.2fr; gap: 6px; font-size: 0.68rem; padding: 6px; border-radius: 6px; align-items: center; color: var(--text); }
-    .mrow.mh { font-size: 0.56rem; text-transform: uppercase; color: #5c6a8e; font-weight: 700; }
-    .mrow:not(.mh) { background: #161d2b; border: 1px solid #232b3e; margin-bottom: 3px; }
-    .mrow.on { border-color: #ffd54f; background: #221f14; }
+    .mrow.mh { font-size: 0.56rem; text-transform: uppercase; color: var(--st-idle); font-weight: 700; }
+    .mrow:not(.mh) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
+    .mrow.on { border-color: var(--st-act); background: var(--st-act-bg); }
     .mrow.dim { opacity: 0.55; }
-    .mf { font-family: Consolas, monospace; font-weight: 800; color: #cfe3ff; }
-    .mrow ::ng-deep b { color: #fff; } .mrow .mv { color: var(--text); }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .mf { font-family: Consolas, monospace; font-weight: 800; color: var(--text); }
+    .mrow ::ng-deep b { color: var(--text); } .mrow .mv { color: var(--text); }
 
     @media (max-width: 700px) { .mrow { grid-template-columns: 1fr; gap: 2px; } .mrow.mh { display: none; } }
   `,
 })
 export class Frame80211Detail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly mode = signal<'up' | 'down'>('up');
   readonly steps = computed<FStep[]>(() => (this.mode() === 'up' ? UP : DOWN));
   readonly fields = FIELDS;

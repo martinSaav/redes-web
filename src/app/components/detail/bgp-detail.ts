@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -105,6 +107,72 @@ const ROUTES: RouteRow[] = [
   { via: 'AS3', path: 'AS3 AS4', egress: '1b', igp: 4 },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🌐 BGP: reglas comerciales + la papa caliente (hot-potato)',
+  caption: 'Por qué el camino físico corto a veces “no existe”, y cómo AS1 elige su salida.',
+  ourAs: 'nuestro AS',
+  words: {} as Record<string, string>,
+  noPeers: '✖ no se anuncia a peers',
+  inAs1: 'en AS1',
+  peerOfAs1: 'peer de AS1',
+  routesHead: 'Rutas de AS1 → 138.16/16',
+  via: 'vía',
+  noRoutes: '(todavía sin rutas aprendidas)',
+  cols: [
+    '<b>vía</b> = AS vecino (próximo salto): AS2/AS3',
+    '<b>AS-PATH</b> = ASes hasta el destino',
+    '<b>egress</b> = router propio por donde sale (1a/1b)',
+    '<b>IGP</b> = costo intra-AS a ese egress → decide el hot-potato',
+  ],
+  rulesHead: '🧭 Gao-Rexford (en 2 líneas)',
+  rules: [
+    '<b class="g">ruta de CLIENTE</b> → anunciar a <b>todos</b> ($$$)',
+    '<b class="o">ruta de PEER/PROVEEDOR</b> → anunciar <b>solo a clientes</b>',
+    'Preferencia: cliente &gt; peer &gt; proveedor → AS-PATH corto → <b>hot-potato</b> (IGP mínimo)',
+  ],
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>El paquete sale por 1b</strong> (hot-potato, IGP 4). Dos ideas que caen SIEMPRE en el oral: (1) BGP no busca el camino más corto sino el que las <strong>políticas comerciales</strong> permiten — por eso el enlace AS2–AS3 “existe” pero no transporta tráfico de AS1; (2) ante empate, <strong>papa caliente</strong>: cada AS se saca el paquete de encima por su salida más barata (IGP), lo que puede dar rutas globalmente asimétricas.',
+  idle: 'Presioná ▶ Play: seguí cómo se propaga el prefijo 138.16/16 según quién es cliente/peer, y cómo AS1 elige por dónde salir.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🌐 BGP: business rules + hot-potato routing',
+  caption: 'Why the short physical path sometimes “doesn’t exist”, and how AS1 picks its exit.',
+  ourAs: 'our AS',
+  words: { '$ cliente': '$ customer' },
+  noPeers: '✖ not advertised to peers',
+  inAs1: 'in AS1',
+  peerOfAs1: 'peer of AS1',
+  routesHead: 'AS1’s routes → 138.16/16',
+  via: 'via',
+  noRoutes: '(no routes learned yet)',
+  cols: [
+    '<b>via</b> = neighbor AS (next hop): AS2/AS3',
+    '<b>AS-PATH</b> = the ASes up to the destination',
+    '<b>egress</b> = our own router it leaves through (1a/1b)',
+    '<b>IGP</b> = intra-AS cost to that egress → decides hot-potato',
+  ],
+  rulesHead: '🧭 Gao-Rexford (in 2 lines)',
+  rules: [
+    '<b class="g">CUSTOMER route</b> → advertise to <b>everyone</b> ($$$)',
+    '<b class="o">PEER/PROVIDER route</b> → advertise <b>to customers only</b>',
+    'Preference: customer &gt; peer &gt; provider → shortest AS-PATH → <b>hot-potato</b> (minimum IGP)',
+  ],
+  steps: [
+    'Scenario: <strong>AS4</strong> owns the prefix <strong>138.16.0.0/16</strong>. Business relationships: AS4 is a <strong>customer</strong> ($) of AS2 and of AS3; AS1–AS2, AS1–AS3 and AS2–AS3 are <strong>peers</strong> (=). The question: which way does AS1 send a packet to 138.16.x.x?',
+    'AS4 <strong>advertises its prefix to its providers</strong> AS2 and AS3. Base rule: you always tell your provider the networks you can reach (starting with your own).',
+    'AS2 learned the route from a <strong>CUSTOMER</strong> (AS4). Gao-Rexford golden rule: customer routes are advertised to <strong>EVERYONE</strong> (peers and providers) — sending traffic towards a customer <strong>makes money</strong>. So AS2 advertises it to its peer AS1 (it enters through router 1a). AS-PATH = <code>AS2 AS4</code>.',
+    'AS3 does the same: it advertises its customer AS4’s route to its peer AS1 (it enters through 1b). Now <strong>AS1 has TWO routes</strong> to the same prefix: via AS2 (through 1a) and via AS3 (through 1b). AS-PATH = <code>AS3 AS4</code>.',
+    'The business “hole”: AS2 does <strong>NOT</strong> re-advertise to AS1 the routes it learns from its <strong>peer</strong> AS3 (nor the other way round). Peer/provider routes are advertised <strong>to customers only</strong>. That’s why the physical path AS1→AS2→AS3→AS4 <strong>exists but not commercially</strong>: nobody provides free transit for a peer.',
+    'AS1 breaks the tie. Both routes have an <strong>AS-PATH of length 2</strong> (a tie) and the same local preference. So <strong>hot-potato</strong> routing kicks in: pick the exit point (egress) with the <strong>lowest intra-domain (IGP) cost</strong>. Costs: to 1a = <strong>10</strong>, to 1b = <strong>4</strong>.',
+    'Egress <strong>1b (IGP 4)</strong> wins. “Hot potato”: <strong>get the packet out of MY network as soon as possible</strong>, even if beyond AS1 the total path ends up longer. The packet leaves via AS3 → AS4. The decision looks at <em>its own cost</em>, not the global one.',
+  ],
+  done: '<strong>The packet leaves through 1b</strong> (hot-potato, IGP 4). Two ideas that ALWAYS come up in the oral exam: (1) BGP doesn’t look for the shortest path but for the one the <strong>business policies</strong> allow — that’s why the AS2–AS3 link “exists” but doesn’t carry AS1’s traffic; (2) on a tie, <strong>hot potato</strong>: each AS gets rid of the packet through its cheapest exit (IGP), which can produce globally asymmetric routes.',
+  idle: 'Press ▶ Play: follow how the prefix 138.16/16 propagates depending on who is a customer/peer, and how AS1 picks its exit.',
+};
+
 @Component({
   selector: 'app-bgp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,13 +180,13 @@ const ROUTES: RouteRow[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🌐 BGP: reglas comerciales + la papa caliente (hot-potato)</div>
-          <div class="caption">Por qué el camino físico corto a veces “no existe”, y cómo AS1 elige su salida.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -131,7 +199,7 @@ const ROUTES: RouteRow[] = [
 
       <div class="board">
         <div class="canvas">
-          <div class="as1box"><span>AS1 · nuestro AS</span></div>
+          <div class="as1box"><span>AS1 · {{ t().ourAs }}</span></div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (l of links; track l.a + l.b) {
@@ -144,15 +212,15 @@ const ROUTES: RouteRow[] = [
 
           @for (l of links; track 'lb' + l.a + l.b) {
             <div class="llabel" [class]="l.kind" [class.hot]="isPath(l)"
-                 [style.left.%]="midX(l)" [style.top.%]="midY(l)">{{ l.label }}</div>
+                 [style.left.%]="midX(l)" [style.top.%]="midY(l)">{{ t().words[l.label] ?? l.label }}</div>
           }
 
           @if (showBlock()) {
-            <div class="block" [style.left.%]="(P['as2'].x + P['as3'].x)/2" [style.top.%]="(P['as2'].y + P['as3'].y)/2">✖ no se anuncia a peers</div>
+            <div class="block" [style.left.%]="(P['as2'].x + P['as3'].x)/2" [style.top.%]="(P['as2'].y + P['as3'].y)/2">{{ t().noPeers }}</div>
           }
 
           <div class="node host" [class.active]="active('src')" [style.left.%]="P['src'].x" [style.top.%]="P['src'].y">
-            <strong>💻 host</strong><small>en AS1</small>
+            <strong>💻 host</strong><small>{{ t().inAs1 }}</small>
           </div>
           <div class="node rtr" [class.chosen]="chosen('r1a')" [class.active]="active('r1a')" [style.left.%]="P['r1a'].x" [style.top.%]="P['r1a'].y">
             <strong>1a</strong>
@@ -161,10 +229,10 @@ const ROUTES: RouteRow[] = [
             <strong>1b</strong>
           </div>
           <div class="node as" [class.active]="active('as2')" [style.left.%]="P['as2'].x" [style.top.%]="P['as2'].y">
-            <strong>☁ AS2</strong><small>peer de AS1</small>
+            <strong>☁ AS2</strong><small>{{ t().peerOfAs1 }}</small>
           </div>
           <div class="node as" [class.active]="active('as3')" [style.left.%]="P['as3'].x" [style.top.%]="P['as3'].y">
-            <strong>☁ AS3</strong><small>peer de AS1</small>
+            <strong>☁ AS3</strong><small>{{ t().peerOfAs1 }}</small>
           </div>
           <div class="node as dst" [class.active]="active('as4')" [style.left.%]="P['as4'].x" [style.top.%]="P['as4'].y">
             <strong>☁ AS4</strong><small>138.16.0.0/16</small>
@@ -180,8 +248,8 @@ const ROUTES: RouteRow[] = [
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">Rutas de AS1 → 138.16/16</div>
-            <div class="rrow th"><span>vía</span><span>AS-PATH</span><span>egress</span><span>IGP</span><span></span></div>
+            <div class="thead">{{ t().routesHead }}</div>
+            <div class="rrow th"><span>{{ t().via }}</span><span>AS-PATH</span><span>egress</span><span>IGP</span><span></span></div>
             @for (r of routeRows(); track r.via) {
               <div class="rrow" [class.win]="r.chosen">
                 <span class="rv">{{ r.via }}</span>
@@ -192,21 +260,18 @@ const ROUTES: RouteRow[] = [
               </div>
             }
             @if (routeRows().length === 0) {
-              <div class="empty">(todavía sin rutas aprendidas)</div>
+              <div class="empty">{{ t().noRoutes }}</div>
             }
             <div class="cols">
-              <div><b>vía</b> = AS vecino (próximo salto): AS2/AS3</div>
-              <div><b>AS-PATH</b> = ASes hasta el destino</div>
-              <div><b>egress</b> = router propio por donde sale (1a/1b)</div>
-              <div><b>IGP</b> = costo intra-AS a ese egress → decide el hot-potato</div>
+              @for (c of t().cols; track $index) { <div [innerHTML]="c"></div> }
             </div>
           </div>
 
           <div class="rules">
-            <div class="rhead">🧭 Gao-Rexford (en 2 líneas)</div>
-            <div class="rline"><b class="g">ruta de CLIENTE</b> → anunciar a <b>todos</b> ($$$)</div>
-            <div class="rline"><b class="o">ruta de PEER/PROVEEDOR</b> → anunciar <b>solo a clientes</b></div>
-            <div class="rline dim">Preferencia: cliente &gt; peer &gt; proveedor → AS-PATH corto → <b>hot-potato</b> (IGP mínimo)</div>
+            <div class="rhead">{{ t().rulesHead }}</div>
+            <div class="rline" [innerHTML]="t().rules[0]"></div>
+            <div class="rline" [innerHTML]="t().rules[1]"></div>
+            <div class="rline dim" [innerHTML]="t().rules[2]"></div>
           </div>
         </div>
       </div>
@@ -308,13 +373,13 @@ const ROUTES: RouteRow[] = [
     .ri { color: #79c0ff; text-align: center; } .ri.lo { color: #7ee787; font-weight: 800; } .rk { color: #7ee787; font-weight: 900; }
     .empty { color: #5c6a8e; font-style: italic; font-size: 0.72rem; padding: 6px; }
     .cols { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; display: flex; flex-direction: column; gap: 3px; font-size: 0.63rem; color: var(--text-dim); line-height: 1.4; }
-    .cols b { color: #cfe3ff; font-family: Consolas, monospace; }
+    .cols ::ng-deep b { color: #cfe3ff; font-family: Consolas, monospace; }
 
     .rules { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .rhead { font-weight: 700; font-size: 0.78rem; color: #7ee787; margin-bottom: 6px; }
     .rline { font-size: 0.68rem; color: var(--text); line-height: 1.5; margin-bottom: 3px; }
     .rline.dim { color: #8b95b5; margin-top: 5px; border-top: 1px solid #232b3e; padding-top: 5px; }
-    .rline b.g { color: #7ee787; } .rline b.o { color: #ffb74d; }
+    .rline ::ng-deep b.g { color: #7ee787; } .rline ::ng-deep b.o { color: #ffb74d; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 48px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -334,6 +399,8 @@ const ROUTES: RouteRow[] = [
   `,
 })
 export class BgpDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly links = LINKS;
   readonly P = P;
@@ -421,13 +488,11 @@ export class BgpDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>El paquete sale por 1b</strong> (hot-potato, IGP 4). Dos ideas que caen SIEMPRE en el oral: (1) BGP no busca el camino más corto sino el que las <strong>políticas comerciales</strong> permiten — por eso el enlace AS2–AS3 “existe” pero no transporta tráfico de AS1; (2) ante empate, <strong>papa caliente</strong>: cada AS se saca el paquete de encima por su salida más barata (IGP), lo que puede dar rutas globalmente asimétricas.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0)
-      return 'Presioná ▶ Play: seguí cómo se propaga el prefijo 138.16/16 según quién es cliente/peer, y cómo AS1 elige por dónde salir.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

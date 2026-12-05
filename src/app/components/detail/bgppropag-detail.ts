@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 type As = 'AS1' | 'AS2' | 'AS3' | 'AS4';
 
@@ -66,6 +68,53 @@ const STEPS: PStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🌐 BGP: propagación del anuncio y el AS-PATH creciendo',
+  caption: 'Un prefijo viajando entre ASes — cada frontera prepende un ASN, y el AS-PATH corto gana.',
+  tableHead: '📋 Mejor ruta a 138.16/16 por AS',
+  via: 'vía',
+  empty: '(nadie aprendió el prefijo todavía)',
+  viaHint: '<b>vía</b> = AS vecino (próximo salto) por el que se llega — el 1er ASN del AS-PATH. Mismo sentido que en el otro diagrama de BGP.',
+  decHead: '🧭 Selección de ruta (orden)',
+  decision: [
+    'local-preference (política) más alta',
+    'AS-PATH más CORTO ← desempata acá',
+    'hot-potato (NEXT-HOP más cercano por IGP)',
+    'menor router-id',
+  ],
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Así se propaga un prefijo por BGP</strong>: el AS-PATH crece un ASN por frontera, sirve para <strong>detectar loops</strong> (¿mi ASN ya está? descarto) y como métrica de desempate (menos ASes ≈ mejor). Recordá: BGP elige por <strong>políticas comerciales</strong>, no por camino físico corto.',
+  idle: 'Presioná ▶ Play: seguí el AS-PATH creciendo salto a salto y mirá la tabla de rutas de cada AS llenarse.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🌐 BGP: advertisement propagation and the growing AS-PATH',
+  caption: 'A prefix traveling between ASes — each border prepends an ASN, and the shortest AS-PATH wins.',
+  tableHead: '📋 Best route to 138.16/16 per AS',
+  via: 'via',
+  empty: '(nobody has learned the prefix yet)',
+  viaHint: '<b>via</b> = the neighbor AS (next hop) it is reached through — the 1st ASN of the AS-PATH. Same meaning as in the other BGP diagram.',
+  decHead: '🧭 Route selection (in order)',
+  decision: [
+    'highest local-preference (policy)',
+    'SHORTEST AS-PATH ← the tie is broken here',
+    'hot-potato (closest NEXT-HOP by IGP)',
+    'lowest router-id',
+  ],
+  steps: [
+    '<strong>AS4</strong> owns the prefix <strong>138.16.0.0/16</strong>. BGP runs over <strong>TCP port 179</strong>: each AS advertises to its neighbors which prefixes it can reach, and at every hop its ASN is added to the <strong>AS-PATH</strong>.',
+    '1. <strong>AS4 → AS3</strong> (eBGP): it advertises 138.16/16 with <strong>AS-PATH = [AS4]</strong>. AS3 learns it and stores it: to reach 138.16/16, it goes out towards AS4.',
+    '2. AS3 <strong>PREPENDS its ASN</strong> → AS-PATH = <strong>[AS3, AS4]</strong> and re-advertises it to AS2 and AS1. The AS-PATH grows by one ASN for every border it crosses.',
+    '3. AS2 also re-advertises its route to AS1, now with AS-PATH = <strong>[AS2, AS3, AS4]</strong> (longer). <strong>AS1 now has TWO routes</strong> to the same prefix.',
+    '4. <strong>AS1 chooses</strong>. With equal local-preference, the <strong>shortest AS-PATH</strong> wins: <strong>[AS3, AS4]</strong> (2 hops) beats [AS2, AS3, AS4] (3 hops). It installs the route via AS3.',
+    '5. <strong>Loop detection</strong>: if AS1 re-advertised [AS1, AS3, AS4] and that route came back to AS3, AS3 <strong>would see its own ASN in the AS-PATH → it DISCARDS it</strong>. That way the AS-PATH prevents routing loops without needing a TTL.',
+  ],
+  done: '<strong>That’s how a prefix propagates through BGP</strong>: the AS-PATH grows by one ASN per border, it is used to <strong>detect loops</strong> (is my ASN already there? discard) and as a tie-breaking metric (fewer ASes ≈ better). Remember: BGP chooses by <strong>business policies</strong>, not by the short physical path.',
+  idle: 'Press ▶ Play: follow the AS-PATH growing hop by hop and watch each AS’s route table fill up.',
+};
+
 @Component({
   selector: 'app-bgppropag-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,13 +122,13 @@ const STEPS: PStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🌐 BGP: propagación del anuncio y el AS-PATH creciendo</div>
-          <div class="caption">Un prefijo viajando entre ASes — cada frontera prepende un ASN, y el AS-PATH corto gana.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -120,8 +169,8 @@ const STEPS: PStep[] = [
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">📋 Mejor ruta a 138.16/16 por AS</div>
-            <div class="trow th"><span>AS</span><span>AS-PATH</span><span>vía</span></div>
+            <div class="thead">{{ t().tableHead }}</div>
+            <div class="trow th"><span>AS</span><span>AS-PATH</span><span>{{ t().via }}</span></div>
             @for (r of routeRows(); track r.as) {
               <div class="trow" [class.win]="r.win">
                 <span class="ra">{{ r.as }}</span>
@@ -130,16 +179,15 @@ const STEPS: PStep[] = [
               </div>
             }
             @if (routeRows().length === 0) {
-              <div class="empty">(nadie aprendió el prefijo todavía)</div>
+              <div class="empty">{{ t().empty }}</div>
             }
-            <div class="vhint"><b>vía</b> = AS vecino (próximo salto) por el que se llega — el 1er ASN del AS-PATH. Mismo sentido que en el otro diagrama de BGP.</div>
+            <div class="vhint" [innerHTML]="t().viaHint"></div>
           </div>
           <div class="dec" [class.on]="decideAt()">
-            <div class="dhead">🧭 Selección de ruta (orden)</div>
-            <div class="dline"><b>1.</b> local-preference (política) más alta</div>
-            <div class="dline hot"><b>2.</b> AS-PATH más CORTO ← desempata acá</div>
-            <div class="dline"><b>3.</b> hot-potato (NEXT-HOP más cercano por IGP)</div>
-            <div class="dline"><b>4.</b> menor router-id</div>
+            <div class="dhead">{{ t().decHead }}</div>
+            @for (d of t().decision; track $index; let i = $index) {
+              <div class="dline" [class.hot]="i === 1"><b>{{ i + 1 }}.</b> {{ d }}</div>
+            }
           </div>
         </div>
       </div>
@@ -201,7 +249,7 @@ const STEPS: PStep[] = [
     .trow.win { border-color: #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,0.3); background: #2b2a1a; }
     .ra { color: #cfe3ff; font-weight: 700; } .rp { color: #80d8ff; } .rv { color: #7ee787; text-align: center; }
     .empty { color: #5c6a8e; font-style: italic; font-size: 0.72rem; padding: 6px; }
-    .vhint { margin-top: 6px; padding-top: 7px; border-top: 1px solid #232b3e; font-size: 0.62rem; color: var(--text-dim); line-height: 1.4; } .vhint b { color: #7ee787; font-family: Consolas, monospace; }
+    .vhint { margin-top: 6px; padding-top: 7px; border-top: 1px solid #232b3e; font-size: 0.62rem; color: var(--text-dim); line-height: 1.4; } .vhint ::ng-deep b { color: #7ee787; font-family: Consolas, monospace; }
 
     .dec { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; transition: border-color 0.3s; }
     .dec.on { border-color: #ffd54f88; }
@@ -224,6 +272,8 @@ const STEPS: PStep[] = [
   `,
 })
 export class BgppropagDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly ases: As[] = ['AS1', 'AS2', 'AS3', 'AS4'];
   readonly pos = POS;
@@ -284,12 +334,11 @@ export class BgppropagDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Así se propaga un prefijo por BGP</strong>: el AS-PATH crece un ASN por frontera, sirve para <strong>detectar loops</strong> (¿mi ASN ya está? descarto) y como métrica de desempate (menos ASes ≈ mejor). Recordá: BGP elige por <strong>políticas comerciales</strong>, no por camino físico corto.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: seguí el AS-PATH creciendo salto a salto y mirá la tabla de rutas de cada AS llenarse.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

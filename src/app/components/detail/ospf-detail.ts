@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 type RId = string;
 
@@ -106,6 +108,55 @@ const AREA_STEPS: AreaStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🗺 OSPF: flooding de LSAs + jerarquía de áreas',
+  caption: 'Cómo todos los routers arman el mismo mapa, y cómo las áreas hacen que eso escale.',
+  floodBtn: 'Flooding de LSAs',
+  areasBtn: 'Jerarquía de áreas',
+  area: 'área',
+  lsdbHead: '🗃 Base de datos link-state (LSDB)',
+  lsdbSub: 'El LSA de cada router = sus enlaces con su costo. Es el "mapa" de la red.',
+  itsLinks: 'sus enlaces (vecino:costo)',
+  lsdbDone: '✔ Los 6 routers terminan con <b>esta misma base</b> → cada uno corre <b>Dijkstra</b> sobre ella y arma su tabla de forwarding.',
+  lsdbFilling: 'Se va completando a medida que el flooding cubre el área.',
+  floodSteps: FLOOD.map((s) => s.msg),
+  areaSteps: AREA_STEPS.map((s) => s.msg),
+  floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router "mentiroso" solo daña su propia tabla (a diferencia de DV, donde el error se propaga). Probá la vista <strong>Jerarquía de áreas</strong>.',
+  areasDone: '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía — la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.',
+  idle: 'Presioná ▶ Play. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🗺 OSPF: LSA flooding + area hierarchy',
+  caption: 'How every router builds the same map, and how areas make that scale.',
+  floodBtn: 'LSA flooding',
+  areasBtn: 'Area hierarchy',
+  area: 'area',
+  lsdbHead: '🗃 Link-state database (LSDB)',
+  lsdbSub: 'Each router’s LSA = its links with their cost. It is the "map" of the network.',
+  itsLinks: 'its links (neighbor:cost)',
+  lsdbDone: '✔ All 6 routers end up with <b>this same database</b> → each one runs <b>Dijkstra</b> on it and builds its forwarding table.',
+  lsdbFilling: 'It fills in as the flooding covers the area.',
+  floodSteps: [
+    'OSPF is <strong>link-state</strong>: each router describes ITS links (who it connects to and at what cost) in an <strong>LSA</strong> (Link-State Advertisement). Router <strong>A</strong> detects a change and generates its LSA.',
+    'A does <strong>reliable flooding</strong>: it sends its LSA to ALL its neighbors (B and D). "Reliable" = acknowledged, so none of them misses it.',
+    'B and D receive the LSA (new to them) and <strong>re-flood</strong> it on all their links EXCEPT the one it came from. The LSA spreads like a wave across the whole area.',
+    'C and E receive it and keep flooding. If a router receives an LSA it <strong>already has</strong> (by sequence number), it discards it → no endless loops.',
+    '<strong>EVERY router in the area now has the COMPLETE map</strong> (the same link-state database). Each one runs <strong>Dijkstra</strong> locally on that map → its forwarding table. (Step-by-step Dijkstra is in the other diagram.)',
+  ],
+  areaSteps: [
+    'In a large AS, flooding EVERYTHING to EVERYONE doesn’t scale. OSPF uses an <strong>area hierarchy</strong>: the AS is split into areas, and each one runs its own link-state <strong>separately</strong>.',
+    '<strong>Area 0 (the backbone)</strong> is the core: all other areas connect through it. An area’s LSA flooding <strong>does NOT leave</strong> that area.',
+    '<strong>ABRs (Area Border Routers)</strong> belong to two areas: they summarize their area’s info towards the backbone and vice versa. That way a router in area 1 doesn’t need the detailed map of area 2.',
+    '<strong>Internal</strong> routers only know their own area in depth; to get out, they send towards their ABR. <strong>Flooding and Dijkstra stay contained per area</strong> → it scales to huge ASes. OSPF extras: LSA authentication and ECMP (splitting over equal-cost paths).',
+  ],
+  floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a "lying" router only damages its own table (unlike DV, where the error propagates). Try the <strong>Area hierarchy</strong> view.',
+  areasDone: '<strong>Areas = OSPF scales</strong>: flooding and Dijkstra contained per area, ABRs summarizing towards the backbone (area 0). It is link-state with hierarchy — the reason OSPF runs huge ASes that RIP (distance-vector, max 15 hops) can’t reach.',
+  idle: 'Press ▶ Play. In "Flooding", watch the LSA spread until EVERYONE has it; in "Areas", how it is contained per region.',
+};
+
 @Component({
   selector: 'app-ospf-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,17 +164,17 @@ const AREA_STEPS: AreaStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🗺 OSPF: flooding de LSAs + jerarquía de áreas</div>
-          <div class="caption">Cómo todos los routers arman el mismo mapa, y cómo las áreas hacen que eso escale.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'flood'" (click)="setMode('flood')">Flooding de LSAs</button>
-            <button [class.on]="mode() === 'areas'" (click)="setMode('areas')">Jerarquía de áreas</button>
+            <button [class.on]="mode() === 'flood'" (click)="setMode('flood')">{{ t().floodBtn }}</button>
+            <button [class.on]="mode() === 'areas'" (click)="setMode('areas')">{{ t().areasBtn }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -152,9 +203,9 @@ const AREA_STEPS: AreaStep[] = [
         </svg>
 
         @if (mode() === 'areas') {
-          <div class="arealbl bb">área 0 · backbone</div>
-          <div class="arealbl a1">área 1</div>
-          <div class="arealbl a2">área 2</div>
+          <div class="arealbl bb">{{ t().area }} 0 · backbone</div>
+          <div class="arealbl a1">{{ t().area }} 1</div>
+          <div class="arealbl a2">{{ t().area }} 2</div>
         }
 
         @if (mode() === 'flood') {
@@ -182,9 +233,9 @@ const AREA_STEPS: AreaStep[] = [
 
       @if (mode() === 'flood') {
         <div class="lsdb">
-          <div class="lhead">🗃 Base de datos link-state (LSDB)</div>
-          <div class="lsub">El LSA de cada router = sus enlaces con su costo. Es el "mapa" de la red.</div>
-          <div class="lrow lh"><span>router</span><span>sus enlaces (vecino:costo)</span></div>
+          <div class="lhead">{{ t().lsdbHead }}</div>
+          <div class="lsub">{{ t().lsdbSub }}</div>
+          <div class="lrow lh"><span>router</span><span>{{ t().itsLinks }}</span></div>
           @for (e of lsdb; track e.r) {
             <div class="lrow" [class.on]="hasLsa(e.r)">
               <span class="lr">{{ e.r }}</span>
@@ -193,13 +244,7 @@ const AREA_STEPS: AreaStep[] = [
               </span>
             </div>
           }
-          <div class="lnote" [class.done]="finished()">
-            @if (finished()) {
-              ✔ Los 6 routers terminan con <b>esta misma base</b> → cada uno corre <b>Dijkstra</b> sobre ella y arma su tabla de forwarding.
-            } @else {
-              Se va completando a medida que el flooding cubre el área.
-            }
-          </div>
+          <div class="lnote" [class.done]="finished()" [innerHTML]="finished() ? t().lsdbDone : t().lsdbFilling"></div>
         </div>
       }
       </div>
@@ -252,7 +297,7 @@ const AREA_STEPS: AreaStep[] = [
     .ll { display: flex; flex-wrap: wrap; gap: 3px; }
     .lk { font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 700; color: #cfe3ff; background: #1a2132; border: 1px solid #2d3750; border-radius: 4px; padding: 1px 5px; }
     .lnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.64rem; color: var(--text-dim); line-height: 1.4; }
-    .lnote b { color: #cfe3ff; } .lnote.done { color: #7ee787; } .lnote.done b { color: #7ee787; }
+    .lnote ::ng-deep b { color: #cfe3ff; } .lnote.done { color: #7ee787; } .lnote.done ::ng-deep b { color: #7ee787; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
     .wire { stroke: #4a5878; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
     .beam { stroke: #ffd54f; stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: 0.6; }
@@ -287,6 +332,8 @@ const AREA_STEPS: AreaStep[] = [
   `,
 })
 export class OspfDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'flood' | 'areas'>('flood');
   readonly steps = computed<(FloodStep | AreaStep)[]>(() => (this.mode() === 'flood' ? FLOOD : AREA_STEPS));
 
@@ -356,14 +403,12 @@ export class OspfDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'flood'
-        ? '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router "mentiroso" solo daña su propia tabla (a diferencia de DV, donde el error se propaga). Probá la vista <strong>Jerarquía de áreas</strong>.'
-        : '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía — la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.';
-    }
+    const t = this.t();
+    const flood = this.mode() === 'flood';
+    if (this.finished()) return flood ? t.floodDone : t.areasDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (flood ? t.floodSteps : t.areaSteps)[i];
   });
 
   private ease(t: number): number {

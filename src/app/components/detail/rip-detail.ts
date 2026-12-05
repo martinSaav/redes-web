@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface RipRow {
   dst: string; // subred destino
@@ -68,6 +70,45 @@ const STEPS: RipStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '📇 RIP: la tabla de ruteo y el intercambio de vectores',
+  caption: 'Métrica = saltos. Un advertisement del vecino, +1 salto, y la tabla se actualiza si mejora.',
+  neighbor: 'vecino',
+  ourRouter: 'nuestro router',
+  subnets: 'subredes',
+  advFromA: 'advertisement de A',
+  hops: 'saltos',
+  tableHead: '📋 Tabla de ruteo de D',
+  cols: ['subred destino', 'próximo router', 'saltos'],
+  foot: 'métrica = <b>saltos</b> · máx <b>15</b> (<b>16 = ∞</b>) · vectores cada <b>~30 s</b> · Bellman-Ford: nueva dist = min(actual, salto+anunciada)',
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Así trabaja RIP</strong>: tabla (subred / próximo router / saltos), vectores cada 30 s, Bellman-Ford con +1 por salto. Simple pero converge lento y con tope de 15 → cosa de redes chicas. Su primo link-state, <strong>OSPF</strong>, escala mucho más (está en los otros diagramas).',
+  idle: 'Presioná ▶ Play: mirá la tabla de ruteo de D y cómo cambia cuando llega el vector del vecino A.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📇 RIP: the routing table and the vector exchange',
+  caption: 'Metric = hops. An advertisement from the neighbor, +1 hop, and the table is updated if it improves.',
+  neighbor: 'neighbor',
+  ourRouter: 'our router',
+  subnets: 'subnets',
+  advFromA: 'advertisement from A',
+  hops: 'hops',
+  tableHead: '📋 D’s routing table',
+  cols: ['destination subnet', 'next router', 'hops'],
+  foot: 'metric = <b>hops</b> · max <b>15</b> (<b>16 = ∞</b>) · vectors every <b>~30 s</b> · Bellman-Ford: new dist = min(current, hop+advertised)',
+  steps: [
+    'RIP is <strong>distance-vector</strong> and its metric is <strong>HOPS</strong>. Each router has a <strong>routing table</strong>: for every destination subnet, which is the <strong>next router</strong> and how many hops away it is. This is router <strong>D</strong>’s table.',
+    'Every <strong>~30 seconds</strong>, neighbors exchange their distance vectors. An <strong>advertisement from neighbor A</strong> arrives: "I reach z in 4 hops, w in 1, x in 1". D is about to process it.',
+    'D adds <strong>+1</strong> (the hop to A) to every advertised distance. For <strong>z</strong>: via A it would be 4+1 = <strong>5 hops</strong>, BETTER than the 7 it had via B → it <strong>updates</strong>: z now via A, 5 hops. (For w and x there’s no improvement, they stay the same.)',
+    'And D re-advertises ITS updated table to its neighbors. A key RIP detail: the maximum is <strong>15 hops</strong> — <strong>16 = ∞ = unreachable</strong>. That limits RIP to small networks… but it also <strong>bounds the damage</strong> of count-to-infinity.',
+  ],
+  done: '<strong>That’s how RIP works</strong>: a table (subnet / next router / hops), vectors every 30 s, Bellman-Ford with +1 per hop. Simple, but it converges slowly and caps at 15 → a small-network thing. Its link-state cousin, <strong>OSPF</strong>, scales much better (it’s in the other diagrams).',
+  idle: 'Press ▶ Play: look at D’s routing table and how it changes when the vector from neighbor A arrives.',
+};
+
 @Component({
   selector: 'app-rip-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,13 +116,13 @@ const STEPS: RipStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📇 RIP: la tabla de ruteo y el intercambio de vectores</div>
-          <div class="caption">Métrica = saltos. Un advertisement del vecino, +1 salto, y la tabla se actualiza si mejora.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -99,16 +140,16 @@ const STEPS: RipStep[] = [
             <line x1="18" y1="72" x2="60" y2="72" class="wire" />
             <line x1="60" y1="72" x2="60" y2="30" class="wire" />
           </svg>
-          <div class="rt a" [class.sending]="sending()" style="left:18%; top:30%"><strong>A</strong><small>vecino</small></div>
-          <div class="rt b" style="left:60%; top:30%"><strong>B</strong><small>vecino</small></div>
-          <div class="rt d" style="left:18%; top:72%"><strong>D</strong><small>nuestro router</small></div>
-          <div class="net" style="left:60%; top:72%">subredes<br>w · x · y · z</div>
+          <div class="rt a" [class.sending]="sending()" style="left:18%; top:30%"><strong>A</strong><small>{{ t().neighbor }}</small></div>
+          <div class="rt b" style="left:60%; top:30%"><strong>B</strong><small>{{ t().neighbor }}</small></div>
+          <div class="rt d" style="left:18%; top:72%"><strong>D</strong><small>{{ t().ourRouter }}</small></div>
+          <div class="net" style="left:60%; top:72%">{{ t().subnets }}<br>w · x · y · z</div>
 
           @if (adv(); as a) {
             <div class="advcard" [style.left.%]="a.x" [style.top.%]="a.y">
-              <div class="ah">advertisement de A</div>
+              <div class="ah">{{ t().advFromA }}</div>
               @for (r of a.rows; track r.dst) {
-                <div class="ar"><span>{{ r.dst }}</span><span class="ah2">{{ r.hops }} saltos</span></div>
+                <div class="ar"><span>{{ r.dst }}</span><span class="ah2">{{ r.hops }} {{ t().hops }}</span></div>
               }
             </div>
           }
@@ -116,8 +157,8 @@ const STEPS: RipStep[] = [
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">📋 Tabla de ruteo de D</div>
-            <div class="trow th"><span>subred destino</span><span>próximo router</span><span>saltos</span></div>
+            <div class="thead">{{ t().tableHead }}</div>
+            <div class="trow th"><span>{{ t().cols[0] }}</span><span>{{ t().cols[1] }}</span><span>{{ t().cols[2] }}</span></div>
             @for (r of tableRows(); track r.dst) {
               <div class="trow" [class.chg]="r.changed">
                 <span class="dst">{{ r.dst }}</span>
@@ -125,9 +166,7 @@ const STEPS: RipStep[] = [
                 <span class="hops">{{ r.hops }}</span>
               </div>
             }
-            <div class="tfoot">
-              métrica = <b>saltos</b> · máx <b>15</b> (<b>16 = ∞</b>) · vectores cada <b>~30 s</b> · Bellman-Ford: nueva dist = min(actual, salto+anunciada)
-            </div>
+            <div class="tfoot" [innerHTML]="t().foot"></div>
           </div>
         </div>
       </div>
@@ -187,7 +226,7 @@ const STEPS: RipStep[] = [
     .trow.chg { border-color: #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,0.35); background: #2b2a1a; }
     .dst { color: #80d8ff; font-weight: 700; } .next { color: #cfe3ff; } .hops { color: #7ee787; text-align: center; font-weight: 800; }
     .tfoot { margin-top: auto; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.62rem; color: #8b95b5; line-height: 1.55; }
-    .tfoot b { color: #cfe3ff; }
+    .tfoot ::ng-deep b { color: #cfe3ff; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -204,6 +243,8 @@ const STEPS: RipStep[] = [
   `,
 })
 export class RipDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
 
   protected stepCount(): number {
@@ -244,12 +285,11 @@ export class RipDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Así trabaja RIP</strong>: tabla (subred / próximo router / saltos), vectores cada 30 s, Bellman-Ford con +1 por salto. Simple pero converge lento y con tope de 15 → cosa de redes chicas. Su primo link-state, <strong>OSPF</strong>, escala mucho más (está en los otros diagramas).';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: mirá la tabla de ruteo de D y cómo cambia cuando llega el vector del vecino A.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

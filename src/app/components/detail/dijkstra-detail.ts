@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface GNode {
   id: string;
@@ -113,6 +115,41 @@ const FWD = [
   { dst: 'z', path: 'u → x → y → z', hop: 'x', cost: 4 },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🗺 Dijkstra (Link-State): el árbol de caminos mínimos desde u',
+  caption: 'Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer →',
+  table: 'Tabla de Dijkstra · D(·),p(·)',
+  step: 'Paso',
+  fwdHead: '📋 Forwarding table en u (próximo salto)',
+  fwdCols: ['destino', 'camino mínimo', 'salto', 'costo'],
+  legend: ['origen u', 'recién agregado', 'en N′ (definitivo)', 'arista del árbol'],
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Dijkstra terminó.</strong> El árbol verde son los caminos mínimos desde u; siguiendo los p(·) hacia atrás se arma la <strong>forwarding table</strong> (solo importa el PRÓXIMO salto). Complejidad O(n²) — o O(n·log n) con heap. Es <strong>link-state</strong>: cada nodo conoce el mapa COMPLETO (por flooding) y calcula solo.',
+  idle: 'Presioná ▶ Play: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla de la derecha.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🗺 Dijkstra (link-state): the shortest-path tree from u',
+  caption: 'Each iteration adds the node with the smallest D to N′ and relaxes its neighbors. Watch the table grow →',
+  table: 'Dijkstra table · D(·),p(·)',
+  step: 'Step',
+  fwdHead: '📋 Forwarding table at u (next hop)',
+  fwdCols: ['destination', 'shortest path', 'hop', 'cost'],
+  legend: ['source u', 'just added', 'in N′ (final)', 'tree edge'],
+  steps: [
+    'Initialization from source <strong>u</strong>: N′ = {u}. The direct neighbors take their link cost (D(v)=2, D(w)=5, D(x)=1) and the rest stay at <strong>∞</strong>. p(·) points to the predecessor on the best known path.',
+    'The node NOT yet included with the <strong>smallest D, x (D=1)</strong>, is added to N′. Its neighbors are “relaxed”: D(w)=min(5, 1+3)=<strong>4,x</strong> and D(y)=min(∞, 1+1)=<strong>2,x</strong>. Once in N′, the cost of x is <strong>final</strong>.',
+    'Smallest D outside N′: v(2) and y(2) tie → <strong>y</strong> is taken. Relaxation: D(w)=min(4, 2+1)=<strong>3,y</strong> and D(z)=min(∞, 2+2)=<strong>4,y</strong>. Note that the best path to w NO longer goes through x directly, but through y.',
+    '<strong>v (D=2)</strong> joins. Relaxing w via v is tried: min(3, 2+3=5) → stays 3. <strong>No change</strong>: v doesn’t improve any path. Its final predecessor is u.',
+    '<strong>w (D=3)</strong> joins, with predecessor y. Relaxing z is tried: min(4, 3+5=8) → stays 4. No changes. Only z is left outside.',
+    'Last one: <strong>z (D=4)</strong> joins. N′ now contains <strong>all</strong> the nodes → the algorithm ends. The D(·) values are the final least-cost path costs.',
+  ],
+  done: '<strong>Dijkstra is done.</strong> The green tree is the set of shortest paths from u; following the p(·) pointers backwards builds the <strong>forwarding table</strong> (only the NEXT hop matters). Complexity O(n²) — or O(n·log n) with a heap. It is <strong>link-state</strong>: every node knows the COMPLETE map (via flooding) and computes on its own.',
+  idle: 'Press ▶ Play: we start at source u and at each step add the closest node, updating the table on the right.',
+};
+
 @Component({
   selector: 'app-dijkstra-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,13 +157,13 @@ const FWD = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🗺 Dijkstra (Link-State): el árbol de caminos mínimos desde u</div>
-          <div class="caption">Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer →</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -166,9 +203,9 @@ const FWD = [
 
         <div class="side">
           <div class="tblwrap">
-            <div class="thead">Tabla de Dijkstra · D(·),p(·)</div>
+            <div class="thead">{{ t().table }}</div>
             <div class="trow th">
-              <span>Paso</span><span>N′</span>
+              <span>{{ t().step }}</span><span>N′</span>
               @for (c of cols; track c) { <span class="cn">{{ c }}</span> }
             </div>
             @for (r of rows(); track $index; let i = $index) {
@@ -184,8 +221,8 @@ const FWD = [
 
           @if (finished()) {
             <div class="fwd">
-              <div class="thead g">📋 Forwarding table en u (próximo salto)</div>
-              <div class="frow fth"><span>destino</span><span>camino mínimo</span><span>salto</span><span>costo</span></div>
+              <div class="thead g">{{ t().fwdHead }}</div>
+              <div class="frow fth">@for (h of t().fwdCols; track h) { <span>{{ h }}</span> }</div>
               @for (f of fwd; track f.dst) {
                 <div class="frow">
                   <span class="fd">{{ f.dst }}</span>
@@ -197,10 +234,10 @@ const FWD = [
             </div>
           } @else {
             <div class="legend">
-              <span><i class="sw src"></i> origen u</span>
-              <span><i class="sw pick"></i> recién agregado</span>
-              <span><i class="sw inn"></i> en N′ (definitivo)</span>
-              <span><i class="sw tree"></i> arista del árbol</span>
+              <span><i class="sw src"></i> {{ t().legend[0] }}</span>
+              <span><i class="sw pick"></i> {{ t().legend[1] }}</span>
+              <span><i class="sw inn"></i> {{ t().legend[2] }}</span>
+              <span><i class="sw tree"></i> {{ t().legend[3] }}</span>
             </div>
           }
         </div>
@@ -316,6 +353,8 @@ const FWD = [
   `,
 })
 export class DijkstraDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly nodes = NODES;
   readonly edges = EDGES;
@@ -386,13 +425,11 @@ export class DijkstraDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Dijkstra terminó.</strong> El árbol verde son los caminos mínimos desde u; siguiendo los p(·) hacia atrás se arma la <strong>forwarding table</strong> (solo importa el PRÓXIMO salto). Complejidad O(n²) — o O(n·log n) con heap. Es <strong>link-state</strong>: cada nodo conoce el mapa COMPLETO (por flooding) y calcula solo.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0)
-      return 'Presioná ▶ Play: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla de la derecha.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   ngOnDestroy(): void {

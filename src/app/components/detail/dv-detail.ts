@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -104,6 +106,70 @@ const BAD_STEPS: DvStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔄 Distance-Vector: buenas noticias rápidas, malas noticias lentas',
+  caption: 'Bellman-Ford con información de segunda mano — y el famoso count-to-infinity.',
+  goodBtn: '📉 Buena noticia',
+  badBtn: '💥 Mala noticia',
+  loop: '🔄 loop: los paquetes a x rebotan y ↔ z',
+  poison: '🧪 z → y: "Dz(x) = ∞" (mentira piadosa)',
+  dest: 'destino',
+  tableHead: 'Distancias hacia x, intercambio a intercambio',
+  event: 'evento',
+  via: 'vía',
+  note: '<b>La raíz del problema</b>: cada nodo confía en distancias <b>de segunda mano</b> sin saber POR DÓNDE pasan. Dijkstra no sufre esto: cada nodo tiene el mapa completo (a cambio de floodear LSAs).',
+  words: {} as Record<string, string>,
+  goodSteps: GOOD_STEPS.map((s) => s.msg),
+  badSteps: BAD_STEPS.map((s) => s.msg),
+  goodDone: '<strong>Buenas noticias, rápido</strong>: la mejora se propagó en 2 intercambios. Probá el modo "💥 Mala noticia" para ver el lado oscuro.',
+  badDone: '<strong>La asimetría de DV</strong>: mejoras en pocos intercambios, empeoramientos contando hasta el infinito (44 acá). Mitigación: <strong>poisoned reverse</strong> (loops de 2) y el <strong>16 = ∞</strong> de RIP. La cura de fondo es link-state: mapa completo, sin información de segunda mano.',
+  goodIdle: 'Presioná ▶ Play: el enlace x–y mejora y la noticia vuela.',
+  badIdle: 'Presioná ▶ Play: el enlace x–y va a empeorar y vas a ver a y y z engañarse mutuamente, contando de a 1.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔄 Distance-vector: good news travels fast, bad news travels slow',
+  caption: 'Bellman-Ford with second-hand information — and the famous count-to-infinity.',
+  goodBtn: '📉 Good news',
+  badBtn: '💥 Bad news',
+  loop: '🔄 loop: packets to x bounce y ↔ z',
+  poison: '🧪 z → y: "Dz(x) = ∞" (a white lie)',
+  dest: 'destination',
+  tableHead: 'Distances to x, exchange by exchange',
+  event: 'event',
+  via: 'via',
+  note: '<b>The root of the problem</b>: each node trusts <b>second-hand</b> distances without knowing WHICH WAY they go. Dijkstra doesn’t suffer from this: every node has the complete map (at the price of flooding LSAs).',
+  words: {
+    inicio: 'start',
+    '… de a 1 …': '… one by one …',
+    'intercambio 44': 'exchange 44',
+    'x (directo)': 'x (direct)',
+  },
+  goodSteps: [
+    '<strong>Converged</strong> state: c(x,y)=4, c(y,z)=1, c(x,z)=50. So D<sub>y</sub>(x)=4 (direct) and D<sub>z</sub>(x)=5 (via y). Each node only knows its neighbors and their vectors.',
+    '📉 <strong>Good news</strong>: the x–y link improves from 4 to <strong>1</strong>. y detects it immediately (it’s ITS link).',
+    'y recomputes with Bellman-Ford: D<sub>y</sub>(x) = min( c(y,x)+0, c(y,z)+D<sub>z</sub>(x) ) = min(<strong>1</strong>, 1+5) = <strong>1</strong>. It changed → it sends its vector to its neighbors.',
+    'The vector travels to z…',
+    'z recomputes: D<sub>z</sub>(x) = min( c(z,x)=50, c(z,y)+D<sub>y</sub>(x) = 1+1 ) = <strong>2</strong>. Nothing else changes → <strong>converged in 2 exchanges</strong>.',
+  ],
+  badSteps: [
+    'Same converged state: D<sub>y</sub>(x)=4 (direct), D<sub>z</sub>(x)=5 (via y). Now the <strong>bad news</strong>…',
+    '💥 The x–y link <strong>gets worse, from 4 to 60</strong>. y has to recompute its path to x.',
+    'y: D<sub>y</sub>(x) = min( 60, c(y,z)+D<sub>z</sub>(x) = 1+5 = <strong>6</strong> ) → it picks <strong>VIA Z</strong>! The problem: that "5" from z is <strong>STALE</strong> information — z’s path went THROUGH y. A <strong>routing loop</strong> has formed: packets to x bounce between y and z. 🔄',
+    'y advertises its new vector (6) to z…',
+    'z recomputes: D<sub>z</sub>(x) = min( 50, 1+6 ) = <strong>7</strong> (still via y). Its direct link of 50 isn’t worth it yet.',
+    'z advertises; y recomputes: min(60, 1+7) = <strong>8</strong>. See the pattern? They go up <strong>by 1</strong>, exchange after exchange…',
+    '<strong>Count-to-infinity</strong>: it takes <strong>~44 exchanges</strong> until D<sub>z</sub>(x) reaches 50 and z finally prefers its <strong>direct</strong> link. Only then does y take min(60, 1+50)=51 via z, and the loop is undone. That’s why <strong>RIP defines 16 = ∞</strong>: it bounds the damage.',
+    '<strong>Poisoned reverse</strong>: since z routes to x THROUGH y, it lies to y: "D<sub>z</sub>(x) = <strong>∞</strong>". With that, at the disaster step y would have computed min(60, 1+∞) = <strong>60 direct</strong>, with no loop. ⚠️ It solves <strong>2-node</strong> loops — loops of 3 or more are still possible.',
+  ],
+  goodDone: '<strong>Good news, fast</strong>: the improvement propagated in 2 exchanges. Try the "💥 Bad news" mode to see the dark side.',
+  badDone: '<strong>DV’s asymmetry</strong>: improvements in a few exchanges, deteriorations counting to infinity (44 here). Mitigations: <strong>poisoned reverse</strong> (2-node loops) and RIP’s <strong>16 = ∞</strong>. The real cure is link-state: a complete map, no second-hand information.',
+  goodIdle: 'Press ▶ Play: the x–y link improves and the news flies.',
+  badIdle: 'Press ▶ Play: the x–y link is about to get worse, and you’ll see y and z fool each other, counting up by 1.',
+};
+
 @Component({
   selector: 'app-dv-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,17 +177,17 @@ const BAD_STEPS: DvStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔄 Distance-Vector: buenas noticias rápidas, malas noticias lentas</div>
-          <div class="caption">Bellman-Ford con información de segunda mano — y el famoso count-to-infinity.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'good'" (click)="setMode('good')">📉 Buena noticia</button>
-            <button [class.on]="mode() === 'bad'" (click)="setMode('bad')">💥 Mala noticia</button>
+            <button [class.on]="mode() === 'good'" (click)="setMode('good')">{{ t().goodBtn }}</button>
+            <button [class.on]="mode() === 'bad'" (click)="setMode('bad')">{{ t().badBtn }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -148,16 +214,16 @@ const BAD_STEPS: DvStep[] = [
 
           @if (loopOn()) {
             <div class="loopbadge" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 13">
-              🔄 loop: los paquetes a x rebotan y ↔ z
+              {{ t().loop }}
             </div>
           }
           @if (poisonOn()) {
             <div class="poison" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 13">
-              🧪 z → y: "Dz(x) = ∞" (mentira piadosa)
+              {{ t().poison }}
             </div>
           }
 
-          <div class="gnode nx" [style.left.%]="x.x" [style.top.%]="x.y"><span class="nid">x</span><span class="nsub">destino</span></div>
+          <div class="gnode nx" [style.left.%]="x.x" [style.top.%]="x.y"><span class="nid">x</span><span class="nsub">{{ t().dest }}</span></div>
           <div class="gnode" [style.left.%]="y.x" [style.top.%]="y.y"><span class="nid">y</span><span class="nsub">Dy(x)={{ curDy() }}</span></div>
           <div class="gnode" [style.left.%]="z.x" [style.top.%]="z.y"><span class="nid">z</span><span class="nsub">Dz(x)={{ curDz() }}</span></div>
 
@@ -171,20 +237,17 @@ const BAD_STEPS: DvStep[] = [
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">Distancias hacia x, intercambio a intercambio</div>
-            <div class="trow th"><span>evento</span><span>Dy(x)</span><span>vía</span><span>Dz(x)</span><span>vía</span></div>
+            <div class="thead">{{ t().tableHead }}</div>
+            <div class="trow th"><span>{{ t().event }}</span><span>Dy(x)</span><span>{{ t().via }}</span><span>Dz(x)</span><span>{{ t().via }}</span></div>
             @for (r of visRows(); track $index) {
               <div class="trow" [class.looprow]="r.loop" [class.dotsrow]="r.dots">
-                <span class="ev">{{ r.ev }}</span>
+                <span class="ev">{{ word(r.ev) }}</span>
                 <span class="dv">{{ r.dy }}</span><span class="via">{{ r.dyVia }}</span>
-                <span class="dv">{{ r.dz }}</span><span class="via">{{ r.dzVia }}</span>
+                <span class="dv">{{ r.dz }}</span><span class="via">{{ word(r.dzVia) }}</span>
               </div>
             }
           </div>
-          <div class="note">
-            <b>La raíz del problema</b>: cada nodo confía en distancias <b>de segunda mano</b> sin saber POR DÓNDE pasan.
-            Dijkstra no sufre esto: cada nodo tiene el mapa completo (a cambio de floodear LSAs).
-          </div>
+          <div class="note" [innerHTML]="t().note"></div>
         </div>
       </div>
 
@@ -276,7 +339,7 @@ const BAD_STEPS: DvStep[] = [
     .trow.dotsrow { opacity: 0.6; text-align: center; }
     .ev { color: #8b95b5; } .dv { color: #ffd54f; font-weight: 800; text-align: center; } .via { color: #80d8ff; }
     .note { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.7rem; color: #8b95b5; line-height: 1.6; }
-    .note b { color: #cfe3ff; }
+    .note ::ng-deep b { color: #cfe3ff; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -296,6 +359,8 @@ const BAD_STEPS: DvStep[] = [
   `,
 })
 export class DvDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly x = X;
   readonly y = Y;
   readonly z = Z;
@@ -381,18 +446,17 @@ export class DvDetail extends SteppedAnim implements OnDestroy {
     return !!this.steps()[i].poison && this.progress() >= 1;
   }
 
+  word(s: string): string {
+    return this.t().words[s] ?? s;
+  }
+
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'good'
-        ? '<strong>Buenas noticias, rápido</strong>: la mejora se propagó en 2 intercambios. Probá el modo "💥 Mala noticia" para ver el lado oscuro.'
-        : '<strong>La asimetría de DV</strong>: mejoras en pocos intercambios, empeoramientos contando hasta el infinito (44 acá). Mitigación: <strong>poisoned reverse</strong> (loops de 2) y el <strong>16 = ∞</strong> de RIP. La cura de fondo es link-state: mapa completo, sin información de segunda mano.';
-    }
+    const t = this.t();
+    const good = this.mode() === 'good';
+    if (this.finished()) return good ? t.goodDone : t.badDone;
     const i = this.index();
-    if (i < 0)
-      return this.mode() === 'bad'
-        ? 'Presioná ▶ Play: el enlace x–y va a empeorar y vas a ver a y y z engañarse mutuamente, contando de a 1.'
-        : 'Presioná ▶ Play: el enlace x–y mejora y la noticia vuela.';
-    return this.steps()[i].msg;
+    if (i < 0) return good ? t.goodIdle : t.badIdle;
+    return (good ? t.goodSteps : t.badSteps)[i];
   });
 
   private ease(t: number): number {

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -79,6 +81,54 @@ const TERM_LINES = [
   { n: 3, ip: '198.51.100.10 ✔', rtt: '23.8 ms' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🗺 Traceroute en detalle: TTL + ICMP, con la terminal en vivo',
+  caption: 'Datagramas que mueren a propósito en cada salto — y la salida real que se va imprimiendo.',
+  yourPc: 'Tu PC',
+  dest: 'Destino',
+  closedPort: 'puerto UDP cerrado',
+  cmd: '$ traceroute www.ejemplo.com',
+  complete: '— traza completa: 3 saltos —',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Ruta mapeada</strong> con TTL creciente + dos tipos de ICMP: <strong>Time Exceeded (11)</strong> en cada salto intermedio y <strong>Port Unreachable (3)</strong> como señal de llegada. El mismo ICMP da vida a <code>ping</code> (Echo request/reply, tipos 8/0). En la vida real se mandan 3 sondas por TTL — por eso ves 3 tiempos por línea.',
+  idle: 'Presioná ▶ Play y mirá la terminal de la derecha: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🗺 Traceroute in detail: TTL + ICMP, with a live terminal',
+  caption: 'Datagrams that die on purpose at every hop — and the real output being printed as it goes.',
+  yourPc: 'Your PC',
+  dest: 'Destination',
+  closedPort: 'closed UDP port',
+  cmd: '$ traceroute www.example.com',
+  complete: '— trace complete: 3 hops —',
+  words: {
+    '$ traceroute www.ejemplo.com': '$ traceroute www.example.com',
+    'ICMP Time Exceeded (tipo 11)': 'ICMP Time Exceeded (type 11)',
+    'TTL=1 → ¡llega!': 'TTL=1 → it arrives!',
+    'ICMP Port Unreachable (tipo 3)': 'ICMP Port Unreachable (type 3)',
+  },
+  steps: [
+    'Traceroute wants to discover <strong>the route hop by hop</strong>. Its trick: send UDP datagrams (to an unlikely port, e.g. 33434) with an <strong>increasing TTL</strong>, and make them "die on purpose" at each router along the way.',
+    'First datagram: <strong>TTL=1</strong>. Every router decrements the TTL by 1…',
+    'R1 decrements: <strong>TTL=0 → it DISCARDS the datagram</strong>. But it doesn’t discard it silently: it notifies the source…',
+    '<strong>ICMP Time Exceeded</strong> — and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal →',
+    'Second datagram, <strong>TTL=2</strong>: this one survives R1…',
+    '…R1 decrements it to 1 and forwards it…',
+    '…and it dies at R2. Same mechanism: discard + ICMP notice.',
+    'Hop 2 identified: R2’s IP and its RTT are left in the terminal.',
+    'Third datagram, <strong>TTL=3</strong>…',
+    '…it gets past R1 (TTL=2)…',
+    '…gets past R2 (TTL=1) and <strong>REACHES the destination</strong>. But no process is listening on UDP port 33436…',
+    'The destination replies <strong>ICMP Port Unreachable</strong> (type 3, port code) — a <strong>DIFFERENT</strong> signal from Time Exceeded. That’s how traceroute knows it reached the end and stops.',
+  ],
+  done: '<strong>Route mapped</strong> with an increasing TTL + two kinds of ICMP: <strong>Time Exceeded (11)</strong> at every intermediate hop and <strong>Port Unreachable (3)</strong> as the arrival signal. The same ICMP powers <code>ping</code> (Echo request/reply, types 8/0). In real life 3 probes are sent per TTL — that’s why you see 3 times per line.',
+  idle: 'Press ▶ Play and watch the terminal on the right: every ICMP that comes back prints a line, just like the real traceroute.',
+};
+
 @Component({
   selector: 'app-traceroute-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,13 +136,13 @@ const TERM_LINES = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🗺 Traceroute en detalle: TTL + ICMP, con la terminal en vivo</div>
-          <div class="caption">Datagramas que mueren a propósito en cada salto — y la salida real que se va imprimiendo.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -112,7 +162,7 @@ const TERM_LINES = [
           </svg>
 
           <div class="node pcn" [class.active]="active(pc)" [style.left.%]="pc.x" [style.top.%]="pc.y">
-            <strong>💻 Tu PC</strong><small>traceroute</small>
+            <strong>💻 {{ t().yourPc }}</strong><small>traceroute</small>
           </div>
           <div class="node rn" [class.boom]="boomAt(r1)" [class.active]="active(r1)" [style.left.%]="r1.x" [style.top.%]="r1.y">
             <strong>🧭 R1</strong><small>10.0.0.1</small>
@@ -121,7 +171,7 @@ const TERM_LINES = [
             <strong>🧭 R2</strong><small>200.51.3.9</small>
           </div>
           <div class="node dstn" [class.active]="active(dst)" [style.left.%]="dst.x" [style.top.%]="dst.y">
-            <strong>🖥 Destino</strong><small>puerto UDP cerrado</small>
+            <strong>🖥 {{ t().dest }}</strong><small>{{ t().closedPort }}</small>
           </div>
 
           @if (card(); as c) {
@@ -135,7 +185,7 @@ const TERM_LINES = [
         <div class="term">
           <div class="tbar"><span class="dot1"></span><span class="dot2"></span><span class="dot3"></span> terminal</div>
           <div class="tbody">
-            <div class="tline cmd">$ traceroute www.ejemplo.com</div>
+            <div class="tline cmd">{{ t().cmd }}</div>
             <div class="tline dim">traceroute to 198.51.100.10, 30 hops max</div>
             @for (l of termLines(); track l.n) {
               <div class="tline" [class.flash]="l.flash">
@@ -143,7 +193,7 @@ const TERM_LINES = [
               </div>
             }
             @if (finished()) {
-              <div class="tline done">— traza completa: 3 saltos —</div>
+              <div class="tline done">{{ t().complete }}</div>
             }
             <div class="cursor">█</div>
           </div>
@@ -245,6 +295,8 @@ const TERM_LINES = [
   `,
 })
 export class TracerouteDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly pc = PC;
   readonly r1 = R1;
@@ -267,7 +319,7 @@ export class TracerouteDetail extends SteppedAnim implements OnDestroy {
     const s = STEPS[i];
     const p = this.ease(this.progress());
     return {
-      text: s.text,
+      text: this.t().words[s.text] ?? s.text,
       color: s.color ?? '#ffd54f',
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
@@ -304,12 +356,11 @@ export class TracerouteDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Ruta mapeada</strong> con TTL creciente + dos tipos de ICMP: <strong>Time Exceeded (11)</strong> en cada salto intermedio y <strong>Port Unreachable (3)</strong> como señal de llegada. El mismo ICMP da vida a <code>ping</code> (Echo request/reply, tipos 8/0). En la vida real se mandan 3 sondas por TTL — por eso ves 3 tiempos por línea.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play y mirá la terminal de la derecha: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

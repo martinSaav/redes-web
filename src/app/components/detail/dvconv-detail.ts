@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Convergencia de Distance-Vector (Bellman-Ford) — ejemplo clásico de Kurose (Fig. 5.6):
    3 nodos x, y, z. Costos: c(x,y)=2, c(y,z)=1, c(x,z)=7.
@@ -20,7 +22,8 @@ const INF = Infinity;
 interface RoundState {
   D: Record<NodeId, Record<NodeId, number>>; // estimación de cada nodo hacia cada destino
   changed: Record<NodeId, NodeId[]>; // celdas que cambiaron en esta ronda (para resaltar)
-  msg: string;
+  round: number; // 0 = initialization
+  ch: string; // the cells that changed, already formatted
   send?: NodeId[]; // nodos que "mandan" su vector al terminar la ronda (flechas)
   converged?: boolean;
 }
@@ -37,7 +40,8 @@ function computeRounds(): RoundState[] {
     {
       D: clone(init),
       changed: { x: [], y: [], z: [] },
-      msg: 'Ronda 0 — inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
+      round: 0,
+      ch: '',
       send: ['x', 'y', 'z'],
     },
   ];
@@ -70,10 +74,8 @@ function computeRounds(): RoundState[] {
         changed: { x: [], y: [], z: [] },
         send: [],
         converged: true,
-        msg:
-          '¡CONVERGIÓ! Esta ronda <strong>no cambió NINGUNA celda</strong> → las tablas son estables. Cada D<sub>v</sub>(dest) es ya el <strong>costo de camino mínimo</strong>. Le tomó ' +
-          (round - 1) +
-          ' ronda(s) de intercambio productiva(s).',
+        round,
+        ch: '',
       });
       break;
     }
@@ -87,10 +89,8 @@ function computeRounds(): RoundState[] {
       D: clone(next),
       changed,
       send: ['x', 'y', 'z'],
-      msg:
-        'Ronda ' + round + ' — cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
-        '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
-        'Cambió: <strong>' + chParts.join(', ') + '</strong>. Vuelven a mandar sus vectores.',
+      round,
+      ch: chParts.join(', '),
     });
     cur = next;
     round++;
@@ -113,6 +113,68 @@ const POS: Record<NodeId, { x: number; y: number }> = {
   z: { x: 50, y: 82 },
 };
 
+const ES = {
+  ...COMMON_ES,
+  title: '🧮 Distance-Vector convergiendo (Bellman-Ford, Fig. 5.6 del Kurose)',
+  caption: 'Cada nodo arranca sabiendo solo a sus vecinos. Mirá las 3 tablas converger ronda a ronda.',
+  tableOf: 'tabla de',
+  to: 'a →',
+  cost: 'costo',
+  oneTable: '1 tabla = 1 router',
+  believes: '(lo que ese router cree saber)',
+  dests: 'destinos',
+  minCost: 'costo mínimo estimado',
+  self: 'a sí mismo',
+  unknown: 'aún no sabe',
+  changed: 'cambió esta ronda',
+  traveling: 'vector viajando',
+  init: 'Ronda 0 — inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
+  round: (n: number, ch: string) =>
+    'Ronda ' + n + ' — cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
+    '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
+    'Cambió: <strong>' + ch + '</strong>. Vuelven a mandar sus vectores.',
+  converged: (n: number) =>
+    '¡CONVERGIÓ! Esta ronda <strong>no cambió NINGUNA celda</strong> → las tablas son estables. Cada D<sub>v</sub>(dest) es ya el <strong>costo de camino mínimo</strong>. Le tomó ' +
+    n + ' ronda(s) de intercambio productiva(s).',
+  doneExtra: ' <strong>Buenas noticias viajan rápido</strong>; las malas (caída de enlace) pueden gatillar el count-to-infinity — ese caso está en el otro diagrama.',
+  idle: 'Presioná ▶ Play: cada nodo empieza sabiendo solo a sus vecinos, y con Bellman-Ford converge al costo mínimo hacia todos.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🧮 Distance-vector converging (Bellman-Ford, Kurose Fig. 5.6)',
+  caption: 'Each node starts out knowing only its neighbors. Watch the 3 tables converge round by round.',
+  tableOf: 'table of',
+  to: 'to →',
+  cost: 'cost',
+  oneTable: '1 table = 1 router',
+  believes: '(what that router believes it knows)',
+  dests: 'destinations',
+  minCost: 'estimated least cost',
+  self: 'to itself',
+  unknown: 'not known yet',
+  changed: 'changed this round',
+  traveling: 'vector in transit',
+  init: 'Round 0 — initialization: each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
+  round: (n, ch) =>
+    'Round ' + n + ' — each node applies <strong>Bellman-Ford</strong> to the vectors it received: ' +
+    '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
+    'Changed: <strong>' + ch + '</strong>. They send their vectors again.',
+  converged: (n) =>
+    'CONVERGED! This round <strong>changed NO cell at all</strong> → the tables are stable. Every D<sub>v</sub>(dest) is now the <strong>least-cost path cost</strong>. It took ' +
+    n + ' productive exchange round(s).',
+  doneExtra: ' <strong>Good news travels fast</strong>; bad news (a link failure) can trigger count-to-infinity — that case is in the other diagram.',
+  idle: 'Press ▶ Play: each node starts out knowing only its neighbors, and with Bellman-Ford converges to the least cost towards all of them.',
+};
+
+type Text = typeof ES;
+
+function roundMsg(t: Text, r: RoundState): string {
+  if (r.converged) return t.converged(r.round - 1);
+  if (r.round === 0) return t.init;
+  return t.round(r.round, r.ch);
+}
+
 @Component({
   selector: 'app-dvconv-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,13 +182,13 @@ const POS: Record<NodeId, { x: number; y: number }> = {
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🧮 Distance-Vector convergiendo (Bellman-Ford, Fig. 5.6 del Kurose)</div>
-          <div class="caption">Cada nodo arranca sabiendo solo a sus vecinos. Mirá las 3 tablas converger ronda a ronda.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -162,13 +224,13 @@ const POS: Record<NodeId, { x: number; y: number }> = {
         <div class="tables">
           @for (n of nodes; track n) {
             <div class="dtable" [class]="'t-' + n">
-              <div class="dthead">tabla de <b>{{ n }}</b> · D<sub>{{ n }}</sub>(·)</div>
+              <div class="dthead">{{ t().tableOf }} <b>{{ n }}</b> · D<sub>{{ n }}</sub>(·)</div>
               <div class="dtrow th">
-                <span class="dest">a →</span>
+                <span class="dest">{{ t().to }}</span>
                 @for (d of nodes; track d) { <span class="cell">{{ d }}</span> }
               </div>
               <div class="dtrow">
-                <span class="dest">costo</span>
+                <span class="dest">{{ t().cost }}</span>
                 @for (d of nodes; track d) {
                   <span class="cell" [class.self]="d === n" [class.chg]="isChanged(n, d)">{{ cellVal(n, d) }}</span>
                 }
@@ -179,10 +241,10 @@ const POS: Record<NodeId, { x: number; y: number }> = {
       </div>
 
       <div class="legend">
-        <span class="lg"><b>1 tabla = 1 router</b> (lo que ese router cree saber)</span>
-        <span class="lg"><span class="sw dest-sw">a →</span> destinos · <span class="sw cost-sw">costo</span> costo mínimo estimado</span>
-        <span class="lg"><span class="sw zero-sw">0</span> a sí mismo · <span class="sw inf-sw">∞</span> aún no sabe</span>
-        <span class="lg"><span class="sw chg-sw">7→3</span> cambió esta ronda · <span class="dot-sw"></span> vector viajando</span>
+        <span class="lg"><b>{{ t().oneTable }}</b> {{ t().believes }}</span>
+        <span class="lg"><span class="sw dest-sw">{{ t().to }}</span> {{ t().dests }} · <span class="sw cost-sw">{{ t().cost }}</span> {{ t().minCost }}</span>
+        <span class="lg"><span class="sw zero-sw">0</span> {{ t().self }} · <span class="sw inf-sw">∞</span> {{ t().unknown }}</span>
+        <span class="lg"><span class="sw chg-sw">7→3</span> {{ t().changed }} · <span class="dot-sw"></span> {{ t().traveling }}</span>
       </div>
 
       <div class="status" [class.done]="finished() || cur()?.converged" [class.idle]="index() < 0">
@@ -260,6 +322,8 @@ const POS: Record<NodeId, { x: number; y: number }> = {
   `,
 })
 export class DvconvDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly rounds = ROUNDS;
   readonly nodes = NODES;
   readonly pos = POS;
@@ -314,13 +378,11 @@ export class DvconvDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      const last = ROUNDS[ROUNDS.length - 1];
-      return last.msg + ' <strong>Buenas noticias viajan rápido</strong>; las malas (caída de enlace) pueden gatillar el count-to-infinity — ese caso está en el otro diagrama.';
-    }
+    const t = this.t();
+    if (this.finished()) return roundMsg(t, ROUNDS[ROUNDS.length - 1]) + t.doneExtra;
     const c = this.cur();
-    if (!c) return 'Presioná ▶ Play: cada nodo empieza sabiendo solo a sus vecinos, y con Bellman-Ford converge al costo mínimo hacia todos.';
-    return c.msg;
+    if (!c) return t.idle;
+    return roundMsg(t, c);
   });
 
   ngOnDestroy(): void {

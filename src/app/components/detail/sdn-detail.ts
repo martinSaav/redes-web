@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -102,6 +104,66 @@ interface FlowRow {
 const TABLE_V1: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 2 (s2)', counters: '1 pkt' };
 const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 3 (s3)', counters: '412 pkts' };
 
+const ES = {
+  ...COMMON_ES,
+  title: '🎛 SDN: packet-in, flow-mod y la caída de enlace en vivo',
+  caption: 'El control plane sale de los routers y se vuelve un programa con la foto completa de la red.',
+  app: '🧠 app de ruteo (Dijkstra)',
+  northbound: 'API northbound',
+  down: '💥 caído',
+  controller: '🎛 Controlador SDN',
+  globalView: 'vista global · ONOS / OpenDaylight',
+  tableHead: '📋 Flow table de s1 (OpenFlow)',
+  counters: 'cont.',
+  empty: '(vacía — todo paquete nuevo genera packet-in)',
+  foot: 'match sobre campos de <b>L2/L3/L4</b> (con wildcards) · actions: <b>forward · drop · modify-field · al controlador</b>',
+  msgsHead: '✉️ Mensajes OpenFlow',
+  msgs: ['switch → controlador: "no sé qué hacer"', 'switch → controlador: "se cayó un puerto"', 'controlador → switch: "instalá esta regla"'],
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>SDN en una frase</strong>: separar el data plane (switches con flow tables) del control plane (controlador + apps) y comunicarlos por <strong>OpenFlow</strong>. Ventajas: gestión central coherente, <strong>programabilidad</strong>, innovación sin tocar hardware. Tensiones: el controlador como punto crítico (→ se replica) y la latencia del lazo switch↔controlador.',
+  idle: 'Presioná ▶ Play: primer paquete sin regla → packet-in → la app decide → flow-mods… y después rompemos un enlace para ver el recálculo centralizado.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🎛 SDN: packet-in, flow-mod and a live link failure',
+  caption: 'The control plane moves out of the routers and becomes a program with the full picture of the network.',
+  app: '🧠 routing app (Dijkstra)',
+  northbound: 'northbound API',
+  down: '💥 down',
+  controller: '🎛 SDN controller',
+  globalView: 'global view · ONOS / OpenDaylight',
+  tableHead: '📋 s1’s flow table (OpenFlow)',
+  counters: 'count.',
+  empty: '(empty — every new packet triggers a packet-in)',
+  foot: 'match on <b>L2/L3/L4</b> fields (with wildcards) · actions: <b>forward · drop · modify-field · to the controller</b>',
+  msgsHead: '✉️ OpenFlow messages',
+  msgs: ['switch → controller: "I don’t know what to do"', 'switch → controller: "a port went down"', 'controller → switch: "install this rule"'],
+  words: {
+    '📦 → destino': '📦 → destination',
+    'forward → puerto 2 (s2)': 'forward → port 2 (s2)',
+    'forward → puerto 3 (s3)': 'forward → port 3 (s3)',
+  },
+  steps: [
+    'The SDN architecture in three floors: at the bottom, <strong>"dumb" switches</strong> that only do match+action; in the middle, the logically centralized <strong>controller</strong> (physically replicated) with the <strong>global view</strong>; on top, the <strong>network apps</strong> (Dijkstra as an app!) over the northbound API. The dashed purple lines are the <strong>OpenFlow (southbound)</strong> channel.',
+    'A packet arrives at <strong>s1</strong>… and its flow table is <strong>EMPTY</strong>: no entry matches. What does a switch that doesn’t know do?',
+    '<strong>PACKET-IN</strong>: it sends the packet to the controller over the OpenFlow channel — "what do I do with this?". (It only happens with the FIRST packet of the flow.)',
+    'The controller checks its <strong>global view of the topology</strong> and the <strong>routing app</strong> (northbound) runs Dijkstra: the best path to 10.0.4/24 is <strong>s1 → s2 → s4</strong>.',
+    '<strong>FLOW-MOD</strong>: it installs the rule <code>match: dst 10.0.4/24 → action: forward</code> on <strong>ALL the switches along the path</strong> in one go. Look at s1’s flow table →',
+    'Now the packet (and ALL the following ones in the flow) <strong>match in hardware</strong> and fly through without bothering the controller…',
+    '…s2 → s4 and out. Conceptual bonus: with other rules, the <strong>same box</strong> is a router (match IP), a switch (match MAC), a firewall (action: drop) or a NAT (action: modify-field).',
+    '💥 <strong>The s2–s4 link goes down!</strong> In the classic world, OSPF’s distributed reconvergence would now kick in. Here…',
+    '…the switch reports it with <strong>PORT-STATUS</strong>: "one of my ports died". The controller updates its view of the topology.',
+    'The routing app <strong>recomputes</strong> with the new topology: the path is now <strong>s1 → s3 → s4</strong>. One program with the full picture — no distributed negotiation.',
+    'New <strong>flow-mods</strong>: on s1 the rule <strong>changes its action</strong> (it now goes out the port towards s3) and s3 gets its own. s1’s table is updated →',
+    'Traffic keeps flowing along the new path…',
+    '…s3 → s4. Failure detected, route recomputed and installed, <strong>without any switch having "talked" to another switch</strong>. What a thousand negotiating routers used to do, one program did.',
+  ],
+  done: '<strong>SDN in one sentence</strong>: separate the data plane (switches with flow tables) from the control plane (controller + apps) and connect them through <strong>OpenFlow</strong>. Advantages: coherent central management, <strong>programmability</strong>, innovation without touching hardware. Tensions: the controller as a critical point (→ it gets replicated) and the latency of the switch↔controller loop.',
+  idle: 'Press ▶ Play: first packet with no rule → packet-in → the app decides → flow-mods… and then we break a link to see the centralized recomputation.',
+};
+
 @Component({
   selector: 'app-sdn-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,13 +171,13 @@ const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward →
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎛 SDN: packet-in, flow-mod y la caída de enlace en vivo</div>
-          <div class="caption">El control plane sale de los routers y se vuelve un programa con la foto completa de la red.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -129,7 +191,7 @@ const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward →
       <div class="board">
         <div class="canvas">
           <!-- app northbound -->
-          <div class="app" [class.hot]="appHot()">🧠 app de ruteo (Dijkstra) <small>API northbound</small></div>
+          <div class="app" [class.hot]="appHot()">{{ t().app }} <small>{{ t().northbound }}</small></div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <!-- enlaces de datos -->
@@ -145,11 +207,11 @@ const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward →
           </svg>
 
           @if (linkDown()) {
-            <div class="downmark" [style.left.%]="(s2.x + s4.x) / 2" [style.top.%]="(s2.y + s4.y) / 2">💥 caído</div>
+            <div class="downmark" [style.left.%]="(s2.x + s4.x) / 2" [style.top.%]="(s2.y + s4.y) / 2">{{ t().down }}</div>
           }
 
           <div class="node ctrln" [class.active]="activeN(ctrl)" [class.hot]="appHot()" [style.left.%]="ctrl.x" [style.top.%]="ctrl.y">
-            <strong>🎛 Controlador SDN</strong><small>vista global · ONOS / OpenDaylight</small>
+            <strong>{{ t().controller }}</strong><small>{{ t().globalView }}</small>
           </div>
           <div class="node swn" [class.active]="activeN(s1)" [style.left.%]="s1.x" [style.top.%]="s1.y"><strong>s1</strong><small>match+action</small></div>
           <div class="node swn" [class.active]="activeN(s2)" [style.left.%]="s2.x" [style.top.%]="s2.y"><strong>s2</strong><small>match+action</small></div>
@@ -166,25 +228,25 @@ const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward →
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">📋 Flow table de s1 (OpenFlow)</div>
-            <div class="frow th"><span>match</span><span>action</span><span>cont.</span></div>
+            <div class="thead">{{ t().tableHead }}</div>
+            <div class="frow th"><span>match</span><span>action</span><span>{{ t().counters }}</span></div>
             @if (flowRow(); as r) {
               <div class="frow" [class.flash]="tableFlash()">
                 <span class="fm">{{ r.match }}</span>
-                <span class="fa">{{ r.action }}</span>
+                <span class="fa">{{ t().words[r.action] ?? r.action }}</span>
                 <span class="fc">{{ r.counters }}</span>
               </div>
             } @else {
-              <div class="tempty">(vacía — todo paquete nuevo genera packet-in)</div>
+              <div class="tempty">{{ t().empty }}</div>
             }
-            <div class="tfoot">match sobre campos de <b>L2/L3/L4</b> (con wildcards) · actions: <b>forward · drop · modify-field · al controlador</b></div>
+            <div class="tfoot" [innerHTML]="t().foot"></div>
           </div>
 
           <div class="msgs">
-            <div class="mhead">✉️ Mensajes OpenFlow</div>
-            <div class="mline"><b class="p">packet-in</b> switch → controlador: "no sé qué hacer"</div>
-            <div class="mline"><b class="r">port-status</b> switch → controlador: "se cayó un puerto"</div>
-            <div class="mline"><b class="g">flow-mod</b> controlador → switch: "instalá esta regla"</div>
+            <div class="mhead">{{ t().msgsHead }}</div>
+            <div class="mline"><b class="p">packet-in</b> {{ t().msgs[0] }}</div>
+            <div class="mline"><b class="r">port-status</b> {{ t().msgs[1] }}</div>
+            <div class="mline"><b class="g">flow-mod</b> {{ t().msgs[2] }}</div>
           </div>
         </div>
       </div>
@@ -278,7 +340,7 @@ const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward →
     .fm { color: #80d8ff; } .fa { color: #7ee787; } .fc { color: #8b95b5; text-align: right; }
     .tempty { color: #5c6a8e; font-style: italic; font-size: 0.7rem; padding: 6px; }
     .tfoot { margin-top: 6px; border-top: 1px solid #232b3e; padding-top: 6px; font-size: 0.6rem; color: #8b95b5; line-height: 1.55; }
-    .tfoot b { color: #cfe3ff; }
+    .tfoot ::ng-deep b { color: #cfe3ff; }
 
     .msgs { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .mhead { font-weight: 700; font-size: 0.78rem; color: #79c0ff; margin-bottom: 6px; }
@@ -304,6 +366,8 @@ const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward →
   `,
 })
 export class SdnDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly ctrl = CTRL;
   readonly s1 = S1;
@@ -326,7 +390,7 @@ export class SdnDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return [];
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
-      text: c.text,
+      text: this.t().words[c.text] ?? c.text,
       color: c.color ?? '#ffd54f',
       x: c.from.x + (c.to.x - c.from.x) * p,
       y: c.from.y + (c.to.y - c.from.y) * p,
@@ -392,12 +456,11 @@ export class SdnDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>SDN en una frase</strong>: separar el data plane (switches con flow tables) del control plane (controlador + apps) y comunicarlos por <strong>OpenFlow</strong>. Ventajas: gestión central coherente, <strong>programabilidad</strong>, innovación sin tocar hardware. Tensiones: el controlador como punto crítico (→ se replica) y la latencia del lazo switch↔controlador.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: primer paquete sin regla → packet-in → la app decide → flow-mods… y después rompemos un enlace para ver el recálculo centralizado.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

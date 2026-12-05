@@ -44,8 +44,9 @@ const CLOS_L: L[] = [
 ];
 
 const ES = {
-  title: '🏢 Redes de datacenter: jerarquía vs topología interconectada (§6.6)',
+  title: 'Redes de datacenter: jerarquía vs topología interconectada (§6.6)',
   caption: 'Racks 1–4 le mandan a racks 5–8 (10 hosts por rack). ¿A cuánto le llega a cada flujo?',
+  mode: 'Topología',
   hier: 'Jerárquica (Fig. 6.30)',
   clos: 'Interconectada / Clos (Fig. 6.31)',
   neck: '100 Gbps · cuello',
@@ -63,8 +64,9 @@ const ES = {
 };
 
 const EN: typeof ES = {
-  title: '🏢 Datacenter networks: hierarchy vs highly interconnected topology (§6.6)',
+  title: 'Datacenter networks: hierarchy vs highly interconnected topology (§6.6)',
   caption: 'Racks 1–4 send to racks 5–8 (10 hosts per rack). How much does each flow get?',
+  mode: 'Topology',
   hier: 'Hierarchical (Fig. 6.30)',
   clos: 'Interconnected / Clos (Fig. 6.31)',
   neck: '100 Gbps · bottleneck',
@@ -91,9 +93,9 @@ const EN: typeof ES = {
           <div class="title">{{ t().title }}</div>
           <div class="caption">{{ t().caption }}</div>
         </div>
-        <div class="mode">
-          <button [class.on]="topo() === 'hier'" (click)="topo.set('hier')">{{ t().hier }}</button>
-          <button [class.on]="topo() === 'clos'" (click)="topo.set('clos')">{{ t().clos }}</button>
+        <div class="seg" role="group" [attr.aria-label]="t().mode">
+          <button type="button" [class.on]="topo() === 'hier'" [attr.aria-pressed]="topo() === 'hier'" (click)="topo.set('hier')">{{ t().hier }}</button>
+          <button type="button" [class.on]="topo() === 'clos'" [attr.aria-pressed]="topo() === 'clos'" (click)="topo.set('clos')">{{ t().clos }}</button>
         </div>
       </div>
 
@@ -144,45 +146,33 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .mode { display: flex; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 0.76rem; }
-    .mode button.on { background: #a78bfa; color: #160d2b; }
-
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
-    .net { flex: 1 1 340px; min-width: 0; background: radial-gradient(ellipse at 50% 40%, #1d2538 0%, #151b29 80%); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+    .net { flex: 1 1 340px; min-width: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; }
     .net svg { width: 100%; height: auto; display: block; }
-    .lk { stroke: #3d4760; stroke-width: 1.2; }
-    .lk.hot { stroke: #ffd54f; stroke-width: 2; }
-    .nd { stroke-width: 1.2; }
-    .nd.br, .nd.ar { fill: #3949ab; stroke: #7986cb; }
-    .nd.t1 { fill: #6d28d9; stroke: #c792ea; }
-    .nd.t2 { fill: #0e7490; stroke: #67e8f9; }
-    .nd.tor { fill: #2e7d32; stroke: #7ee787; }
-    .nd.lb { fill: #b45309; stroke: #ffd54f; }
-    .nl { fill: #fff; font-size: 9px; font-weight: 700; text-anchor: middle; }
-    .rack { fill: #1a2132; stroke: #4a5878; stroke-width: 1; }
-    .cap { fill: #5c6a8e; font-size: 8.5px; text-anchor: middle; }
-    .neck { fill: #ff8a80; font-size: 8.5px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
-    .neck2 { fill: #7ee787; font-size: 9px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
+    .lk { stroke: var(--st-idle-line); stroke-width: 1.2; }
+    /* links that carry the inter-rack flows */
+    .lk.hot { stroke: var(--st-act); stroke-width: 2; }
+    /* switch tiers and the load balancer are told apart by their label, not by colour */
+    .nd { stroke-width: 1.2; fill: var(--w-card); stroke: var(--st-idle-line); }
+    .nl { fill: var(--text); font-size: 9px; font-weight: 700; text-anchor: middle; }
+    .rack { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1; }
+    .cap { fill: var(--st-idle); font-size: 8.5px; text-anchor: middle; }
+    .neck { fill: var(--st-dead-fg); font-size: 8.5px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
+    .neck2 { fill: var(--st-ok-fg); font-size: 9px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
 
     .side { flex: 1 1 240px; min-width: 0; }
-    .panel { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 11px; height: 100%; box-sizing: border-box; }
+    .panel { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 11px; height: 100%; box-sizing: border-box; }
     .sl { display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem; color: var(--text-dim); }
-    .sl b { color: #ffd54f; font-family: Consolas, monospace; }
-    .sl input { width: 100%; accent-color: #a78bfa; }
+    .sl b { color: var(--text); font-family: Consolas, monospace; }
+    .sl input { width: 100%; accent-color: var(--st-act); }
     .calc { margin-top: 10px; }
-    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; padding: 4px 0; border-bottom: 1px dashed #232b3e; }
-    .kv span { color: var(--text-dim); } .kv b { color: #cfe3ff; font-family: Consolas, monospace; white-space: nowrap; }
-    .kv.big { border-bottom: none; font-size: 0.86rem; } .kv.big b { color: #7ee787; } .kv.big b.bad { color: #ff8a80; }
-    .bar { height: 10px; background: #1a2132; border: 1px solid #2d3750; border-radius: 5px; overflow: hidden; margin-top: 6px; }
-    .fill { height: 100%; background: #2ea043; transition: width 0.25s; } .fill.bad { background: #e5534b; }
+    .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; padding: 4px 0; border-bottom: 1px dashed var(--w-line); }
+    .kv span { color: var(--text-dim); } .kv b { color: var(--text); font-family: Consolas, monospace; white-space: nowrap; }
+    .kv.big { border-bottom: none; font-size: 0.86rem; } .kv.big b { color: var(--st-ok-fg); } .kv.big b.bad { color: var(--st-dead-fg); }
+    .bar { height: 10px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 5px; overflow: hidden; margin-top: 6px; }
+    .fill { height: 100%; background: var(--st-ok); transition: width 0.25s; } .fill.bad { background: var(--st-dead); }
     .note { margin-top: 7px; font-size: 0.7rem; color: var(--text-dim); line-height: 1.4; }
 
-    .status { margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; font-size: 0.93rem; line-height: 1.5; }
   `,
 })
 export class DcDetail {

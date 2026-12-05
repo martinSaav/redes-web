@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface CStep {
   aTo: number; // fracción del bus cubierta por la señal de A (desde la izq.)
@@ -33,7 +35,7 @@ const STEPS: CStep[] = [
     aTo: 0.6,
     bTo: 0.6,
     collision: true,
-    msg: 'Las dos señales se <strong>encuentran</strong> en el medio → <strong>COLISIÓN</strong> 💥. Lo que hay en el cable ya no es lo que ninguna transmitió: la energía es anómala.',
+    msg: 'Las dos señales se <strong>encuentran</strong> en el medio → <strong>COLISIÓN</strong>. Lo que hay en el cable ya no es lo que ninguna transmitió: la energía es anómala.',
   },
   {
     aTo: 0.85,
@@ -53,7 +55,7 @@ const STEPS: CStep[] = [
     bTo: 1,
     roll: true,
     win: true,
-    msg: 'B (K=0) espera <strong>0</strong> → retransmite <strong>ya</strong>. A (K=1) espera 512 tiempos de bit. Ahora el canal está libre para B: <strong>transmite sin colisión</strong> ✔. Cuando A despierte, escuchará ocupado y esperará.',
+    msg: 'B (K=0) espera <strong>0</strong> → retransmite <strong>ya</strong>. A (K=1) espera 512 tiempos de bit. Ahora el canal está libre para B: <strong>transmite sin colisión</strong>. Cuando A despierte, escuchará ocupado y esperará.',
   },
 ];
 
@@ -80,9 +82,9 @@ const BUS_X0 = 12; // x de A
 
 const ES = {
   ...COMMON_ES,
-  title: '📡 CSMA/CD: colisión en el bus + backoff exponencial',
+  title: 'CSMA/CD: colisión en el bus + backoff exponencial',
   caption: 'Escuchar antes de hablar, detectar el choque mientras transmitís, y sortear cuánto esperar.',
-  rollHead: '🎲 Sorteo de backoff',
+  rollHead: 'Sorteo de backoff',
   collisionNo: 'Colisión n.º',
   range: 'rango',
   waits: 'espera',
@@ -91,15 +93,15 @@ const ES = {
   maxWait: 'espera máx.',
   foot: 'K se toma de <b>{0 … 2<sup>min(n,10)</sup> − 1}</b> · 512 tiempos de bit ≈ <b>51,2 µs</b> a 10 Mbps · tras <b>16</b> intentos, se abandona la trama.',
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Trama de B entregada.</strong> Las 3 patas de CSMA/CD: <strong>escuchar</strong> antes (carrier sense), <strong>detectar</strong> la colisión transmitiendo (solo en cable) y <strong>backoff exponencial</strong> para no volver a chocar. ⚠️ En WiFi NO se puede detectar mientras se transmite (no se escucha a sí mismo / terminal oculto) → por eso usa CSMA/<strong>CA</strong> (avoidance) con RTS/CTS.',
-  idle: 'Presioná ▶ Play: mirá cómo A y B chocan por el retardo de propagación, y cómo el backoff exponencial decide quién reintenta primero.',
+  done: '<strong>Trama de B entregada.</strong> Las 3 patas de CSMA/CD: <strong>escuchar</strong> antes (carrier sense), <strong>detectar</strong> la colisión transmitiendo (solo en cable) y <strong>backoff exponencial</strong> para no volver a chocar. En WiFi NO se puede detectar mientras se transmite (no se escucha a sí mismo / terminal oculto) → por eso usa CSMA/<strong>CA</strong> (avoidance) con RTS/CTS.',
+  idle: 'Presioná Reproducir: mirá cómo A y B chocan por el retardo de propagación, y cómo el backoff exponencial decide quién reintenta primero.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '📡 CSMA/CD: a collision on the bus + exponential backoff',
+  title: 'CSMA/CD: a collision on the bus + exponential backoff',
   caption: 'Listen before talking, detect the crash while you transmit, and draw lots for how long to wait.',
-  rollHead: '🎲 Backoff draw',
+  rollHead: 'Backoff draw',
   collisionNo: 'Collision no.',
   range: 'range',
   waits: 'waits',
@@ -111,18 +113,19 @@ const EN: typeof ES = {
     'Classic Ethernet: a <strong>shared bus</strong> (half-duplex). A and B each have a frame to send. The channel is silent.',
     '<strong>A listens</strong> to the channel (Carrier Sense): idle → it <strong>transmits</strong>. Its signal starts propagating along the cable at a finite speed.',
     'B also wants to send. Since it is <strong>far away</strong>, A’s signal <strong>hasn’t reached it yet</strong> (propagation delay) → B hears “idle” and <strong>transmits too</strong>. This is the Achilles’ heel.',
-    'The two signals <strong>meet</strong> in the middle → <strong>COLLISION</strong> 💥. What is on the cable is no longer what either of them transmitted: the energy is abnormal.',
+    'The two signals <strong>meet</strong> in the middle → <strong>COLLISION</strong>. What is on the cable is no longer what either of them transmitted: the energy is abnormal.',
     'Since they listen WHILE they transmit (Collision <strong>Detection</strong>, only possible on a cable), <strong>both detect</strong> the collision. They send a <strong>jam</strong> signal (reinforcement) so that EVERYONE finds out, and <strong>abort</strong>.',
     '<strong>Binary exponential backoff</strong>: after collision no. <strong>1</strong>, each station draws K uniformly from <strong>{0, 1}</strong> and waits <strong>K × 512</strong> bit times before retrying. A draws <strong>K=1</strong>, B draws <strong>K=0</strong>.',
-    'B (K=0) waits <strong>0</strong> → retransmits <strong>right away</strong>. A (K=1) waits 512 bit times. Now the channel is free for B: it <strong>transmits without a collision</strong> ✔. When A wakes up, it will hear the channel busy and wait.',
+    'B (K=0) waits <strong>0</strong> → retransmits <strong>right away</strong>. A (K=1) waits 512 bit times. Now the channel is free for B: it <strong>transmits without a collision</strong>. When A wakes up, it will hear the channel busy and wait.',
   ],
-  done: '<strong>B’s frame delivered.</strong> The 3 legs of CSMA/CD: <strong>listen</strong> first (carrier sense), <strong>detect</strong> the collision while transmitting (only on a cable) and <strong>exponential backoff</strong> to avoid crashing again. ⚠️ In WiFi you CAN’T detect while transmitting (a station can’t hear itself / hidden terminal) → that’s why it uses CSMA/<strong>CA</strong> (avoidance) with RTS/CTS.',
-  idle: 'Press ▶ Play: watch how A and B collide because of the propagation delay, and how exponential backoff decides who retries first.',
+  done: '<strong>B’s frame delivered.</strong> The 3 legs of CSMA/CD: <strong>listen</strong> first (carrier sense), <strong>detect</strong> the collision while transmitting (only on a cable) and <strong>exponential backoff</strong> to avoid crashing again. In WiFi you CAN’T detect while transmitting (a station can’t hear itself / hidden terminal) → that’s why it uses CSMA/<strong>CA</strong> (avoidance) with RTS/CTS.',
+  idle: 'Press Play: watch how A and B collide because of the propagation delay, and how exponential backoff decides who retries first.',
 };
 
 @Component({
   selector: 'app-csmacd-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -131,16 +134,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -151,7 +145,7 @@ const EN: typeof ES = {
           <div class="awave" [style.left.%]="busX0" [style.width.%]="aWidth()"></div>
           <div class="bwave" [style.left.%]="bLeft()" [style.width.%]="bWidth()"></div>
           @if (collisionZone(); as cz) {
-            <div class="collision" [style.left.%]="cz.left" [style.width.%]="cz.width">💥</div>
+            <div class="collision" [style.left.%]="cz.left" [style.width.%]="cz.width"></div>
           }
 
           <div class="stn a" [class.tx]="aTx()" [class.boom]="boom()" [style.left.%]="busX0">
@@ -164,7 +158,7 @@ const EN: typeof ES = {
           </div>
 
           @if (jamming()) {
-            <div class="jam">⚡ JAM ⚡</div>
+            <div class="jam">JAM</div>
           }
         </div>
 
@@ -197,51 +191,24 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 190px;
-      background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
-    .bus { position: absolute; left: 12%; right: 12%; top: 50%; height: 6px; transform: translateY(-50%); background: #39445f; border-radius: 3px; }
+    .bus { position: absolute; left: 12%; right: 12%; top: 50%; height: 6px; transform: translateY(-50%); background: var(--st-idle-line); border-radius: 3px; }
     .awave, .bwave { position: absolute; top: 50%; height: 12px; transform: translateY(-50%); border-radius: 3px; transition: none; z-index: 1; }
-    .awave { background: linear-gradient(90deg, #1f6feb, #58a6ff); box-shadow: 0 0 10px #1f6feb88; }
-    .bwave { background: linear-gradient(90deg, #a78bfa, #7c4dff); box-shadow: 0 0 10px #7c4dff88; }
+    /* both signals are frames in flight: active */
+    .awave, .bwave { background: var(--st-act); }
     .collision {
       position: absolute; top: 50%; height: 20px; transform: translateY(-50%); z-index: 2;
-      background: repeating-linear-gradient(45deg, #ef5350, #ef5350 4px, #ff8a80 4px, #ff8a80 8px);
-      box-shadow: 0 0 16px #ef5350; border-radius: 3px;
+      background: var(--st-dead);
+      border-radius: 3px;
       display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
       animation: buzz 0.3s linear infinite;
     }
@@ -251,54 +218,42 @@ const EN: typeof ES = {
       position: absolute; top: 50%; transform: translate(-50%, -50%); z-index: 3;
       width: 44px; min-height: 44px; border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      background: #546e7a; border: 2px solid #6b7f89; box-shadow: 0 3px 8px rgba(0,0,0,0.4);
-      transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+      background: var(--w-card); border: 2px solid var(--st-idle-line);
+      transition: background 0.25s, border-color 0.25s;
     }
-    .stn strong { color: #fff; font-size: 0.95rem; }
-    .stn.a.tx { background: #1565c0; border-color: #58a6ff; box-shadow: 0 0 16px rgba(88,166,255,0.6); }
-    .stn.b.tx { background: #5e35b1; border-color: #a78bfa; box-shadow: 0 0 16px rgba(167,139,250,0.6); }
-    .stn.boom { background: #b23b3b; border-color: #ef5350; box-shadow: 0 0 18px rgba(239,83,80,0.7); }
-    .stn.b.win { background: #2e7d32; border-color: #7ee787; box-shadow: 0 0 16px rgba(126,231,135,0.6); }
-    .stn .k { font-size: 0.55rem; font-family: Consolas, monospace; color: #ffd54f; background: #0b0f19; border-radius: 4px; padding: 0 4px; }
-    .stn .k.win { color: #7ee787; }
+    .stn strong { color: var(--text); font-size: 0.95rem; }
+    .stn.tx { background: var(--st-act-bg); border-color: var(--st-act); }
+    .stn.boom { background: var(--st-dead-bg); border-color: var(--st-dead); }
+    .stn.b.win { background: var(--st-ok-bg); border-color: var(--st-ok); }
+    .stn .k { font-size: 0.55rem; font-family: Consolas, monospace; color: var(--st-wait-fg); background: var(--w-stage); border-radius: 4px; padding: 0 4px; }
+    .stn .k.win { color: var(--st-ok-fg); }
 
     .jam {
       position: absolute; top: 14%; left: 50%; transform: translateX(-50%); z-index: 4;
-      color: #ffd54f; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.05em;
-      background: rgba(45,40,10,0.9); border: 1px solid #d29922; border-radius: 8px; padding: 3px 12px;
+      color: var(--st-dead-fg); font-weight: 800; font-size: 0.85rem; letter-spacing: 0.05em;
+      background: var(--st-dead-bg); border: 1px solid var(--st-dead); border-radius: 8px; padding: 3px 12px;
       animation: buzz 0.25s linear infinite;
     }
 
     .side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .roll { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; transition: border-color 0.25s; }
-    .roll.on { border-color: #d2992288; box-shadow: 0 0 12px rgba(210,153,34,0.15); }
-    .rhead { font-weight: 700; font-size: 0.8rem; color: #ffd54f; margin-bottom: 6px; }
-    .rline { font-size: 0.72rem; color: var(--text); } .rline b.y { color: #ffd54f; } .rline.dim { color: #5c6a8e; font-style: italic; }
+    .roll { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; transition: border-color 0.25s; }
+    .roll.on { border-color: var(--st-wait); }
+    .rhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
+    .rline { font-size: 0.72rem; color: var(--text); } .rline b.y { color: var(--st-wait-fg); } .rline.dim { color: var(--st-idle); font-style: italic; }
     .dice { display: flex; gap: 8px; margin-top: 8px; }
-    .die { flex: 1; background: #1a2132; border: 1px solid #2d3750; border-radius: 8px; padding: 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
-    .die.win { border-color: #2ea043; background: #16281c; }
-    .dl { font-size: 0.6rem; color: #8b95b5; } .dv { font-size: 1.3rem; font-weight: 800; color: #ffd54f; font-family: Consolas, monospace; }
-    .die.win .dv { color: #7ee787; } .dw { font-size: 0.56rem; color: #6b7695; }
+    .die { flex: 1; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 8px; padding: 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+    .die.win { border-color: var(--st-ok); background: var(--st-ok-bg); }
+    .dl { font-size: 0.6rem; color: var(--text-dim); } .dv { font-size: 1.3rem; font-weight: 800; color: var(--st-wait-fg); font-family: Consolas, monospace; }
+    .die.win .dv { color: var(--st-ok-fg); } .dw { font-size: 0.56rem; color: var(--st-idle); }
 
-    .tbl { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .thead { font-weight: 700; font-size: 0.8rem; color: #79c0ff; margin-bottom: 6px; }
+    .tbl { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
     .grow { display: grid; grid-template-columns: 0.4fr 1fr 0.9fr; gap: 4px; font-family: Consolas, monospace; font-size: 0.64rem; padding: 3px 6px; border-radius: 5px; align-items: center; }
-    .grow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.52rem; }
-    .grow.now { background: rgba(210,153,34,0.14); box-shadow: inset 0 0 0 1px #d2992255; }
-    .gn { color: #8b95b5; text-align: center; } .gr { color: #ffd54f; } .gm { color: #79c0ff; text-align: right; }
-    .tfoot { margin-top: 8px; border-top: 1px solid #232b3e; padding-top: 7px; font-size: 0.6rem; color: #8b95b5; line-height: 1.55; }
-    .tfoot ::ng-deep b { color: #cfe3ff; } .tfoot ::ng-deep sup { font-size: 0.8em; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 48px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .grow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.52rem; }
+    .grow.now { background: var(--st-wait-bg); box-shadow: inset 0 0 0 1px var(--st-wait); }
+    .gn { color: var(--text-dim); text-align: center; } .gr { color: var(--text); } .gm { color: var(--text-dim); text-align: right; }
+    .tfoot { margin-top: 8px; border-top: 1px solid var(--w-line); padding-top: 7px; font-size: 0.6rem; color: var(--text-dim); line-height: 1.55; }
+    .tfoot ::ng-deep b { color: var(--text); } .tfoot ::ng-deep sup { font-size: 0.8em; }
 
     @media (max-width: 760px) {
       .board { flex-direction: column; }
@@ -308,7 +263,6 @@ const EN: typeof ES = {
 })
 export class CsmacdDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly ranges = RANGES;
   readonly busX0 = BUS_X0;

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { Icon } from '../kit/icon';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 
 type Mode = 'tdma' | 'fdma' | 'aloha';
@@ -18,9 +19,13 @@ const MAX_SLOTS = 40;
 
 const ES = {
   ...COMMON_ES,
-  title: '📡 Protocolos de acceso múltiple: partición vs aleatorio',
+  title: 'Protocolos de acceso múltiple: partición vs aleatorio',
   caption: '4 nodos, un canal compartido. Mirá cómo cada familia usa (o desperdicia) los slots — y la eficiencia real.',
-  run: '▶ Correr',
+  run: 'Correr',
+  oneSlot: '1 slot',
+  oneSlotTitle: 'Avanzar un slot',
+  outOk: 'OK',
+  outCol: 'COL',
   efficiency: 'eficiencia (slots útiles)',
   successes: 'éxitos',
   collisions: 'colisiones',
@@ -36,23 +41,27 @@ const ES = {
   headTdma: 'trama TDM: cada nodo tiene su turno fijo',
   headFdma: 'cada nodo tiene su banda de frecuencia fija',
   headAloha: 'todos compiten en cada slot · colisión si ≥2 transmiten',
-  empty: 'Presioná ▶ Correr o ⏭ para generar slots.',
+  empty: 'Presioná Correr o 1 slot para generar slots.',
   intro: 'Elegí una familia y corré la simulación. <strong>TDMA/FDMA</strong>: reparto fijo, sin colisiones, pero desperdicia turnos ociosos. <strong>Slotted ALOHA</strong>: todos compiten → colisiones, y la eficiencia se estanca cerca del <strong>37% (1/e)</strong>.',
   modeTdma: '<strong>TDMA</strong>: el tiempo se divide en <strong>slots fijos</strong>, uno por nodo, rotando. Cero colisiones y perfectamente justo… pero si un nodo no tiene datos, su slot pasa <strong>VACÍO</strong> (desperdicio a carga baja).',
   modeFdma: '<strong>FDMA</strong>: cada nodo tiene su <strong>banda de frecuencia fija</strong>. Mismo trade-off que TDMA pero en frecuencia: sin colisiones, pero la banda ociosa se desperdicia.',
   modeAloha: '<strong>Slotted ALOHA</strong>: tiempo ranurado, todos transmiten a tasa completa. Si <strong>≥2 nodos</strong> mandan en el mismo slot → <strong>COLISIÓN</strong> (ambos reintentan). Eficiencia máxima <strong>1/e ≈ 37%</strong>.',
-  collision: (n: number, nodes: string) => '💥 <strong>Colisión</strong> en el slot ' + n + ' (nodos ' + nodes + '): las señales se superponen, ambas tramas se pierden → retransmiten en un slot futuro con probabilidad p.',
-  success: (n: number, node: number, eff: number) => '✔ Slot ' + n + ': solo el nodo ' + node + ' transmitió → <strong>éxito</strong>. Eficiencia acumulada: ' + eff + '% (el techo es 37%).',
+  collision: (n: number, nodes: string) => '<strong>Colisión</strong> en el slot ' + n + ' (nodos ' + nodes + '): las señales se superponen, ambas tramas se pierden → retransmiten en un slot futuro con probabilidad p.',
+  success: (n: number, node: number, eff: number) => 'Slot ' + n + ': solo el nodo ' + node + ' transmitió → <strong>éxito</strong>. Eficiencia acumulada: ' + eff + '% (el techo es 37%).',
   idle: (n: number) => '· Slot ' + n + ' <strong>vacío</strong>: nadie transmitió. Con muchos nodos, ~63% de los slots se pierden entre vacíos y colisiones.',
   reservedIdle: (node: number) => '· Turno del nodo ' + node + ' pero <strong>no tenía datos</strong> → slot <strong>desperdiciado</strong>. Nadie más puede usarlo aunque tenga cosas para mandar.',
-  reservedUsed: (node: number) => '✔ El nodo ' + node + ' usó su turno reservado. Sin colisiones nunca — pero mirá cuántos turnos ociosos se pierden.',
+  reservedUsed: (node: number) => 'El nodo ' + node + ' usó su turno reservado. Sin colisiones nunca — pero mirá cuántos turnos ociosos se pierden.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '📡 Multiple access protocols: partitioning vs random',
+  title: 'Multiple access protocols: partitioning vs random',
   caption: '4 nodes, one shared channel. Watch how each family uses (or wastes) the slots — and the real efficiency.',
-  run: '▶ Run',
+  run: 'Run',
+  oneSlot: '1 slot',
+  oneSlotTitle: 'Advance one slot',
+  outOk: 'OK',
+  outCol: 'COL',
   efficiency: 'efficiency (useful slots)',
   successes: 'successes',
   collisions: 'collisions',
@@ -68,16 +77,16 @@ const EN: typeof ES = {
   headTdma: 'TDM frame: each node has its fixed turn',
   headFdma: 'each node has its fixed frequency band',
   headAloha: 'everyone competes in every slot · collision if ≥2 transmit',
-  empty: 'Press ▶ Run or ⏭ to generate slots.',
+  empty: 'Press Run or 1 slot to generate slots.',
   intro: 'Pick a family and run the simulation. <strong>TDMA/FDMA</strong>: fixed allocation, no collisions, but idle turns are wasted. <strong>Slotted ALOHA</strong>: everyone competes → collisions, and the efficiency levels off near <strong>37% (1/e)</strong>.',
   modeTdma: '<strong>TDMA</strong>: time is divided into <strong>fixed slots</strong>, one per node, in rotation. Zero collisions and perfectly fair… but if a node has no data, its slot goes by <strong>EMPTY</strong> (waste at low load).',
   modeFdma: '<strong>FDMA</strong>: each node has its <strong>fixed frequency band</strong>. Same trade-off as TDMA but in frequency: no collisions, but the idle band is wasted.',
   modeAloha: '<strong>Slotted ALOHA</strong>: slotted time, everyone transmits at the full rate. If <strong>≥2 nodes</strong> send in the same slot → <strong>COLLISION</strong> (both retry). Maximum efficiency <strong>1/e ≈ 37%</strong>.',
-  collision: (n, nodes) => '💥 <strong>Collision</strong> in slot ' + n + ' (nodes ' + nodes + '): the signals overlap, both frames are lost → they retransmit in a future slot with probability p.',
-  success: (n, node, eff) => '✔ Slot ' + n + ': only node ' + node + ' transmitted → <strong>success</strong>. Cumulative efficiency: ' + eff + '% (the ceiling is 37%).',
+  collision: (n, nodes) => '<strong>Collision</strong> in slot ' + n + ' (nodes ' + nodes + '): the signals overlap, both frames are lost → they retransmit in a future slot with probability p.',
+  success: (n, node, eff) => 'Slot ' + n + ': only node ' + node + ' transmitted → <strong>success</strong>. Cumulative efficiency: ' + eff + '% (the ceiling is 37%).',
   idle: (n) => '· Slot ' + n + ' <strong>empty</strong>: nobody transmitted. With many nodes, ~63% of the slots are lost to empties and collisions.',
   reservedIdle: (node) => '· Node ' + node + '’s turn, but it <strong>had no data</strong> → slot <strong>wasted</strong>. Nobody else can use it, even with things to send.',
-  reservedUsed: (node) => '✔ Node ' + node + ' used its reserved turn. Never any collisions — but look how many idle turns are lost.',
+  reservedUsed: (node) => 'Node ' + node + ' used its reserved turn. Never any collisions — but look how many idle turns are lost.',
 };
 
 type Text = typeof ES;
@@ -85,6 +94,7 @@ type Text = typeof ES;
 @Component({
   selector: 'app-mac-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
   template: `
     <div class="anim">
       <div class="head">
@@ -93,17 +103,17 @@ type Text = typeof ES;
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'tdma'" (click)="setMode('tdma')">TDMA</button>
-            <button [class.on]="mode() === 'fdma'" (click)="setMode('fdma')">FDMA</button>
-            <button [class.on]="mode() === 'aloha'" (click)="setMode('aloha')">Slotted ALOHA</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'tdma'" [attr.aria-pressed]="mode() === 'tdma'" (click)="setMode('tdma')">TDMA</button>
+            <button type="button" [class.on]="mode() === 'fdma'" [attr.aria-pressed]="mode() === 'fdma'" (click)="setMode('fdma')">FDMA</button>
+            <button type="button" [class.on]="mode() === 'aloha'" [attr.aria-pressed]="mode() === 'aloha'" (click)="setMode('aloha')">Slotted ALOHA</button>
           </div>
-          <button class="ctl play" (click)="toggle()">{{ running() ? t().pause : t().run }}</button>
-          <button class="ctl" (click)="oneStep()">⏭ 1 slot</button>
-          <button class="ctl" (click)="reset()">↺</button>
-          <div class="speeds">
+          <button type="button" class="btn primary" (click)="toggle()">@if (running()) {<app-icon name="pause" /> {{ t().pause }}} @else {<app-icon name="play" /> {{ t().run }}}</button>
+          <button type="button" class="btn" (click)="oneStep()" [title]="t().oneSlotTitle"><app-icon name="next" /> {{ t().oneSlot }}</button>
+          <button type="button" class="btn icon" (click)="reset()" [title]="t().reset" [attr.aria-label]="t().reset"><app-icon name="reset" /></button>
+          <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ fmtSpeed(s) }}×</button>
             }
           </div>
         </div>
@@ -134,7 +144,7 @@ type Text = typeof ES;
         <div class="axis">
           <div class="axhead">{{ mode() === 'fdma' ? t().bands : t().nodes }}</div>
           @for (nd of [0,1,2,3]; track nd) {
-            <div class="axnode" [style.--nc]="nodeColor(nd)">{{ mode() === 'fdma' ? 'f' : 'n' }}{{ nd }}</div>
+            <div class="axnode">{{ mode() === 'fdma' ? 'f' : 'n' }}{{ nd }}</div>
           }
         </div>
 
@@ -149,14 +159,13 @@ type Text = typeof ES;
                 @for (nd of [0,1,2,3]; track nd) {
                   <div class="cell"
                        [class.tx]="cellActive(col, nd)"
-                       [class.collide]="col.outcome === 'collision' && (col.nodes?.includes(nd))"
-                       [style.--nc]="nodeColor(nd)"></div>
+                       [class.collide]="col.outcome === 'collision' && (col.nodes?.includes(nd))"></div>
                 }
                 <div class="slotlab">
                   @switch (col.outcome) {
-                    @case ('success') { ✔ }
-                    @case ('reserved-used') { ✔ }
-                    @case ('collision') { 💥 }
+                    @case ('success') { {{ t().outOk }} }
+                    @case ('reserved-used') { {{ t().outOk }} }
+                    @case ('collision') { {{ t().outCol }} }
                     @default { · }
                   }
                 </div>
@@ -169,55 +178,41 @@ type Text = typeof ES;
         </div>
       </div>
 
-      <div class="status" [class.done]="false">
+      <div class="status">
         <span [innerHTML]="log()(t())"></span>
       </div>
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 11px; cursor: pointer; font-weight: 700; font-size: 0.8rem; }
-    .mode button.on { background: #7c3aed; color: #fff; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.88rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 92px; }
-    .speeds { display: flex; gap: 2px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .metrics { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .metric { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 92px; }
+    .metric { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 92px; }
     .metric.big { min-width: 130px; } .metric.wide { flex: 1; min-width: 200px; }
-    .mlab { font-size: 0.6rem; color: #5c6a8e; text-transform: uppercase; letter-spacing: 0.03em; }
-    .mval { font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 800; color: #cfe3ff; }
-    .mval.eff { font-size: 1.6rem; color: #7ee787; }
-    .mval.ok { color: #7ee787; } .mval.col { color: #ef9a9a; }
-    .mval.formula { font-size: 0.82rem; color: #ffd54f; }
+    .mlab { font-size: 0.6rem; color: var(--st-idle); text-transform: uppercase; letter-spacing: 0.03em; }
+    .mval { font-family: Consolas, monospace; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+    .mval.eff { font-size: 1.6rem; }
+    .mval.ok { color: var(--st-ok-fg); } .mval.col { color: var(--st-dead-fg); }
+    .mval.formula { font-size: 0.82rem; color: var(--text-dim); }
 
-    .board { display: flex; gap: 10px; background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .board { display: flex; gap: 10px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
     .axis { flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 22px; }
-    .axhead { position: absolute; font-size: 0.6rem; color: #5c6a8e; margin-top: -20px; }
-    .axnode { width: 40px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.72rem; background: color-mix(in srgb, var(--nc) 22%, #10151f); color: var(--nc); border: 1px solid color-mix(in srgb, var(--nc) 50%, transparent); }
+    .axhead { position: absolute; font-size: 0.6rem; color: var(--st-idle); margin-top: -20px; }
+    .axnode { width: 40px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.72rem; background: var(--w-card); color: var(--text); border: 1px solid var(--st-idle-line); }
 
     .timeline { flex: 1; min-width: 0; }
-    .tlhead { font-size: 0.66rem; color: #8b95b5; margin-bottom: 6px; height: 16px; }
+    .tlhead { font-size: 0.66rem; color: var(--text-dim); margin-bottom: 6px; height: 16px; }
     .grid { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 6px; }
     .slotcol { flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; border-radius: 5px; padding: 2px; }
-    .slotcol.oc-collision { background: rgba(239,83,80,0.12); }
-    .slotcol.oc-success, .slotcol.oc-reserved-used { background: rgba(46,160,67,0.1); }
-    .cell { width: 40px; height: 22px; border-radius: 5px; background: #141a28; border: 1px solid #232b3e; transition: background 0.2s; }
-    .cell.tx { background: color-mix(in srgb, var(--nc) 70%, transparent); border-color: var(--nc); }
-    .cell.collide { background: #ef5350; border-color: #ff8a80; }
-    .slotlab { text-align: center; font-size: 0.7rem; height: 16px; color: #8b95b5; }
-    .oc-collision .slotlab { color: #ef5350; } .oc-success .slotlab, .oc-reserved-used .slotlab { color: #7ee787; }
-    .empty { color: #5c6a8e; font-style: italic; font-size: 0.78rem; padding: 20px; }
+    .slotcol.oc-collision { background: var(--st-dead-bg); }
+    .slotcol.oc-success, .slotcol.oc-reserved-used { background: var(--st-ok-bg); }
+    /* a reserved slot whose owner had nothing to send: held, waiting, wasted */
+    .slotcol.oc-reserved-idle { background: var(--st-wait-bg); }
+    .cell { width: 40px; height: 22px; border-radius: 5px; background: var(--w-card); border: 1px solid var(--w-line); transition: background 0.2s; }
+    .cell.tx { background: var(--st-ok); border-color: var(--st-ok-fg); }
+    .cell.collide { background: var(--st-dead); border-color: var(--st-dead-fg); }
+    .slotlab { text-align: center; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.04em; height: 16px; line-height: 16px; color: var(--st-idle); }
+    .oc-collision .slotlab { color: var(--st-dead-fg); } .oc-success .slotlab, .oc-reserved-used .slotlab { color: var(--st-ok-fg); }
+    .empty { color: var(--st-idle); font-style: italic; font-size: 0.78rem; padding: 20px; }
 
-    .status { margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 46px; font-size: 0.93rem; display: flex; align-items: center; line-height: 1.45; }
   `,
 })
 export class MacDetail implements OnDestroy {
@@ -245,8 +240,8 @@ export class MacDetail implements OnDestroy {
   /** the log is kept as a function of the texts, so it follows the language */
   readonly log = signal<(t: Text) => string>((t) => t.intro);
 
-  nodeColor(n: number): string {
-    return ['#4ade80', '#58a6ff', '#f0a83b', '#c084fc'][n] ?? '#8b95b5';
+  fmtSpeed(s: number): string {
+    return String(s).replace('.', this.t().decimal);
   }
 
   cellActive(col: Slot, nd: number): boolean {

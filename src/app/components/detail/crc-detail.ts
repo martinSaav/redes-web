@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { Icon } from '../kit/icon';
 
 interface DivRow {
   bits: (0 | 1 | null)[]; // null = celda vacía (antes del alineamiento de G)
@@ -12,7 +13,7 @@ interface DivRow {
 type ErrCode = 'noD' | 'shortG' | 'gLead' | 'shortD';
 
 const ES = {
-  title: '🧮 CRC: división polinómica módulo 2 (paso a paso)',
+  title: 'CRC: división polinómica módulo 2 (paso a paso)',
   caption: 'El emisor elige R tal que <code>D·2ʳ XOR R</code> sea divisible por G. En módulo 2, restar = XOR.',
   dataD: 'Datos D',
   genG: 'Generador G',
@@ -26,24 +27,27 @@ const ES = {
   divisionOf: 'División de',
   by: 'por',
   all: 'todo',
+  back: 'Paso anterior',
+  fwd: 'Paso siguiente',
+  presetsLabel: 'Ejemplos',
   xorAt: (p: number) => `⊕ G en pos ${p}`,
   bringDown: 'bit 0 → bajo',
   remainder: 'Resto R (CRC):',
   transmitted: 'Se transmite D·2ʳ XOR R:',
   flipHint: 'Click para invertir este bit (meter un error)',
-  rxHead: '📥 Receptor: divide lo recibido por G',
+  rxHead: 'Receptor: divide lo recibido por G',
   received: 'recibido',
   rest: 'resto',
-  ok: '✔ resto 0 → sin errores detectados',
-  undetected: '⚠ resto 0 pese al error → <b>error NO detectado</b> (raro: el error coincide con un múltiplo de G)',
-  detected: '✖ resto ≠ 0 → <b>¡ERROR DETECTADO!</b> El CRC hizo su trabajo.',
-  clearErr: '↺ quitar error',
+  ok: 'resto 0 → sin errores detectados',
+  undetected: 'resto 0 pese al error → <b>error NO detectado</b> (raro: el error coincide con un múltiplo de G)',
+  detected: 'resto ≠ 0 → <b>¡ERROR DETECTADO!</b> El CRC hizo su trabajo.',
+  clearErr: 'quitar error',
   rxNote: 'Un CRC de r bits detecta <b>toda ráfaga de error de longitud ≤ r</b>. Ethernet usa CRC-32.',
-  tip: '🎯 Para el oral: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo). El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.',
+  tip: 'Para el oral: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo). El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.',
 };
 
 const EN: typeof ES = {
-  title: '🧮 CRC: modulo-2 polynomial division (step by step)',
+  title: 'CRC: modulo-2 polynomial division (step by step)',
   caption: 'The sender picks R so that <code>D·2ʳ XOR R</code> is divisible by G. In modulo 2, subtracting = XOR.',
   dataD: 'Data D',
   genG: 'Generator G',
@@ -57,24 +61,28 @@ const EN: typeof ES = {
   divisionOf: 'Dividing',
   by: 'by',
   all: 'all',
+  back: 'Previous step',
+  fwd: 'Next step',
+  presetsLabel: 'Examples',
   xorAt: (p) => `⊕ G at pos ${p}`,
   bringDown: 'bit 0 → bring down',
   remainder: 'Remainder R (CRC):',
   transmitted: 'D·2ʳ XOR R is transmitted:',
   flipHint: 'Click to flip this bit (inject an error)',
-  rxHead: '📥 Receiver: divides what it received by G',
+  rxHead: 'Receiver: divides what it received by G',
   received: 'received',
   rest: 'remainder',
-  ok: '✔ remainder 0 → no errors detected',
-  undetected: '⚠ remainder 0 despite the error → <b>error NOT detected</b> (rare: the error matches a multiple of G)',
-  detected: '✖ remainder ≠ 0 → <b>ERROR DETECTED!</b> The CRC did its job.',
-  clearErr: '↺ clear error',
+  ok: 'remainder 0 → no errors detected',
+  undetected: 'remainder 0 despite the error → <b>error NOT detected</b> (rare: the error matches a multiple of G)',
+  detected: 'remainder ≠ 0 → <b>ERROR DETECTED!</b> The CRC did its job.',
+  clearErr: 'clear error',
   rxNote: 'An r-bit CRC detects <b>every error burst of length ≤ r</b>. Ethernet uses CRC-32.',
-  tip: '🎯 For the oral exam: R is the <b>remainder</b> of dividing D·2ʳ by G in modulo 2 (additions and subtractions are <b>XOR</b>, no carries). The receiver divides what it received by G: <b>remainder 0 → OK</b>, remainder ≠ 0 → error. It is computed in <b>hardware</b>, which is why it is the link-layer standard.',
+  tip: 'For the oral exam: R is the <b>remainder</b> of dividing D·2ʳ by G in modulo 2 (additions and subtractions are <b>XOR</b>, no carries). The receiver divides what it received by G: <b>remainder 0 → OK</b>, remainder ≠ 0 → error. It is computed in <b>hardware</b>, which is why it is the link-layer standard.',
 };
 
 @Component({
   selector: 'app-crc-detail',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -94,9 +102,9 @@ const EN: typeof ES = {
           <span>{{ t().genG }} <small>(r = {{ r() }} {{ t().crcBits }})</small></span>
           <input class="bitin g" [value]="gInput()" (input)="onG($event)" spellcheck="false" maxlength="9" />
         </label>
-        <div class="presets">
+        <div class="seg presets" role="group" [attr.aria-label]="t().presetsLabel">
           @for (p of presets; track p.d + p.g) {
-            <button class="pbtn" [class.on]="dInput() === p.d && gInput() === p.g" (click)="setPreset(p)">
+            <button type="button" [class.on]="dInput() === p.d && gInput() === p.g" [attr.aria-pressed]="dInput() === p.d && gInput() === p.g" (click)="setPreset(p)">
               {{ p.d }} / {{ p.g }}
             </button>
           }
@@ -104,17 +112,17 @@ const EN: typeof ES = {
       </div>
 
       @if (err(); as e) {
-        <div class="badge err">⚠️ {{ t().errs[e] }}</div>
+        <div class="alert">{{ t().errs[e] }}</div>
       } @else if (calc(); as c) {
         <div class="board">
           <div class="divpanel">
             <div class="dphead">
               {{ t().divisionOf }} <b class="d">D·2ʳ = {{ dStr() }}{{ zerosStr() }}</b> {{ t().by }} <b class="g">G = {{ gStr() }}</b>
               <span class="revctl">
-                <button class="rb" (click)="stepBack()" [disabled]="revealed() <= 0">◀</button>
+                <button type="button" class="btn icon small" (click)="stepBack()" [disabled]="revealed() <= 0" [title]="t().back" [attr.aria-label]="t().back"><app-icon name="prev" /></button>
                 <span class="rn">{{ Math.min(revealed(), c.rows.length) }}/{{ c.rows.length }}</span>
-                <button class="rb" (click)="stepFwd()" [disabled]="revealed() >= c.rows.length">▶</button>
-                <button class="rb all" (click)="showAll(c.rows.length)">{{ t().all }}</button>
+                <button type="button" class="btn icon small" (click)="stepFwd()" [disabled]="revealed() >= c.rows.length" [title]="t().fwd" [attr.aria-label]="t().fwd"><app-icon name="next" /></button>
+                <button type="button" class="btn small" (click)="showAll(c.rows.length)">{{ t().all }}</button>
               </span>
             </div>
 
@@ -144,7 +152,7 @@ const EN: typeof ES = {
                 <span class="rk">{{ t().transmitted }}</span>
                 <span class="rv">
                   @for (b of txWord(); track $index; let j = $index) {
-                    <button class="txbit" [class.d]="j < dLen()" [class.crc]="j >= dLen()"
+                    <button type="button" class="txbit" [class.d]="j < dLen()" [class.crc]="j >= dLen()"
                             [class.flip]="j === errorBit()" (click)="flip(j)"
                             [title]="t().flipHint">{{ b }}</button>
                   }
@@ -168,7 +176,7 @@ const EN: typeof ES = {
                 <div class="rxverdict bad" [innerHTML]="t().detected"></div>
               }
             }
-            <button class="clearerr" (click)="clearError()" [disabled]="errorBit() === null">{{ t().clearErr }}</button>
+            <button type="button" class="btn small clearerr" (click)="clearError()" [disabled]="errorBit() === null"><app-icon name="reset" /> {{ t().clearErr }}</button>
             <div class="rxnote" [innerHTML]="t().rxNote"></div>
           </div>
         </div>
@@ -178,76 +186,63 @@ const EN: typeof ES = {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-
     .ctlbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
     .fld { display: flex; flex-direction: column; gap: 5px; }
     .fld > span { font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.03em; }
-    .fld > span small { text-transform: none; color: #5c6a8e; }
-    .bitin { background: #0b0f19; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: #79c0ff; font-family: Consolas, monospace; font-size: 1.05rem; letter-spacing: 3px; width: 190px; }
-    .bitin.g { color: #ffd54f; width: 120px; }
-    .bitin:focus { outline: none; border-color: #1f6feb; }
-    .presets { display: flex; gap: 4px; flex-wrap: wrap; align-self: flex-end; padding-bottom: 2px; }
-    .pbtn { background: #0b0f19; color: var(--text-dim); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; cursor: pointer; font-family: Consolas, monospace; font-size: 0.72rem; }
-    .pbtn.on, .pbtn:hover { border-color: #1f6feb; color: #fff; }
-
-    .badge { border-radius: 8px; padding: 10px 14px; font-size: 0.9rem; }
-    .badge.err { background: rgba(239,83,80,0.12); border: 1px solid #b23b3b; color: #ef9a9a; }
+    .fld > span small { text-transform: none; color: var(--st-idle); }
+    .bitin { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 8px; padding: 8px 12px; color: var(--text); font-family: Consolas, monospace; font-size: 1.05rem; letter-spacing: 3px; width: 190px; }
+    .bitin.g { width: 120px; }
+    .bitin:focus { outline: none; border-color: var(--st-act); }
+    .presets { align-self: flex-end; }
+    .presets button { font-family: Consolas, monospace; font-size: 0.72rem; }
 
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
-    .divpanel { flex: 1; min-width: min(340px, 100%); max-width: 100%; box-sizing: border-box; overflow-x: auto; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .divpanel { flex: 1; min-width: min(340px, 100%); max-width: 100%; box-sizing: border-box; overflow-x: auto; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
     .dphead { font-size: 0.82rem; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .dphead b.d { color: #79c0ff; } .dphead b.g { color: #ffd54f; }
+    .dphead b { color: var(--text); font-family: Consolas, monospace; }
     .revctl { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-    .rb { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; cursor: pointer; font-size: 0.8rem; }
-    .rb:hover:not(:disabled) { background: #2d3750; }
-    .rb:disabled { opacity: 0.35; cursor: default; }
-    .rb.all { font-size: 0.7rem; }
-    .rn { font-family: Consolas, monospace; font-size: 0.75rem; color: #8b95b5; min-width: 34px; text-align: center; }
+    .rn { font-family: Consolas, monospace; font-size: 0.75rem; color: var(--text-dim); min-width: 34px; text-align: center; }
 
     .grid { display: flex; flex-direction: column; gap: 2px; font-family: Consolas, monospace; overflow-x: auto; padding-bottom: 4px; }
     .drow { display: flex; align-items: center; gap: 0; }
     .drow.xor, .drow.down { opacity: 0.95; }
-    .bit { width: 22px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: #cfe3ff; }
-    .drow.dividend .bit { color: #79c0ff; }
+    .bit { width: 22px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+    .drow.dividend .bit { color: var(--text); }
     .bit.empty { color: transparent; }
-    .bit.hi { background: #4a3a12; color: #ffd54f; border-radius: 3px; }
-    .bit.rem { background: #1d3b26; color: #7ee787; border-radius: 3px; }
-    .rlab { font-size: 0.62rem; color: #8b95b5; margin-left: 8px; white-space: nowrap; }
-    .rlab.dim { color: #5c6a8e; }
+    /* the window being XORed right now; the final remainder is the CRC */
+    .bit.hi { background: var(--st-act-bg); color: var(--st-act-fg); border-radius: 3px; }
+    .bit.rem { background: var(--st-ok-bg); color: var(--st-ok-fg); border-radius: 3px; }
+    .rlab { font-size: 0.62rem; color: var(--text-dim); margin-left: 8px; white-space: nowrap; }
+    .rlab.dim { color: var(--st-idle); }
 
-    .result { margin-top: 12px; border-top: 1px solid #232b3e; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .result { margin-top: 12px; border-top: 1px solid var(--w-line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
     .rline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .rk { font-size: 0.78rem; color: var(--text-dim); }
-    .rv { font-family: Consolas, monospace; font-size: 1rem; font-weight: 800; color: #cfe3ff; letter-spacing: 2px; }
-    .rv.crc { color: #7ee787; }
+    .rv { font-family: Consolas, monospace; font-size: 1rem; font-weight: 800; color: var(--text); letter-spacing: 2px; }
+    .rv.crc { color: var(--st-ok-fg); }
     .txbit { background: transparent; border: none; font-family: Consolas, monospace; font-size: 1rem; font-weight: 800; cursor: pointer; padding: 2px 3px; border-radius: 4px; }
-    .txbit.d { color: #79c0ff; } .txbit.crc { color: #7ee787; }
-    .txbit:hover { background: #2d3750; }
-    .txbit.flip { background: #b23b3b; color: #fff; }
+    .txbit.d { color: var(--text); } .txbit.crc { color: var(--st-ok-fg); }
+    .txbit:hover { background: var(--w-line); }
+    .txbit.flip { background: var(--st-dead); color: #0b1220; }
 
-    .rxpanel { width: 300px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .rxpanel.ok { border-color: #2ea04366; } .rxpanel.bad { border-color: #b23b3b88; }
-    .rxhead { font-weight: 700; font-size: 0.84rem; color: #ffd54f; }
-    .rxword { font-family: Consolas, monospace; font-size: 0.82rem; color: #cfe3ff; letter-spacing: 1px; word-break: break-all; }
-    .rxword ::ng-deep b.errbit { color: #ef5350; background: #4a1d1d; border-radius: 3px; padding: 0 2px; }
+    .rxpanel { width: 300px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .rxpanel.ok { border-color: var(--st-ok); } .rxpanel.bad { border-color: var(--st-dead); }
+    .rxhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); }
+    .rxword { font-family: Consolas, monospace; font-size: 0.82rem; color: var(--text); letter-spacing: 1px; word-break: break-all; }
+    .rxword ::ng-deep b.errbit { color: var(--st-dead-fg); background: var(--st-dead-bg); border-radius: 3px; padding: 0 2px; }
     .rxrem { font-family: Consolas, monospace; font-size: 0.9rem; color: var(--text); }
-    .rxrem b { color: #ffd54f; }
+    .rxrem b { color: var(--text); }
     .rxverdict { font-size: 0.85rem; font-weight: 700; border-radius: 8px; padding: 8px 10px; }
-    .rxverdict.ok { background: rgba(46,160,67,0.12); color: #7ee787; border: 1px solid #2ea04355; }
-    .rxverdict.bad { background: rgba(239,83,80,0.12); color: #ef9a9a; border: 1px solid #b23b3b55; }
-    .rxverdict.warn { background: rgba(210,153,34,0.12); color: #ffd54f; border: 1px solid #d2992255; }
-    .clearerr { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.8rem; }
-    .clearerr:hover:not(:disabled) { background: #2d3750; }
-    .clearerr:disabled { opacity: 0.35; cursor: default; }
-    .rxnote { font-size: 0.68rem; color: #8b95b5; line-height: 1.5; margin-top: auto; }
-    .rxnote ::ng-deep b { color: #cfe3ff; }
+    .rxverdict.ok { background: var(--st-ok-bg); color: var(--st-ok-fg); border: 1px solid var(--st-ok); }
+    .rxverdict.bad { background: var(--st-dead-bg); color: var(--st-dead-fg); border: 1px dashed var(--st-dead); }
+    /* an error the CRC cannot see: it passed, but it should not have */
+    .rxverdict.warn { background: var(--st-wait-bg); color: var(--st-wait-fg); border: 1px dashed var(--st-wait); }
+    .clearerr { align-self: flex-start; }
+    .rxnote { font-size: 0.68rem; color: var(--text-dim); line-height: 1.5; margin-top: auto; }
+    .rxnote ::ng-deep b { color: var(--text); }
 
-    .tip { margin-top: 14px; background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
-    .tip ::ng-deep b { color: #fff; }
+    .tip { margin-top: 14px; background: var(--w-card); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
+    .tip ::ng-deep b { color: var(--text); }
 
     @media (max-width: 780px) { .rxpanel { width: 100%; } }
   `,

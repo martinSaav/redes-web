@@ -1072,10 +1072,10 @@ export const SECTIONS: Section[] = [
 
 <p class="reading"><strong>Cómo leer cada tabla del diagrama:</strong></p>
 <ul>
-<li>Hay <strong>una tabla por router</strong> (x verde, y azul, z violeta): representa lo que <em>ese</em> router cree saber en este momento.</li>
+<li>Hay <strong>una tabla por router</strong> (una para x, otra para y, otra para z): representa lo que <em>ese</em> router cree saber en este momento.</li>
 <li>La fila <code>a →</code> son los <strong>destinos</strong> (x, y, z). La fila <code>costo</code> es el costo mínimo que hoy estima hacia cada destino.</li>
 <li>El <strong>0</strong> es el costo a sí mismo; un <strong>∞</strong> significa "todavía no sé cómo llegar".</li>
-<li>Una celda <strong style="color:#ffd54f">resaltada en amarillo</strong> es un valor que <strong>cambió (mejoró) en esa ronda</strong>. El sobre 🟡 que viaja por los enlaces es un router mandándole su vector a los vecinos.</li>
+<li>Una celda <strong style="color:var(--st-act-fg)">resaltada en azul</strong> es un valor que <strong>cambió (mejoró) en esa ronda</strong>. El punto azul que viaja por los enlaces es un router mandándole su vector a los vecinos.</li>
 </ul>
 
 <p><strong>Cómo avanza (Bellman-Ford):</strong> en cada ronda, cada router recibe los vectores de sus vecinos y recalcula cada destino con <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span> — es decir, "el mínimo, probando cada vecino <em>w</em>, de <em>(lo que me cuesta llegar a w)</em> + <em>(lo que w dice que le cuesta llegar al destino)</em>". Si el resultado mejora lo que tenía, lo actualiza y vuelve a avisarle a sus vecinos. Es <strong>iterativo, asincrónico y distribuido</strong>, y <strong>converge</strong> cuando una ronda entera no cambia ninguna celda. Es el motor de <strong>RIP</strong>.</p>

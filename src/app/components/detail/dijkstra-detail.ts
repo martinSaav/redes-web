@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface GNode {
   id: string;
@@ -117,25 +119,25 @@ const FWD = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🗺 Dijkstra (Link-State): el árbol de caminos mínimos desde u',
+  title: 'Dijkstra (Link-State): el árbol de caminos mínimos desde u',
   caption: 'Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer →',
   table: 'Tabla de Dijkstra · D(·),p(·)',
   step: 'Paso',
-  fwdHead: '📋 Forwarding table en u (próximo salto)',
+  fwdHead: 'Forwarding table en u (próximo salto)',
   fwdCols: ['destino', 'camino mínimo', 'salto', 'costo'],
   legend: ['origen u', 'recién agregado', 'en N′ (definitivo)', 'arista del árbol'],
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Dijkstra terminó.</strong> El árbol verde son los caminos mínimos desde u; siguiendo los p(·) hacia atrás se arma la <strong>forwarding table</strong> (solo importa el PRÓXIMO salto). Complejidad O(n²) — o O(n·log n) con heap. Es <strong>link-state</strong>: cada nodo conoce el mapa COMPLETO (por flooding) y calcula solo.',
-  idle: 'Presioná ▶ Play: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla de la derecha.',
+  idle: 'Presioná Reproducir: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla de la derecha.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🗺 Dijkstra (link-state): the shortest-path tree from u',
+  title: 'Dijkstra (link-state): the shortest-path tree from u',
   caption: 'Each iteration adds the node with the smallest D to N′ and relaxes its neighbors. Watch the table grow →',
   table: 'Dijkstra table · D(·),p(·)',
   step: 'Step',
-  fwdHead: '📋 Forwarding table at u (next hop)',
+  fwdHead: 'Forwarding table at u (next hop)',
   fwdCols: ['destination', 'shortest path', 'hop', 'cost'],
   legend: ['source u', 'just added', 'in N′ (final)', 'tree edge'],
   steps: [
@@ -147,12 +149,13 @@ const EN: typeof ES = {
     'Last one: <strong>z (D=4)</strong> joins. N′ now contains <strong>all</strong> the nodes → the algorithm ends. The D(·) values are the final least-cost path costs.',
   ],
   done: '<strong>Dijkstra is done.</strong> The green tree is the set of shortest paths from u; following the p(·) pointers backwards builds the <strong>forwarding table</strong> (only the NEXT hop matters). Complexity O(n²) — or O(n·log n) with a heap. It is <strong>link-state</strong>: every node knows the COMPLETE map (via flooding) and computes on its own.',
-  idle: 'Press ▶ Play: we start at source u and at each step add the closest node, updating the table on the right.',
+  idle: 'Press Play: we start at source u and at each step add the closest node, updating the table on the right.',
 };
 
 @Component({
   selector: 'app-dijkstra-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -161,16 +164,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -234,117 +228,76 @@ const EN: typeof ES = {
             </div>
           } @else {
             <div class="legend">
-              <span><i class="sw src"></i> {{ t().legend[0] }}</span>
-              <span><i class="sw pick"></i> {{ t().legend[1] }}</span>
-              <span><i class="sw inn"></i> {{ t().legend[2] }}</span>
-              <span><i class="sw tree"></i> {{ t().legend[3] }}</span>
+              <span class="chip ok src">{{ t().legend[0] }}</span>
+              <span class="chip act">{{ t().legend[1] }}</span>
+              <span class="chip ok">{{ t().legend[2] }}</span>
+              <span class="chip ok"><i class="sw tree"></i> {{ t().legend[3] }}</span>
             </div>
           }
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 320px;
-      background: radial-gradient(ellipse at 45% 50%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: #39445f; stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wires line.tree { stroke: #7ee787; stroke-width: 1.6; }
+    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line.tree { stroke: var(--st-ok); stroke-width: 1.6; }
     .wlabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
-      font-size: 0.66rem; font-weight: 700; color: #9aa4bf;
-      background: #171e2e; padding: 0 5px; border-radius: 6px; border: 1px solid #2d3750;
+      font-size: 0.66rem; font-weight: 700; color: var(--text-dim);
+      background: var(--w-stage); padding: 0 5px; border-radius: 6px; border: 1px solid var(--w-line);
     }
-    .wlabel.on { color: #7ee787; border-color: #2ea043; }
+    .wlabel.on { color: var(--st-ok-fg); border-color: var(--st-ok); }
 
     .gnode {
       position: absolute; transform: translate(-50%, -50%); z-index: 3;
       width: 46px; height: 46px; border-radius: 50%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #37455f; border: 2px solid #4a5878; box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+      background: var(--w-card); border: 2px solid var(--st-idle-line);
       transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.3s;
     }
-    .gnode .nid { font-size: 0.95rem; font-weight: 800; color: #fff; line-height: 1; }
-    .gnode .nd { font-size: 0.62rem; font-family: Consolas, monospace; color: #cfe3ff; line-height: 1.1; margin-top: 1px; }
-    .gnode .nd.inf { color: #6b7695; }
-    .gnode.src { background: #1565c0; border-color: #4a90e2; }
-    .gnode.inn { background: #2e7d32; border-color: #43a047; }
-    .gnode.pick { border-color: #ffd54f; box-shadow: 0 0 16px rgba(255,213,79,0.6); transform: translate(-50%, -50%) scale(1.14); }
+    .gnode .nid { font-size: 0.95rem; font-weight: 800; color: var(--text); line-height: 1; }
+    .gnode .nd { font-size: 0.62rem; font-family: Consolas, monospace; color: var(--text); line-height: 1.1; margin-top: 1px; }
+    .gnode .nd.inf { color: var(--st-idle); }
+    /* settled (in N') is final: green; the node being picked now is active; the source is settled from the start */
+    .gnode.src { background: var(--st-ok-bg); border-color: var(--st-ok); border-width: 3px; }
+    .gnode.inn { background: var(--st-ok-bg); border-color: var(--st-ok); }
+    .gnode.pick { border-color: var(--st-act); background: var(--st-act-bg); transform: translate(-50%, -50%) scale(1.14); }
 
     .side { width: 328px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .tblwrap { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .thead { font-weight: 700; font-size: 0.82rem; margin-bottom: 8px; color: #ffd54f; }
-    .thead.g { color: #7ee787; }
+    .tblwrap { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 8px; }
     .trow { display: grid; grid-template-columns: 0.5fr 1fr repeat(5, 0.7fr); gap: 2px; font-family: Consolas, monospace; font-size: 0.63rem; padding: 3px 4px; border-radius: 5px; align-items: center; }
-    .trow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.54rem; }
-    .trow.th .cn { text-align: center; color: #8b95b5; }
+    .trow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.54rem; }
+    .trow.th .cn { text-align: center; color: var(--text-dim); }
     .trow:not(.th) { color: var(--text); }
-    .trow.now { background: rgba(31,111,235,0.16); box-shadow: inset 0 0 0 1px #1f6feb55; }
-    .pn { color: #5c6a8e; text-align: center; }
-    .np { color: #ce93d8; font-weight: 700; }
-    .cell { text-align: center; color: #cfe3ff; }
-    .cell.blank { color: #333c52; }
-    .cell.chg { background: #2b2a1a; color: #ffd54f; font-weight: 800; border-radius: 4px; box-shadow: 0 0 8px rgba(255,213,79,0.3); }
+    .trow.now { background: var(--st-act-bg); box-shadow: inset 0 0 0 1px var(--st-act); }
+    .pn { color: var(--st-idle); text-align: center; }
+    .np { color: var(--text); font-weight: 700; }
+    .cell { text-align: center; color: var(--text); }
+    .cell.blank { color: var(--w-line); }
+    .cell.chg { background: var(--st-act-bg); color: var(--st-act-fg); font-weight: 800; border-radius: 4px; }
 
-    .fwd { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .fwd { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
     .frow { display: grid; grid-template-columns: 0.6fr 1.7fr 0.6fr 0.5fr; gap: 4px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 4px 5px; align-items: center; }
-    .frow.fth { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.54rem; }
-    .frow:not(.fth) { background: #1a2132; border: 1px solid #2d3750; border-radius: 6px; margin-bottom: 3px; }
-    .fd { color: #ffd54f; font-weight: 700; }
-    .fp { color: #cfe3ff; }
-    .fh { color: #7ee787; font-weight: 700; text-align: center; }
-    .fc { color: #79c0ff; text-align: center; }
+    .frow.fth { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.54rem; }
+    .frow:not(.fth) { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 6px; margin-bottom: 3px; }
+    .fd { color: var(--text); font-weight: 700; }
+    .fp { color: var(--text); }
+    .fh { color: var(--text); font-weight: 700; text-align: center; }
+    .fc { color: var(--text-dim); text-align: center; }
 
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.68rem; color: var(--text-dim); padding: 4px 2px; }
-    .legend span { display: inline-flex; align-items: center; gap: 5px; }
-    .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
-    .sw.src { background: #1565c0; } .sw.inn { background: #2e7d32; }
-    .sw.pick { background: #37455f; border: 2px solid #ffd54f; }
-    .sw.tree { background: #7ee787; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 48px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .legend { padding: 4px 2px; }
+    .chip.src { border-width: 2px; }
+    .sw.tree { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--st-ok); }
 
     @media (max-width: 760px) {
       .board { flex-direction: column; }
@@ -354,7 +307,6 @@ const EN: typeof ES = {
 })
 export class DijkstraDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly nodes = NODES;
   readonly edges = EDGES;

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface Pos {
   x: number;
@@ -62,18 +64,18 @@ const STEPS: BStep[] = [
   },
   {
     hops: [
-      { from: 'as4', to: 'as2', text: '138.16/16', color: '#7ee787' },
-      { from: 'as4', to: 'as3', text: '138.16/16', color: '#7ee787' },
+      { from: 'as4', to: 'as2', text: '138.16/16', color: 'var(--st-ok)' },
+      { from: 'as4', to: 'as3', text: '138.16/16', color: 'var(--st-ok)' },
     ],
     msg: 'AS4 <strong>anuncia su prefijo a sus proveedores</strong> AS2 y AS3. Regla base: siempre le contás a tu proveedor las redes que sabés alcanzar (empezando por las tuyas).',
   },
   {
-    hops: [{ from: 'as2', to: 'r1a', text: 'AS-PATH: AS2 AS4', color: '#80d8ff' }],
+    hops: [{ from: 'as2', to: 'r1a', text: 'AS-PATH: AS2 AS4' }],
     learn: 'as2',
     msg: 'AS2 aprendió la ruta de un <strong>CLIENTE</strong> (AS4). Regla de oro Gao-Rexford: las rutas de cliente se anuncian a <strong>TODOS</strong> (peers y proveedores) — mandar tráfico hacia un cliente <strong>da plata</strong>. Así AS2 se la anuncia a su peer AS1 (entra por el router 1a). AS-PATH = <code>AS2 AS4</code>.',
   },
   {
-    hops: [{ from: 'as3', to: 'r1b', text: 'AS-PATH: AS3 AS4', color: '#80d8ff' }],
+    hops: [{ from: 'as3', to: 'r1b', text: 'AS-PATH: AS3 AS4' }],
     learn: 'as3',
     msg: 'Lo mismo hace AS3: anuncia la ruta de su cliente AS4 a su peer AS1 (entra por 1b). Ahora <strong>AS1 tiene DOS rutas</strong> al mismo prefijo: vía AS2 (por 1a) y vía AS3 (por 1b). AS-PATH = <code>AS3 AS4</code>.',
   },
@@ -89,7 +91,7 @@ const STEPS: BStep[] = [
     msg: 'AS1 desempata. Ambas rutas tienen <strong>AS-PATH de largo 2</strong> (empate) y misma preferencia local. Entonces entra la <strong>papa caliente (hot-potato)</strong>: elegir el punto de salida (egress) de <strong>menor costo intradominio (IGP)</strong>. Costos: hacia 1a = <strong>10</strong>, hacia 1b = <strong>4</strong>.',
   },
   {
-    hops: [{ from: 'src', to: 'r1b', text: '📦 → 138.16.x.x', color: '#ffd54f' }],
+    hops: [{ from: 'src', to: 'r1b', text: '→ 138.16.x.x' }],
     choose: true,
     path: true,
     msg: 'Gana el egress <strong>1b (IGP 4)</strong>. “Papa caliente”: <strong>sacá el paquete de MI red lo antes posible</strong>, aunque más allá de AS1 el camino total termine siendo más largo. El paquete sale por AS3 → AS4. La decisión mira el <em>costo propio</em>, no el global.',
@@ -109,11 +111,11 @@ const ROUTES: RouteRow[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🌐 BGP: reglas comerciales + la papa caliente (hot-potato)',
+  title: 'BGP: reglas comerciales + la papa caliente (hot-potato)',
   caption: 'Por qué el camino físico corto a veces “no existe”, y cómo AS1 elige su salida.',
   ourAs: 'nuestro AS',
   words: {} as Record<string, string>,
-  noPeers: '✖ no se anuncia a peers',
+  noPeers: 'no se anuncia a peers',
   inAs1: 'en AS1',
   peerOfAs1: 'peer de AS1',
   routesHead: 'Rutas de AS1 → 138.16/16',
@@ -125,7 +127,7 @@ const ES = {
     '<b>egress</b> = router propio por donde sale (1a/1b)',
     '<b>IGP</b> = costo intra-AS a ese egress → decide el hot-potato',
   ],
-  rulesHead: '🧭 Gao-Rexford (en 2 líneas)',
+  rulesHead: 'Gao-Rexford (en 2 líneas)',
   rules: [
     '<b class="g">ruta de CLIENTE</b> → anunciar a <b>todos</b> ($$$)',
     '<b class="o">ruta de PEER/PROVEEDOR</b> → anunciar <b>solo a clientes</b>',
@@ -133,16 +135,16 @@ const ES = {
   ],
   steps: STEPS.map((s) => s.msg),
   done: '<strong>El paquete sale por 1b</strong> (hot-potato, IGP 4). Dos ideas que caen SIEMPRE en el oral: (1) BGP no busca el camino más corto sino el que las <strong>políticas comerciales</strong> permiten — por eso el enlace AS2–AS3 “existe” pero no transporta tráfico de AS1; (2) ante empate, <strong>papa caliente</strong>: cada AS se saca el paquete de encima por su salida más barata (IGP), lo que puede dar rutas globalmente asimétricas.',
-  idle: 'Presioná ▶ Play: seguí cómo se propaga el prefijo 138.16/16 según quién es cliente/peer, y cómo AS1 elige por dónde salir.',
+  idle: 'Presioná Reproducir: seguí cómo se propaga el prefijo 138.16/16 según quién es cliente/peer, y cómo AS1 elige por dónde salir.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🌐 BGP: business rules + hot-potato routing',
+  title: 'BGP: business rules + hot-potato routing',
   caption: 'Why the short physical path sometimes “doesn’t exist”, and how AS1 picks its exit.',
   ourAs: 'our AS',
   words: { '$ cliente': '$ customer' },
-  noPeers: '✖ not advertised to peers',
+  noPeers: 'not advertised to peers',
   inAs1: 'in AS1',
   peerOfAs1: 'peer of AS1',
   routesHead: 'AS1’s routes → 138.16/16',
@@ -154,7 +156,7 @@ const EN: typeof ES = {
     '<b>egress</b> = our own router it leaves through (1a/1b)',
     '<b>IGP</b> = intra-AS cost to that egress → decides hot-potato',
   ],
-  rulesHead: '🧭 Gao-Rexford (in 2 lines)',
+  rulesHead: 'Gao-Rexford (in 2 lines)',
   rules: [
     '<b class="g">CUSTOMER route</b> → advertise to <b>everyone</b> ($$$)',
     '<b class="o">PEER/PROVIDER route</b> → advertise <b>to customers only</b>',
@@ -170,12 +172,13 @@ const EN: typeof ES = {
     'Egress <strong>1b (IGP 4)</strong> wins. “Hot potato”: <strong>get the packet out of MY network as soon as possible</strong>, even if beyond AS1 the total path ends up longer. The packet leaves via AS3 → AS4. The decision looks at <em>its own cost</em>, not the global one.',
   ],
   done: '<strong>The packet leaves through 1b</strong> (hot-potato, IGP 4). Two ideas that ALWAYS come up in the oral exam: (1) BGP doesn’t look for the shortest path but for the one the <strong>business policies</strong> allow — that’s why the AS2–AS3 link “exists” but doesn’t carry AS1’s traffic; (2) on a tie, <strong>hot potato</strong>: each AS gets rid of the packet through its cheapest exit (IGP), which can produce globally asymmetric routes.',
-  idle: 'Press ▶ Play: follow how the prefix 138.16/16 propagates depending on who is a customer/peer, and how AS1 picks its exit.',
+  idle: 'Press Play: follow how the prefix 138.16/16 propagates depending on who is a customer/peer, and how AS1 picks its exit.',
 };
 
 @Component({
   selector: 'app-bgp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -184,16 +187,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -220,7 +214,7 @@ const EN: typeof ES = {
           }
 
           <div class="node host" [class.active]="active('src')" [style.left.%]="P['src'].x" [style.top.%]="P['src'].y">
-            <strong>💻 host</strong><small>{{ t().inAs1 }}</small>
+            <strong>host</strong><small>{{ t().inAs1 }}</small>
           </div>
           <div class="node rtr" [class.chosen]="chosen('r1a')" [class.active]="active('r1a')" [style.left.%]="P['r1a'].x" [style.top.%]="P['r1a'].y">
             <strong>1a</strong>
@@ -229,18 +223,18 @@ const EN: typeof ES = {
             <strong>1b</strong>
           </div>
           <div class="node as" [class.active]="active('as2')" [style.left.%]="P['as2'].x" [style.top.%]="P['as2'].y">
-            <strong>☁ AS2</strong><small>{{ t().peerOfAs1 }}</small>
+            <strong>AS2</strong><small>{{ t().peerOfAs1 }}</small>
           </div>
           <div class="node as" [class.active]="active('as3')" [style.left.%]="P['as3'].x" [style.top.%]="P['as3'].y">
-            <strong>☁ AS3</strong><small>{{ t().peerOfAs1 }}</small>
+            <strong>AS3</strong><small>{{ t().peerOfAs1 }}</small>
           </div>
           <div class="node as dst" [class.active]="active('as4')" [style.left.%]="P['as4'].x" [style.top.%]="P['as4'].y">
-            <strong>☁ AS4</strong><small>138.16.0.0/16</small>
+            <strong>AS4</strong><small>138.16.0.0/16</small>
           </div>
 
           @for (c of cards(); track $index) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
-                 [style.border-color]="c.color" [style.box-shadow]="'0 0 12px ' + c.color + '55'">
+                 [style.border-color]="c.color">
               {{ c.text }}
             </div>
           }
@@ -256,7 +250,7 @@ const EN: typeof ES = {
                 <span class="rp">{{ r.path }}</span>
                 <span class="re">{{ r.egress }}</span>
                 <span class="ri" [class.lo]="r.chosen">{{ r.igp }}</span>
-                <span class="rk">{{ r.chosen ? '✔' : '' }}</span>
+                <span class="rk">{{ r.chosen ? 'OK' : '' }}</span>
               </div>
             }
             @if (routeRows().length === 0) {
@@ -276,121 +270,79 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 330px;
-      background: radial-gradient(ellipse at 45% 50%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .as1box {
       position: absolute; left: 1.5%; top: 11%; width: 29%; height: 78%;
-      border: 1.5px dashed #4a5878; border-radius: 14px; background: rgba(74,88,120,0.08);
+      border: 1.5px dashed var(--st-idle-line); border-radius: 14px; background: none;
     }
-    .as1box span { position: absolute; top: 4px; left: 8px; font-size: 0.6rem; color: #8b95b5; font-weight: 700; }
+    .as1box span { position: absolute; top: 4px; left: 8px; font-size: 0.6rem; color: var(--text-dim); font-weight: 700; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
     .wires line { stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wires line.peer { stroke: #6b7695; stroke-dasharray: 2 1.5; }
-    .wires line.cust { stroke: #43a047; }
-    .wires line.igp { stroke: #4a5878; }
-    .wires line.hot { stroke: #ffd54f; stroke-width: 1.8; stroke-dasharray: none; }
+    .wires line.peer { stroke: var(--st-idle-line); stroke-dasharray: 2 1.5; }
+    .wires line.cust { stroke: var(--st-idle); }
+    .wires line.igp { stroke: var(--st-idle-line); }
+    .wires line.hot { stroke: var(--st-act); stroke-width: 1.8; stroke-dasharray: none; }
 
     .llabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       font-size: 0.58rem; font-weight: 700; padding: 0 5px; border-radius: 6px;
-      background: #171e2e; border: 1px solid #2d3750; white-space: nowrap;
+      background: var(--w-stage); border: 1px solid var(--w-line); white-space: nowrap;
     }
-    .llabel.peer { color: #9aa4bf; } .llabel.cust { color: #7ee787; } .llabel.igp { color: #79c0ff; }
-    .llabel.hot { color: #ffd54f; border-color: #d29922; }
+    .llabel.peer, .llabel.cust, .llabel.igp { color: var(--text-dim); }
+    .llabel.hot { color: var(--st-act-fg); border-color: var(--st-act); }
 
     .block {
       position: absolute; transform: translate(-50%, -50%); z-index: 4;
-      font-size: 0.6rem; font-weight: 800; color: #ef9a9a;
-      background: rgba(45,20,20,0.95); border: 1px solid #b23b3b; border-radius: 8px; padding: 2px 7px; white-space: nowrap;
+      font-size: 0.6rem; font-weight: 800; color: var(--st-dead-fg);
+      background: var(--st-dead-bg); border: 1px dashed var(--st-dead); border-radius: 8px; padding: 2px 7px; white-space: nowrap;
     }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 3;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 7px 11px; min-width: 58px;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.4); border: 1.5px solid rgba(0,0,0,0.25);
+      border-radius: 10px; padding: 7px 11px; min-width: 58px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
-    .node strong { font-size: 0.78rem; color: #fff; }
-    .node small { font-size: 0.58rem; color: rgba(255,255,255,0.85); font-family: Consolas, monospace; }
-    .node.host { background: #2e7d32; }
-    .node.rtr { background: #546e7a; border-radius: 50%; min-width: 40px; height: 40px; justify-content: center; padding: 0; }
-    .node.as { background: #3949ab; }
-    .node.as.dst { background: #1565c0; }
-    .node.active { border-color: #fff; box-shadow: 0 0 14px rgba(255,255,255,0.35); }
-    .node.chosen { border-color: #ffd54f; box-shadow: 0 0 16px rgba(255,213,79,0.6); }
+    .node strong { font-size: 0.78rem; color: var(--text); }
+    .node small { font-size: 0.58rem; color: var(--st-idle); font-family: Consolas, monospace; }
+    .node.rtr { border-radius: 50%; min-width: 40px; height: 40px; justify-content: center; padding: 0; }
+    .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
+    .node.chosen { border-color: var(--st-ok); background: var(--st-ok-bg); }
 
     .qcard {
       position: absolute; transform: translate(-50%, -50%); z-index: 5;
-      background: rgba(8,12,22,0.96); border: 1.5px solid #ffd54f; border-radius: 8px;
-      padding: 4px 8px; font-family: Consolas, monospace; font-size: 0.64rem; color: #e6e9f0; white-space: nowrap;
+      background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
+      padding: 4px 8px; font-family: Consolas, monospace; font-size: 0.64rem; color: var(--text); white-space: nowrap;
     }
 
     .side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .tbl { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .thead { font-weight: 700; font-size: 0.82rem; margin-bottom: 8px; color: #ffd54f; }
+    .tbl { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 8px; }
     .rrow { display: grid; grid-template-columns: 0.6fr 1.1fr 0.6fr 0.5fr 0.3fr; gap: 3px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 5px 6px; border-radius: 6px; align-items: center; }
-    .rrow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.54rem; }
-    .rrow:not(.th) { background: #1a2132; border: 1px solid #2d3750; margin-bottom: 3px; }
-    .rrow.win { border-color: #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,0.3); background: #2b2a1a; }
-    .rv { color: #ce93d8; font-weight: 700; } .rp { color: #80d8ff; } .re { color: #cfe3ff; text-align: center; }
-    .ri { color: #79c0ff; text-align: center; } .ri.lo { color: #7ee787; font-weight: 800; } .rk { color: #7ee787; font-weight: 900; }
-    .empty { color: #5c6a8e; font-style: italic; font-size: 0.72rem; padding: 6px; }
-    .cols { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; display: flex; flex-direction: column; gap: 3px; font-size: 0.63rem; color: var(--text-dim); line-height: 1.4; }
-    .cols ::ng-deep b { color: #cfe3ff; font-family: Consolas, monospace; }
+    .rrow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.54rem; }
+    .rrow:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
+    .rrow.win { border-color: var(--st-ok); background: var(--st-ok-bg); }
+    .rv { color: var(--text); font-weight: 700; } .rp { color: var(--text-dim); } .re { color: var(--text); text-align: center; }
+    .ri { color: var(--text-dim); text-align: center; } .ri.lo { color: var(--st-ok-fg); font-weight: 800; } .rk { color: var(--st-ok-fg); font-weight: 900; }
+    .empty { color: var(--st-idle); font-style: italic; font-size: 0.72rem; padding: 6px; }
+    .cols { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--w-line); display: flex; flex-direction: column; gap: 3px; font-size: 0.63rem; color: var(--text-dim); line-height: 1.4; }
+    .cols ::ng-deep b { color: var(--text); font-family: Consolas, monospace; }
 
-    .rules { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .rhead { font-weight: 700; font-size: 0.78rem; color: #7ee787; margin-bottom: 6px; }
+    .rules { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
+    .rhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
     .rline { font-size: 0.68rem; color: var(--text); line-height: 1.5; margin-bottom: 3px; }
-    .rline.dim { color: #8b95b5; margin-top: 5px; border-top: 1px solid #232b3e; padding-top: 5px; }
-    .rline ::ng-deep b.g { color: #7ee787; } .rline ::ng-deep b.o { color: #ffb74d; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 48px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .rline.dim { color: var(--text-dim); margin-top: 5px; border-top: 1px solid var(--w-line); padding-top: 5px; }
+    .rline ::ng-deep b.g, .rline ::ng-deep b.o { color: var(--text); }
 
     @media (max-width: 760px) {
       .board { flex-direction: column; }
@@ -400,7 +352,6 @@ const EN: typeof ES = {
 })
 export class BgpDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly links = LINKS;
   readonly P = P;
@@ -455,7 +406,7 @@ export class BgpDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     return STEPS[i].hops.map((h) => ({
       text: h.text,
-      color: h.color ?? '#ffd54f',
+      color: h.color ?? 'var(--st-act)',
       x: P[h.from].x + (P[h.to].x - P[h.from].x) * p,
       y: P[h.from].y + (P[h.to].y - P[h.from].y) * p,
     }));

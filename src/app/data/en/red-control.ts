@@ -45,10 +45,10 @@ export const RED_CONTROL: Section = {
 
 <p class="reading"><strong>How to read each table in the diagram:</strong></p>
 <ul>
-<li>There's <strong>one table per router</strong> (x green, y blue, z purple): it represents what <em>that</em> router believes it knows right now.</li>
+<li>There's <strong>one table per router</strong> (one for x, one for y, one for z): it represents what <em>that</em> router believes it knows right now.</li>
 <li>The <code>to →</code> row lists the <strong>destinations</strong> (x, y, z). The <code>cost</code> row is the minimum cost it currently estimates to each destination.</li>
 <li><strong>0</strong> is the cost to itself; <strong>∞</strong> means "I don't know how to get there yet".</li>
-<li>A cell <strong style="color:#ffd54f">highlighted in yellow</strong> is a value that <strong>changed (improved) in that round</strong>. The 🟡 envelope traveling along the links is a router sending its vector to its neighbors.</li>
+<li>A cell <strong style="color:var(--st-act-fg)">highlighted in blue</strong> is a value that <strong>changed (improved) in that round</strong>. The blue dot traveling along the links is a router sending its vector to its neighbors.</li>
 </ul>
 
 <p><strong>How it progresses (Bellman-Ford):</strong> in each round, each router receives its neighbors' vectors and recomputes each destination with <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span> — that is, "the minimum, trying each neighbor <em>w</em>, of <em>(what it costs me to reach w)</em> + <em>(what w says it costs to reach the destination)</em>". If the result improves on what it had, it updates it and notifies its neighbors again. It's <strong>iterative, asynchronous and distributed</strong>, and it <strong>converges</strong> when a whole round changes no cell. It's the engine of <strong>RIP</strong>.</p>

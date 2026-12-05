@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 type RId = string;
 
@@ -110,34 +112,34 @@ const AREA_STEPS: AreaStep[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🗺 OSPF: flooding de LSAs + jerarquía de áreas',
+  title: 'OSPF: flooding de LSAs + jerarquía de áreas',
   caption: 'Cómo todos los routers arman el mismo mapa, y cómo las áreas hacen que eso escale.',
   floodBtn: 'Flooding de LSAs',
   areasBtn: 'Jerarquía de áreas',
   area: 'área',
-  lsdbHead: '🗃 Base de datos link-state (LSDB)',
+  lsdbHead: 'Base de datos link-state (LSDB)',
   lsdbSub: 'El LSA de cada router = sus enlaces con su costo. Es el "mapa" de la red.',
   itsLinks: 'sus enlaces (vecino:costo)',
-  lsdbDone: '✔ Los 6 routers terminan con <b>esta misma base</b> → cada uno corre <b>Dijkstra</b> sobre ella y arma su tabla de forwarding.',
+  lsdbDone: 'Los 6 routers terminan con <b>esta misma base</b> → cada uno corre <b>Dijkstra</b> sobre ella y arma su tabla de forwarding.',
   lsdbFilling: 'Se va completando a medida que el flooding cubre el área.',
   floodSteps: FLOOD.map((s) => s.msg),
   areaSteps: AREA_STEPS.map((s) => s.msg),
   floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router "mentiroso" solo daña su propia tabla (a diferencia de DV, donde el error se propaga). Probá la vista <strong>Jerarquía de áreas</strong>.',
   areasDone: '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía — la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.',
-  idle: 'Presioná ▶ Play. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.',
+  idle: 'Presioná Reproducir. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🗺 OSPF: LSA flooding + area hierarchy',
+  title: 'OSPF: LSA flooding + area hierarchy',
   caption: 'How every router builds the same map, and how areas make that scale.',
   floodBtn: 'LSA flooding',
   areasBtn: 'Area hierarchy',
   area: 'area',
-  lsdbHead: '🗃 Link-state database (LSDB)',
+  lsdbHead: 'Link-state database (LSDB)',
   lsdbSub: 'Each router’s LSA = its links with their cost. It is the "map" of the network.',
   itsLinks: 'its links (neighbor:cost)',
-  lsdbDone: '✔ All 6 routers end up with <b>this same database</b> → each one runs <b>Dijkstra</b> on it and builds its forwarding table.',
+  lsdbDone: 'All 6 routers end up with <b>this same database</b> → each one runs <b>Dijkstra</b> on it and builds its forwarding table.',
   lsdbFilling: 'It fills in as the flooding covers the area.',
   floodSteps: [
     'OSPF is <strong>link-state</strong>: each router describes ITS links (who it connects to and at what cost) in an <strong>LSA</strong> (Link-State Advertisement). Router <strong>A</strong> detects a change and generates its LSA.',
@@ -154,12 +156,13 @@ const EN: typeof ES = {
   ],
   floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a "lying" router only damages its own table (unlike DV, where the error propagates). Try the <strong>Area hierarchy</strong> view.',
   areasDone: '<strong>Areas = OSPF scales</strong>: flooding and Dijkstra contained per area, ABRs summarizing towards the backbone (area 0). It is link-state with hierarchy — the reason OSPF runs huge ASes that RIP (distance-vector, max 15 hops) can’t reach.',
-  idle: 'Press ▶ Play. In "Flooding", watch the LSA spread until EVERYONE has it; in "Areas", how it is contained per region.',
+  idle: 'Press Play. In "Flooding", watch the LSA spread until EVERYONE has it; in "Areas", how it is contained per region.',
 };
 
 @Component({
   selector: 'app-ospf-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -168,20 +171,11 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'flood'" (click)="setMode('flood')">{{ t().floodBtn }}</button>
-            <button [class.on]="mode() === 'areas'" (click)="setMode('areas')">{{ t().areasBtn }}</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'flood'" [attr.aria-pressed]="mode() === 'flood'" (click)="setMode('flood')">{{ t().floodBtn }}</button>
+            <button type="button" [class.on]="mode() === 'areas'" [attr.aria-pressed]="mode() === 'areas'" (click)="setMode('areas')">{{ t().areasBtn }}</button>
           </div>
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -215,11 +209,11 @@ const EN: typeof ES = {
           @for (r of frouters; track r) {
             <div class="rt" [class.has]="hasLsa(r)" [style.left.%]="fpos[r].x" [style.top.%]="fpos[r].y">
               <strong>{{ r }}</strong>
-              @if (hasLsa(r)) { <span class="lsatag">LSA ✔</span> }
+              @if (hasLsa(r)) { <span class="lsatag">LSA</span> }
             </div>
           }
           @for (b of beams(); track 'd' + $index) {
-            <div class="pkt" [style.left.%]="b.dx" [style.top.%]="b.dy">📄</div>
+            <div class="pkt" [style.left.%]="b.dx" [style.top.%]="b.dy"></div>
           }
         } @else {
           @for (n of anodes; track n.id) {
@@ -249,91 +243,50 @@ const EN: typeof ES = {
       }
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps().length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps(); track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 11px; cursor: pointer; font-weight: 700; font-size: 0.8rem; }
-    .mode button.on { background: #7c3aed; color: #fff; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas { position: relative; flex: 1; min-width: 0; min-height: 330px; background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .canvas { position: relative; flex: 1; min-width: 0; min-height: 330px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
 
-    .lsdb { width: 250px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; align-self: flex-start; }
-    .lhead { font-weight: 700; font-size: 0.8rem; color: #7ee787; }
+    .lsdb { width: 250px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: flex-start; }
+    .lhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 0; }
     .lsub { font-size: 0.64rem; color: var(--text-dim); margin: 3px 0 8px; line-height: 1.35; }
     .lrow { display: grid; grid-template-columns: 0.5fr 1.5fr; gap: 4px; align-items: center; padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; }
-    .lrow.lh { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.52rem; margin-bottom: 5px; }
-    .lrow:not(.lh) { background: #161d2b; border: 1px solid #232b3e; opacity: 0.4; transition: opacity 0.3s, background 0.3s, border-color 0.3s; }
-    .lrow.on { opacity: 1; background: #1d3b26; border-color: #2ea04366; }
-    .lr { font-family: Consolas, monospace; font-weight: 800; font-size: 0.85rem; color: #fff; text-align: center; }
+    .lrow.lh { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.52rem; margin-bottom: 5px; }
+    .lrow:not(.lh) { background: var(--w-stage); border: 1px solid var(--w-line); opacity: 0.4; transition: opacity 0.3s, background 0.3s, border-color 0.3s; }
+    .lrow.on { opacity: 1; background: var(--st-ok-bg); border-color: var(--st-ok); }
+    .lr { font-family: Consolas, monospace; font-weight: 800; font-size: 0.85rem; color: var(--text); text-align: center; }
     .ll { display: flex; flex-wrap: wrap; gap: 3px; }
-    .lk { font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 700; color: #cfe3ff; background: #1a2132; border: 1px solid #2d3750; border-radius: 4px; padding: 1px 5px; }
-    .lnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.64rem; color: var(--text-dim); line-height: 1.4; }
-    .lnote ::ng-deep b { color: #cfe3ff; } .lnote.done { color: #7ee787; } .lnote.done ::ng-deep b { color: #7ee787; }
+    .lk { font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 700; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; padding: 1px 5px; }
+    .lnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.64rem; color: var(--text-dim); line-height: 1.4; }
+    .lnote ::ng-deep b { color: var(--text); } .lnote.done { color: var(--st-ok-fg); } .lnote.done ::ng-deep b { color: var(--st-ok-fg); }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: #4a5878; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
-    .beam { stroke: #ffd54f; stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: 0.6; }
+    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .beam { stroke: var(--st-act); stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: 0.7; }
 
-    .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #37455f; border: 2px solid #4a5878; border-radius: 10px; padding: 7px 11px; min-width: 40px; box-shadow: 0 3px 8px rgba(0,0,0,0.4); transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }
-    .rt strong { font-size: 0.85rem; color: #fff; }
-    .rt.has { background: #1d3b26; border-color: #2ea043; box-shadow: 0 0 14px rgba(46,160,67,0.5); }
-    .lsatag { font-size: 0.54rem; font-weight: 800; color: #7ee787; }
-    .rt.k-backbone { background: #1565c0; } .rt.k-abr { background: #b45309; } .rt.k-internal { background: #455a76; }
-    .rt.hi { border-color: #ffd54f; box-shadow: 0 0 14px rgba(255,213,79,0.5); }
-    .abrtag { font-size: 0.52rem; font-weight: 800; color: #ffe082; }
+    .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--w-card); border: 2px solid var(--st-idle-line); border-radius: 10px; padding: 7px 11px; min-width: 40px; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }
+    .rt strong { font-size: 0.85rem; color: var(--text); }
+    .rt.has { background: var(--st-ok-bg); border-color: var(--st-ok); }
+    .lsatag { font-size: 0.54rem; font-weight: 800; color: var(--st-ok-fg); }
+    .rt.k-abr { border-style: double; border-width: 3px; }
+    .rt.hi { border-color: var(--st-act); background: var(--st-act-bg); }
+    .abrtag { font-size: 0.52rem; font-weight: 800; color: var(--text-dim); }
     .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; font-size: 0.9rem; }
-    .clabel { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-family: Consolas, monospace; font-size: 0.6rem; font-weight: 700; color: #79c0ff; background: #171e2e; border: 1px solid #2d3750; border-radius: 5px; padding: 0 4px; }
+    .clabel { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-family: Consolas, monospace; font-size: 0.6rem; font-weight: 700; color: var(--text-dim); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 5px; padding: 0 4px; }
 
     .arealbl { position: absolute; z-index: 1; font-size: 0.66rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
-    .arealbl.bb { left: 50%; top: 8%; transform: translateX(-50%); color: #79c0ff; background: rgba(31,111,235,0.12); border: 1px solid #1f6feb55; }
-    .arealbl.a1 { left: 6%; bottom: 5%; color: #7ee787; background: rgba(46,160,67,0.1); border: 1px solid #2ea04344; }
-    .arealbl.a2 { right: 6%; bottom: 5%; color: #7ee787; background: rgba(46,160,67,0.1); border: 1px solid #2ea04344; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .arealbl { color: var(--st-idle); border: 1px solid var(--st-idle-line); }
+    .arealbl.bb { left: 50%; top: 8%; transform: translateX(-50%); }
+    .arealbl.a1 { left: 6%; bottom: 5%; }
+    .arealbl.a2 { right: 6%; bottom: 5%; }
 
     @media (max-width: 760px) { .board { flex-direction: column; } .lsdb { width: 100%; } }
   `,
 })
 export class OspfDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly mode = signal<'flood' | 'areas'>('flood');
   readonly steps = computed<(FloodStep | AreaStep)[]>(() => (this.mode() === 'flood' ? FLOOD : AREA_STEPS));
 

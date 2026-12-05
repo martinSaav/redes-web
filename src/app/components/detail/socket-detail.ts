@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 /* Programación con sockets (Kurose 8ª ed., §2.7, Figs. 2.27–2.29).
    El código es el del libro (la app que pasa una frase a mayúsculas, puerto 12000);
@@ -10,7 +12,7 @@ import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
 type Mode = 'udp' | 'tcp';
 type Anchor = 'c' | 'c2' | 'srv' | 'w' | 's1' | 's2';
 
-interface Pkt { from: Anchor; to: Anchor; text: string; color: string; }
+interface Pkt { from: Anchor; to: Anchor; text: string; }
 interface Step {
   c: number[];          // líneas resaltadas del cliente
   s: number[];          // líneas resaltadas del servidor
@@ -78,7 +80,7 @@ const UDP: Step[] = [
   },
   {
     c: [2, 3], s: [3], show: ['srv', 'c'],
-    pkts: [{ from: 'c', to: 'srv', text: '"hola" → 10.0.0.9:12000', color: '#79c0ff' }],
+    pkts: [{ from: 'c', to: 'srv', text: '"hola" → 10.0.0.9:12000' }],
     table: [['serverSocket', ':12000', 'cualquiera', 'bloqueado en recvfrom']],
     msg: '<code>sendto</code> manda el datagrama y — clave de UDP — <strong>adjunta la dirección de destino (IP, puerto) EN CADA envío</strong>. El socket UDP no "recuerda" a nadie.',
   },
@@ -89,13 +91,13 @@ const UDP: Step[] = [
   },
   {
     c: [4], s: [5], show: ['srv', 'c'],
-    pkts: [{ from: 'srv', to: 'c', text: '"HOLA" → 192.168.1.5:51515', color: '#7ee787' }],
+    pkts: [{ from: 'srv', to: 'c', text: '"HOLA" → 192.168.1.5:51515' }],
     table: [['serverSocket', ':12000', 'cualquiera', 'esperando']],
     msg: 'Pasa el texto a mayúsculas y lo devuelve con <code>sendto</code>, otra vez <strong>poniendo la dirección destino a mano</strong>.',
   },
   {
     c: [5], s: [2, 3], show: ['srv', 'c', 'c2'],
-    pkts: [{ from: 'c2', to: 'srv', text: '"chau" → :12000', color: '#c792ea' }],
+    pkts: [{ from: 'c2', to: 'srv', text: '"chau" → :12000' }],
     table: [['serverSocket', ':12000', 'cualquiera', 'bloqueado en recvfrom']],
     msg: 'El cliente lee la respuesta y cierra. Si llega <strong>otro cliente</strong>, su datagrama entra por <strong>el MISMO socket</strong>: UDP demultiplexa solo por <strong>(IP destino, puerto destino)</strong>. Un único socket atiende a todo el mundo.',
   },
@@ -114,7 +116,7 @@ const TCP: Step[] = [
   },
   {
     c: [0, 1], s: [4], show: ['w', 'c'], hs: true,
-    pkts: [{ from: 'c', to: 'w', text: 'SYN · SYN-ACK · ACK', color: '#ffd54f' }],
+    pkts: [{ from: 'c', to: 'w', text: 'SYN · SYN-ACK · ACK' }],
     table: [['serverSocket', ':12000', '—', 'LISTEN · handshake en curso']],
     msg: 'El cliente crea su socket y llama a <strong><code>connect</code></strong>: eso dispara el <strong>three-way handshake</strong> contra el <strong>welcoming socket</strong>. Lo hace TCP, en el sistema operativo: la aplicación ni ve los SYN.',
   },
@@ -124,11 +126,11 @@ const TCP: Step[] = [
       ['serverSocket', ':12000', '—', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.5:51515', 'ESTABLISHED'],
     ],
-    msg: '👉 <strong>El punto clave</strong>: <code>accept()</code> devuelve un <strong>socket NUEVO, el connectionSocket</strong>, dedicado <strong>solo a este cliente</strong>. El welcoming socket sigue ahí, libre para el próximo. El servidor ahora tiene <strong>dos sockets</strong> (Fig. 2.28).',
+    msg: '<strong>El punto clave</strong>: <code>accept()</code> devuelve un <strong>socket NUEVO, el connectionSocket</strong>, dedicado <strong>solo a este cliente</strong>. El welcoming socket sigue ahí, libre para el próximo. El servidor ahora tiene <strong>dos sockets</strong> (Fig. 2.28).',
   },
   {
     c: [2, 3], s: [5], show: ['w', 'c', 's1'], hs: true, pipe: true,
-    pkts: [{ from: 'c', to: 's1', text: '"hola"', color: '#79c0ff' }],
+    pkts: [{ from: 'c', to: 's1', text: '"hola"' }],
     table: [
       ['serverSocket', ':12000', '—', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.5:51515', 'ESTABLISHED'],
@@ -137,7 +139,7 @@ const TCP: Step[] = [
   },
   {
     c: [4], s: [5, 6, 7], show: ['w', 'c', 's1'], hs: true, pipe: true,
-    pkts: [{ from: 's1', to: 'c', text: '"HOLA"', color: '#7ee787' }],
+    pkts: [{ from: 's1', to: 'c', text: '"HOLA"' }],
     table: [
       ['serverSocket', ':12000', '—', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.5:51515', 'ESTABLISHED'],
@@ -165,12 +167,12 @@ const POS: Record<Anchor, { x: number; y: number }> = {
 
 const ES = {
   ...COMMON_ES,
-  title: '🔌 Sockets: UDP vs TCP con el código del libro (§2.7)',
+  title: 'Sockets: UDP vs TCP con el código del libro (§2.7)',
   caption: 'La línea de código que se ejecuta, y qué pasa con los sockets en ese momento.',
   client: 'proceso cliente',
   server: 'proceso servidor',
   otherClient: 'otro cliente',
-  table: '🗂 Sockets abiertos en el servidor',
+  table: 'Sockets abiertos en el servidor',
   cols: ['socket', 'local', 'remoto', 'estado'],
   /** table cells and packet texts that change with the language (Spanish is the key) */
   words: {} as Record<string, string>,
@@ -180,17 +182,17 @@ const ES = {
     '<strong>UDP</strong>: un solo socket en el servidor para todos, sin conexión. Cada <code>sendto</code> lleva la dirección destino y <code>recvfrom</code> devuelve la del remitente. Mirá ahora <strong>TCP</strong> para ver la diferencia.',
   tcpDone:
     '<strong>TCP</strong>: el servidor tiene un <strong>welcoming socket</strong> (para aceptar clientes nuevos) y un <strong>connectionSocket por cliente</strong>, creado por <code>accept()</code>. <code>connect</code> dispara el handshake, y después <code>send</code>/<code>recv</code> no llevan dirección: la conexión ya la tiene.',
-  idle: 'Presioná ▶ Play. Recorré TCP y después UDP: las diferencias están en qué sockets existen y en si cada envío lleva o no la dirección destino.',
+  idle: 'Presioná Reproducir. Recorré TCP y después UDP: las diferencias están en qué sockets existen y en si cada envío lleva o no la dirección destino.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: "🔌 Sockets: UDP vs TCP with the book’s code (§2.7)",
+  title: "Sockets: UDP vs TCP with the book’s code (§2.7)",
   caption: 'The line of code being run, and what happens to the sockets at that moment.',
   client: 'client process',
   server: 'server process',
   otherClient: 'another client',
-  table: '🗂 Sockets open on the server',
+  table: 'Sockets open on the server',
   cols: ['socket', 'local', 'remote', 'state'],
   words: {
     cualquiera: 'any',
@@ -218,7 +220,7 @@ const EN: typeof ES = {
     'The server creates a <strong>TCP</strong> socket (<code>SOCK_STREAM</code>), binds it to port 12000 and calls <code>listen</code>. That is the <strong>welcoming socket</strong>: the "door" new clients knock on.',
     'It stays <strong>blocked in <code>accept()</code></strong>, waiting for some client to want to connect.',
     'The client creates its socket and calls <strong><code>connect</code></strong>: that triggers the <strong>three-way handshake</strong> against the <strong>welcoming socket</strong>. TCP does it, in the operating system: the application never even sees the SYNs.',
-    '👉 <strong>The key point</strong>: <code>accept()</code> returns a <strong>NEW socket, the connectionSocket</strong>, dedicated <strong>only to this client</strong>. The welcoming socket is still there, free for the next one. The server now has <strong>two sockets</strong> (Fig. 2.28).',
+    '<strong>The key point</strong>: <code>accept()</code> returns a <strong>NEW socket, the connectionSocket</strong>, dedicated <strong>only to this client</strong>. The welcoming socket is still there, free for the next one. The server now has <strong>two sockets</strong> (Fig. 2.28).',
     'The client calls <code>send</code> — and notice it <strong>does NOT set a destination address</strong> (compare it with UDP’s <code>sendto</code>). The connection is already established: the bytes simply go into the "pipe".',
     'The server reads from the <strong>connectionSocket</strong> (not the welcoming one), turns it into uppercase and sends it back through the same socket. The data travels as a <strong>byte stream</strong>, reliable and in order.',
     'Each one closes its socket, and the server goes back to <code>accept()</code>. <strong>Another client</strong> arrives → another handshake → <strong>another connectionSocket</strong>. They all use local port 12000, but TCP tells them apart by the <strong>4-tuple</strong> (source and destination IP and port).',
@@ -227,12 +229,13 @@ const EN: typeof ES = {
     '<strong>UDP</strong>: a single socket on the server for everyone, connectionless. Each <code>sendto</code> carries the destination address and <code>recvfrom</code> returns the sender’s. Now look at <strong>TCP</strong> to see the difference.',
   tcpDone:
     '<strong>TCP</strong>: the server has a <strong>welcoming socket</strong> (to accept new clients) and a <strong>connectionSocket per client</strong>, created by <code>accept()</code>. <code>connect</code> triggers the handshake, and after that <code>send</code>/<code>recv</code> carry no address: the connection already has it.',
-  idle: 'Press ▶ Play. Go through TCP and then UDP: the differences are in which sockets exist and in whether each send carries the destination address or not.',
+  idle: 'Press Play. Go through TCP and then UDP: the differences are in which sockets exist and in whether each send carries the destination address or not.',
 };
 
 @Component({
   selector: 'app-socket-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -241,20 +244,11 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'udp'" (click)="setMode('udp')">UDP (Fig. 2.27)</button>
-            <button [class.on]="mode() === 'tcp'" (click)="setMode('tcp')">TCP (Figs. 2.28–2.29)</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'udp'" [attr.aria-pressed]="mode() === 'udp'" (click)="setMode('udp')">UDP (Fig. 2.27)</button>
+            <button type="button" [class.on]="mode() === 'tcp'" [attr.aria-pressed]="mode() === 'tcp'" (click)="setMode('tcp')">TCP (Figs. 2.28–2.29)</button>
           </div>
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -289,8 +283,8 @@ const EN: typeof ES = {
 
           @for (p of pkts(); track $index) {
             <g [attr.transform]="'translate(' + p.x + ',' + p.y + ')'">
-              <rect x="-62" y="-9" width="124" height="18" rx="5" class="pk" [attr.stroke]="p.color" />
-              <text y="4" class="pkt" [attr.fill]="p.color">{{ word(p.text) }}</text>
+              <rect x="-62" y="-9" width="124" height="18" rx="5" class="pk" />
+              <text y="4" class="pkt">{{ word(p.text) }}</text>
             </g>
           }
         </svg>
@@ -298,13 +292,13 @@ const EN: typeof ES = {
 
       <div class="code">
         <div class="col">
-          <div class="chead">💻 {{ mode() === 'udp' ? 'UDPClient.py' : 'TCPClient.py' }}</div>
+          <div class="chead">{{ mode() === 'udp' ? 'UDPClient.py' : 'TCPClient.py' }}</div>
           @for (l of cCode(); track $index; let i = $index) {
             <pre class="ln" [class.hi]="cur().c.includes(i)">{{ l }}</pre>
           }
         </div>
         <div class="col">
-          <div class="chead">🖥 {{ mode() === 'udp' ? 'UDPServer.py' : 'TCPServer.py' }}</div>
+          <div class="chead">{{ mode() === 'udp' ? 'UDPServer.py' : 'TCPServer.py' }}</div>
           @for (l of sCode(); track $index; let i = $index) {
             <pre class="ln" [class.hi]="cur().s.includes(i)">{{ l }}</pre>
           }
@@ -319,78 +313,40 @@ const EN: typeof ES = {
         }
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps().length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (s of steps(); track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 0.76rem; }
-    .mode button.on { background: #4caf50; color: #0d1a0e; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
-    .viz { background: radial-gradient(ellipse at 50% 50%, #1d2538 0%, #151b29 80%); border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+    .viz { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; }
     .viz svg { width: 100%; max-height: 330px; display: block; }
-    .proc { fill: rgba(255,255,255,0.025); stroke: #4a5878; stroke-width: 1.2; }
-    .pname { fill: #cfe3ff; font-size: 11px; font-weight: 700; text-anchor: middle; }
-    .hs { stroke: #ffd54f; stroke-width: 1.6; stroke-dasharray: 5 3; }
-    .hsl { fill: #ffd54f; font-size: 9px; text-anchor: middle; font-family: Consolas, monospace; }
-    .pipe { fill: rgba(121,192,255,0.12); stroke: #79c0ff; stroke-width: 1; }
-    .sock rect { fill: #1f6feb; stroke: #9fd0ff; stroke-width: 1.2; }
-    .sock.k-w rect { fill: #b45309; stroke: #ffd54f; }
-    .sock.k-srv rect { fill: #2e7d32; stroke: #7ee787; }
-    .sock.k-s1 rect, .sock.k-s2 rect { fill: #6d28d9; stroke: #c792ea; }
-    .sl { fill: #fff; font-size: 9.5px; font-weight: 700; font-family: Consolas, monospace; }
-    .ss { fill: #8b95b5; font-size: 8px; font-family: Consolas, monospace; }
-    .pk { fill: rgba(8,12,22,0.95); stroke-width: 1.3; }
-    .pkt { font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; font-weight: 700; }
+    .proc { fill: none; stroke: var(--st-idle-line); stroke-width: 1.2; }
+    .pname { fill: var(--text); font-size: 11px; font-weight: 700; text-anchor: middle; }
+    /* the handshake is under way: nothing is connected yet */
+    .hs { stroke: var(--st-wait); stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .hsl { fill: var(--st-wait-fg); font-size: 9px; text-anchor: middle; font-family: Consolas, monospace; }
+    .pipe { fill: var(--st-ok-bg); stroke: var(--st-ok); stroke-width: 1; }
+    .sock rect { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.2; }
+    /* listening or blocked in recvfrom: waiting for someone */
+    .sock.k-w rect, .sock.k-srv rect { fill: var(--st-wait-bg); stroke: var(--st-wait); }
+    /* a connection socket is ESTABLISHED */
+    .sock.k-s1 rect, .sock.k-s2 rect { fill: var(--st-ok-bg); stroke: var(--st-ok); }
+    .sl { fill: var(--text); font-size: 9.5px; font-weight: 700; font-family: Consolas, monospace; }
+    .ss { fill: var(--st-idle); font-size: 8px; font-family: Consolas, monospace; }
+    .pk { fill: var(--w-card); stroke: var(--st-act); stroke-width: 1.3; }
+    .pkt { fill: var(--st-act-fg); font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; font-weight: 700; }
 
     .code { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .col { background: #0b0f19; border: 1px solid var(--border); border-radius: 10px; padding: 8px; min-width: 0; overflow-x: auto; }
-    .chead { font-size: 0.72rem; font-weight: 700; color: #7ee787; margin-bottom: 6px; }
-    .ln { margin: 0; padding: 2px 6px; font-family: Consolas, monospace; font-size: 0.68rem; color: #8b95b5; white-space: pre; border-left: 3px solid transparent; border-radius: 3px; transition: background 0.25s, color 0.25s; }
-    .ln.hi { background: #2b2a1a; color: #ffe082; border-left-color: #ffd54f; }
+    .col { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px; min-width: 0; overflow-x: auto; }
+    .chead { font-size: 0.72rem; font-weight: 700; color: var(--text); margin-bottom: 6px; font-family: Consolas, monospace; }
+    .ln { margin: 0; padding: 2px 6px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--st-idle); white-space: pre; border-left: 3px solid transparent; border-radius: 3px; transition: background 0.25s, color 0.25s; }
+    .ln.hi { background: var(--st-act-bg); color: var(--st-act-fg); border-left-color: var(--st-act); }
 
-    .tbl { margin-top: 10px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 9px; }
-    .thead { font-size: 0.74rem; font-weight: 700; color: #ffd54f; margin-bottom: 6px; }
+    .tbl { margin-top: 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 9px; }
+    .thead { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
     .tr { display: grid; grid-template-columns: 1.2fr 0.6fr 1.2fr 1.4fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 4px 6px; border-radius: 5px; color: var(--text); }
-    .tr:not(.th) { background: #161d2b; border: 1px solid #232b3e; margin-bottom: 3px; }
-    .tr.th { color: #5c6a8e; font-size: 0.58rem; text-transform: uppercase; font-weight: 700; }
-    .tn { color: #c792ea; font-weight: 700; } .ts { color: #7ee787; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .tr:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
+    .tr.th { color: var(--st-idle); font-size: 0.58rem; text-transform: uppercase; font-weight: 700; }
+    .tn { color: var(--text); font-weight: 700; }
 
     @media (max-width: 760px) {
       .code { grid-template-columns: 1fr; }
@@ -400,7 +356,6 @@ const EN: typeof ES = {
 })
 export class SocketDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
 
   word(s: string): string {
     return this.t().words[s] ?? s;
@@ -467,7 +422,7 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
     return (st.pkts ?? []).map((k) => {
       const a = POS[k.from];
       const b = POS[k.to];
-      return { text: k.text, color: k.color, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 16 };
+      return { text: k.text, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 16 };
     });
   });
 

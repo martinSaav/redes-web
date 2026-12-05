@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface Pos {
   x: number;
@@ -12,7 +14,8 @@ interface DnsStep {
   from: Pos;
   to: Pos;
   text: string;
-  color?: string; // query amarillo · referencia roja/violeta · respuesta celeste
+  /** what the message is; it sets its state colour (query in flight, referral = not yet, answer = resolved) */
+  kind?: 'ref' | 'ans' | 'cache';
   msg: string;
   cache?: 'insert' | 'hit'; // efecto sobre la caché del Local
   static?: boolean;
@@ -38,7 +41,7 @@ const ITER_STEPS: DnsStep[] = [
     msg: 'Del host al <strong>Local DNS</strong> (el resolver del ISP, que DHCP le configuró). El host no sabe nada de la jerarquía: delega.',
   },
   {
-    from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true, color: '#ce93d8',
+    from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true,
     msg: '<strong>Cache MISS</strong>: la tabla está vacía (mirala a la derecha). El Local va a tener que resolver contra la jerarquía — y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
   },
   {
@@ -46,7 +49,7 @@ const ITER_STEPS: DnsStep[] = [
     msg: 'Local → <strong>Root</strong> (13 identidades lógicas, cientos de réplicas por IP anycast).',
   },
   {
-    from: ROOT, to: LOCAL, text: 'NS: TLD .com →', color: '#ff8a80',
+    from: ROOT, to: LOCAL, text: 'NS: TLD .com →', kind: 'ref',
     msg: 'El root <strong>NO resuelve</strong>: devuelve una <strong>REFERENCIA</strong> — "no sé, pero preguntale al TLD de .com" (registros NS + A). <strong>Eso es lo iterativo</strong>: te dan una pista, no la respuesta.',
   },
   {
@@ -54,7 +57,7 @@ const ITER_STEPS: DnsStep[] = [
     msg: 'El Local insiste, ahora contra el <strong>TLD .com</strong>.',
   },
   {
-    from: TLD, to: LOCAL, text: 'NS: ns1.ejemplo.com →', color: '#ce93d8',
+    from: TLD, to: LOCAL, text: 'NS: ns1.ejemplo.com →', kind: 'ref',
     msg: 'Otra referencia: "preguntale al <strong>authoritative</strong> ns1.ejemplo.com" — el servidor con los registros DEFINITIVOS del dominio.',
   },
   {
@@ -62,15 +65,15 @@ const ITER_STEPS: DnsStep[] = [
     msg: 'Tercera y última consulta iterativa, al authoritative.',
   },
   {
-    from: AUTH, to: LOCAL, text: ANS + ' · TTL 3600', color: '#80d8ff',
+    from: AUTH, to: LOCAL, text: ANS + ' · TTL 3600', kind: 'ans',
     msg: '¡Respuesta! El registro <strong>A</strong> con la IP… y su <strong>TTL</strong>: cuántos segundos se puede cachear.',
   },
   {
-    from: LOCAL, to: LOCAL, text: 'guardando en caché…', static: true, color: '#7ee787', cache: 'insert',
+    from: LOCAL, to: LOCAL, text: 'guardando en caché…', static: true, kind: 'cache', cache: 'insert',
     msg: 'El Local <strong>CACHEA</strong> el registro (fila nueva en la tabla). Mientras el TTL no venza, no vuelve a molestar a nadie. Por esto los cambios de DNS "tardan en propagarse".',
   },
   {
-    from: LOCAL, to: PC, text: ANS + ' ✔', color: '#80d8ff',
+    from: LOCAL, to: PC, text: ANS, kind: 'ans',
     msg: 'Y le devuelve la <strong>respuesta final</strong> al host. Para el host fue recursiva: UNA pregunta, UNA respuesta — todo el trabajo lo hizo el Local.',
   },
   {
@@ -82,11 +85,11 @@ const ITER_STEPS: DnsStep[] = [
     msg: 'La consulta llega de nuevo al Local DNS…',
   },
   {
-    from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true, color: '#7ee787', cache: 'hit', round2: true,
+    from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true, kind: 'cache', cache: 'hit', round2: true,
     msg: '<strong>¡CACHE HIT!</strong> El registro está y el TTL sigue vigente (fila resaltada) → responde <strong>YA</strong>, sin tocar root, TLD ni authoritative.',
   },
   {
-    from: LOCAL, to: PC, text: ANS + ' (de caché) ⚡', color: '#7ee787', round2: true,
+    from: LOCAL, to: PC, text: ANS + ' (de caché)', kind: 'ans', round2: true,
     msg: 'Respuesta instantánea. <strong>Por esto la mayoría de las consultas del mundo jamás llega al root</strong> — el caching sostiene a todo el sistema.',
   },
 ];
@@ -113,23 +116,23 @@ const REC_STEPS: DnsStep[] = [
     msg: 'TLD → Authoritative: por fin alguien que SÍ sabe la respuesta.',
   },
   {
-    from: AUTH, to: TLD, text: ANS, color: '#80d8ff',
+    from: AUTH, to: TLD, text: ANS, kind: 'ans',
     msg: 'La respuesta arranca el camino de vuelta… <strong>por toda la cadena</strong>.',
   },
   {
-    from: TLD, to: ROOT, text: ANS, color: '#80d8ff',
+    from: TLD, to: ROOT, text: ANS, kind: 'ans',
     msg: 'TLD → Root…',
   },
   {
-    from: ROOT, to: LOCAL, text: ANS, color: '#80d8ff',
+    from: ROOT, to: LOCAL, text: ANS, kind: 'ans',
     msg: 'Root → Local. Recién ahora el root se libera de esta consulta.',
   },
   {
-    from: LOCAL, to: LOCAL, text: 'guardando en caché…', static: true, color: '#7ee787', cache: 'insert',
+    from: LOCAL, to: LOCAL, text: 'guardando en caché…', static: true, kind: 'cache', cache: 'insert',
     msg: 'El Local cachea igual que antes…',
   },
   {
-    from: LOCAL, to: PC, text: ANS + ' ✔', color: '#80d8ff',
+    from: LOCAL, to: PC, text: ANS, kind: 'ans',
     msg: '…y responde al host. Funciona, pero mirá el costo: <strong>el root cargó con el trabajo</strong> y mantuvo estado por UNA consulta de UN usuario. Multiplicalo por toda Internet: no escala.',
   },
 ];
@@ -148,21 +151,21 @@ interface HierGroup {
 
 const HIER: HierGroup[] = [
   {
-    owner: '🏛 El Root sabe:',
+    owner: 'El Root sabe:',
     rows: [
       { n: '.com', t: 'NS', v: 'dns.tld-com.net' },
       { n: 'dns.tld-com.net', t: 'A', v: '192.5.6.30' },
     ],
   },
   {
-    owner: '🗂 El TLD .com sabe:',
+    owner: 'El TLD .com sabe:',
     rows: [
       { n: 'ejemplo.com', t: 'NS', v: 'ns1.ejemplo.com' },
       { n: 'ns1.ejemplo.com', t: 'A', v: '198.51.100.2' },
     ],
   },
   {
-    owner: '🎯 El Authoritative sabe:',
+    owner: 'El Authoritative sabe:',
     rows: [{ n: 'www.ejemplo.com', t: 'A', v: '198.51.100.10' }],
   },
 ];
@@ -177,28 +180,27 @@ const QE = 'A for www.ejemplo.com?';
 
 const ES = {
   ...COMMON_ES,
-  title: '🌐 DNS en detalle: jerarquía, caché y recursiva vs iterativa',
+  title: 'DNS en detalle: jerarquía, caché y recursiva vs iterativa',
   caption:
     'Modo <strong>Iterativa</strong> = lo que pasa de verdad (con caché y segunda consulta). Modo <strong>Recursiva</strong> = el contraejemplo: por qué NO se hace así.',
   iter: 'Iterativa (real)',
   rec: 'Recursiva',
   zone: 'jerarquía DNS',
-  pc: '💻 Tu PC',
+  pc: 'Tu PC',
   stub: 'stub resolver',
   localSub: 'resolver del ISP',
   rootSub: '13 lógicos · anycast',
   tldSub: 'conoce los authoritative',
-  cache: '🗃 Caché del Local DNS',
+  cache: 'Caché del Local DNS',
   cols: ['nombre', 'tipo', 'valor'],
-  ttl: (ttl: string) => `⏳ TTL: ${ttl} — al vencer, se borra`,
+  ttl: (ttl: string) => `TTL: ${ttl} — al vencer, se borra`,
   cacheEmpty: '(vacía — primera consulta del día)',
-  hier: '📚 Quién sabe qué (registros NS + A)',
+  hier: 'Quién sabe qué (registros NS + A)',
   owners: HIER.map((g) => g.owner),
   hierNote: 'el NS delega el dominio; el A "glue" te da la IP de ese servidor para poder preguntarle',
   legQuery: 'consulta',
   legRef: 'referencia ("preguntale a…")',
-  legAns: 'respuesta',
-  legCache: 'caché',
+  legAns: 'respuesta (o caché)',
   iterText: ITER_STEPS.map((s) => s.text),
   recText: REC_STEPS.map((s) => s.text),
   iterSteps: ITER_STEPS.map((s) => s.msg),
@@ -207,41 +209,40 @@ const ES = {
     '<strong>El patrón real de Internet</strong>: recursiva del host al Local (delega todo) + iterativas del Local a la jerarquía (referencias) + <strong>caché con TTL</strong> que absorbe casi todo el tráfico. Probá el modo "Recursiva" para ver el contraejemplo.',
   recDone:
     '<strong>Por eso NO se usa recursión completa</strong>: los servidores de arriba (root, TLD) cargarían con el trabajo y el estado de TODA Internet. La respuesta real: recursiva solo host→Local, iterativa hacia arriba. Volvé al modo "Iterativa (real)".',
-  idle: 'Presioná ▶ Play. Fijate el TIPO de cada mensaje (colores) y la caché de la derecha — en el modo real hay una segunda consulta que ni sale del Local.',
+  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché de la derecha — en el modo real hay una segunda consulta que ni sale del Local.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🌐 DNS in detail: hierarchy, cache, and recursive vs iterative',
+  title: 'DNS in detail: hierarchy, cache, and recursive vs iterative',
   caption:
     '<strong>Iterative</strong> mode = what really happens (with cache and a second query). <strong>Recursive</strong> mode = the counterexample: why it is NOT done that way.',
   iter: 'Iterative (real)',
   rec: 'Recursive',
   zone: 'DNS hierarchy',
-  pc: '💻 Your PC',
+  pc: 'Your PC',
   stub: 'stub resolver',
   localSub: "ISP’s resolver",
   rootSub: '13 logical · anycast',
   tldSub: 'knows the authoritatives',
-  cache: '🗃 Local DNS cache',
+  cache: 'Local DNS cache',
   cols: ['name', 'type', 'value'],
-  ttl: (ttl) => `⏳ TTL: ${ttl} — deleted when it expires`,
+  ttl: (ttl) => `TTL: ${ttl} — deleted when it expires`,
   cacheEmpty: "(empty — the day’s first query)",
-  hier: '📚 Who knows what (NS + A records)',
-  owners: ['🏛 The Root knows:', '🗂 The .com TLD knows:', '🎯 The Authoritative knows:'],
+  hier: 'Who knows what (NS + A records)',
+  owners: ['The Root knows:', 'The .com TLD knows:', 'The Authoritative knows:'],
   hierNote: "the NS delegates the domain; the \"glue\" A record gives you that server’s IP so you can ask it",
   legQuery: 'query',
   legRef: 'referral ("ask…")',
-  legAns: 'answer',
-  legCache: 'cache',
+  legAns: 'answer (or cache)',
   iterText: [
     QE, QE + ' (recursive)', 'cache lookup…', QE + ' (iterative)', 'NS: TLD .com →', QE + ' (iterative)',
-    'NS: ns1.ejemplo.com →', QE + ' (iterative)', ANS + ' · TTL 3600', 'caching…', ANS + ' ✔',
-    'second query…', QE + ' (recursive)', 'cache lookup…', ANS + ' (from cache) ⚡',
+    'NS: ns1.ejemplo.com →', QE + ' (iterative)', ANS + ' · TTL 3600', 'caching…', ANS,
+    'second query…', QE + ' (recursive)', 'cache lookup…', ANS + ' (from cache)',
   ],
   recText: [
     QE, QE + ' (recursive)', QE + ' (recursive)', QE + ' (recursive)', QE + ' (recursive)',
-    ANS, ANS, ANS, 'caching…', ANS + ' ✔',
+    ANS, ANS, ANS, 'caching…', ANS,
   ],
   iterSteps: [
     'The browser needs the IP of <strong>www.ejemplo.com</strong>. It asks its resolver with a <strong>RECURSIVE</strong> query: "resolve ALL of it for me and bring me the final answer". (UDP, port 53.)',
@@ -276,12 +277,13 @@ const EN: typeof ES = {
     '<strong>The real Internet pattern</strong>: recursive from the host to the Local (it delegates everything) + iterative from the Local to the hierarchy (referrals) + a <strong>cache with TTL</strong> that absorbs almost all the traffic. Try the "Recursive" mode to see the counterexample.',
   recDone:
     '<strong>That is why full recursion is NOT used</strong>: the servers at the top (root, TLD) would carry the work and state of the WHOLE Internet. The real answer: recursive only host→Local, iterative upwards. Go back to the "Iterative (real)" mode.',
-  idle: 'Press ▶ Play. Watch the TYPE of each message (colors) and the cache on the right — in the real mode there is a second query that never even leaves the Local.',
+  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the cache on the right — in the real mode there is a second query that never even leaves the Local.',
 };
 
 @Component({
   selector: 'app-dns-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -290,20 +292,11 @@ const EN: typeof ES = {
           <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
-          <div class="mode">
-            <button [class.on]="mode() === 'iter'" (click)="setMode('iter')">{{ t().iter }}</button>
-            <button [class.on]="mode() === 'rec'" (click)="setMode('rec')">{{ t().rec }}</button>
+          <div class="seg" role="group" [attr.aria-label]="t().mode">
+            <button type="button" [class.on]="mode() === 'iter'" [attr.aria-pressed]="mode() === 'iter'" (click)="setMode('iter')">{{ t().iter }}</button>
+            <button type="button" [class.on]="mode() === 'rec'" [attr.aria-pressed]="mode() === 'rec'" (click)="setMode('rec')">{{ t().rec }}</button>
           </div>
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -326,21 +319,20 @@ const EN: typeof ES = {
             <strong>{{ t().pc }}</strong><small>{{ t().stub }}</small>
           </div>
           <div class="node localn" [class.active]="active(local)" [style.left.%]="local.x" [style.top.%]="local.y">
-            <strong>📡 Local DNS</strong><small>{{ t().localSub }}</small>
+            <strong>Local DNS</strong><small>{{ t().localSub }}</small>
           </div>
           <div class="node rootn" [class.active]="active(root)" [style.left.%]="root.x" [style.top.%]="root.y">
-            <strong>🏛 Root (.)</strong><small>{{ t().rootSub }}</small>
+            <strong>Root (.)</strong><small>{{ t().rootSub }}</small>
           </div>
           <div class="node tldn" [class.active]="active(tld)" [style.left.%]="tld.x" [style.top.%]="tld.y">
-            <strong>🗂 TLD (.com)</strong><small>{{ t().tldSub }}</small>
+            <strong>TLD (.com)</strong><small>{{ t().tldSub }}</small>
           </div>
           <div class="node authn" [class.active]="active(auth)" [style.left.%]="auth.x" [style.top.%]="auth.y">
-            <strong>🎯 Authoritative</strong><small>ns1.ejemplo.com</small>
+            <strong>Authoritative</strong><small>ns1.ejemplo.com</small>
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [class.round2]="c.round2" [style.left.%]="c.x" [style.top.%]="c.y"
-                 [style.border-color]="c.color" [style.box-shadow]="'0 0 14px ' + c.color + '55'">
+            <div class="qcard" [class.round2]="c.round2" [class]="c.kind" [style.left.%]="c.x" [style.top.%]="c.y">
               {{ c.text }}
             </div>
           }
@@ -379,116 +371,67 @@ const EN: typeof ES = {
             <div class="hnote">{{ t().hierNote }}</div>
           </div>
 
-          <div class="tfoot">
-            <div class="leg"><i style="background:#ffd54f"></i> {{ t().legQuery }}</div>
-            <div class="leg"><i style="background:#ff8a80"></i> {{ t().legRef }}</div>
-            <div class="leg"><i style="background:#80d8ff"></i> {{ t().legAns }}</div>
-            <div class="leg"><i style="background:#7ee787"></i> {{ t().legCache }}</div>
+          <div class="legend">
+            <span class="chip act">{{ t().legQuery }}</span>
+            <span class="chip want">{{ t().legRef }}</span>
+            <span class="chip ok">{{ t().legAns }}</span>
           </div>
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps().length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps(); track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; max-width: 480px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
-    .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 700; font-size: 0.84rem; }
-    .mode button.on { background: #7c3aed; color: #fff; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 330px;
-      background: radial-gradient(ellipse at 45% 50%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: #39445f; stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
-    .wires line.chain { stroke: #7c3aed; }
-    .zone { position: absolute; right: 10px; top: 8px; font-size: 0.66rem; font-weight: 700; color: #ce93d8; background: rgba(124, 58, 237, 0.12); border: 1px solid #7c3aed55; padding: 2px 10px; border-radius: 10px; }
+    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line.chain { stroke: var(--st-wait); }
+    .zone { position: absolute; right: 10px; top: 8px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; color: var(--st-idle); border: 1px solid var(--st-idle-line); padding: 2px 10px; border-radius: 999px; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 7px 11px; min-width: 104px;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); border: 1.5px solid rgba(0, 0, 0, 0.25);
+      border-radius: 10px; padding: 7px 11px; min-width: 104px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
-    .node strong { font-size: 0.78rem; color: #fff; }
-    .node small { font-size: 0.62rem; color: rgba(255, 255, 255, 0.85); }
-    .node.pcn { background: #2e7d32; }
-    .node.localn { background: #f68c1f; }
-    .node.rootn { background: #c62828; }
-    .node.tldn { background: #7b1fa2; }
-    .node.authn { background: #1565c0; }
-    .node.active { border-color: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
+    .node strong { font-size: 0.78rem; color: var(--text); }
+    .node small { font-size: 0.62rem; color: var(--st-idle); }
+    .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .qcard {
       position: absolute; transform: translate(-50%, -50%); z-index: 3;
-      background: rgba(8, 12, 22, 0.96); border: 1.5px solid #ffd54f; border-radius: 8px;
-      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: #e6e9f0;
+      background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
+      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
     }
-    .qcard.round2::after { content: '2ª'; position: absolute; top: -9px; right: -9px; background: #7ee787; color: #0d1117; font-size: 0.58rem; font-weight: 900; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; }
+    .qcard.query { border-color: var(--st-act); background: var(--st-act-bg); }
+    .qcard.ref { border-color: var(--st-wait); border-style: dashed; background: var(--st-wait-bg); }
+    .qcard.ans, .qcard.cache { border-color: var(--st-ok); background: var(--st-ok-bg); }
+    .qcard.round2::after { content: '2ª'; position: absolute; top: -9px; right: -9px; background: var(--st-idle-line); color: var(--text); font-size: 0.58rem; font-weight: 900; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; }
 
     .side { width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-    .table { width: 100%; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
-    .thead { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; color: #7ee787; }
+    .table { width: 100%; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
     .trow { display: grid; grid-template-columns: 1.4fr 0.4fr 1.1fr; gap: 4px; font-family: Consolas, monospace; font-size: 0.64rem; padding: 6px 8px; border-radius: 6px; color: var(--text); align-items: center; }
-    .trow.th { color: #5c6a8e; font-weight: 700; text-transform: uppercase; font-size: 0.58rem; padding-bottom: 2px; }
-    .trow:not(.th) { background: #1a2132; border: 1px solid #2d3750; }
-    .trow.flash { border-color: #7ee787; box-shadow: 0 0 10px rgba(126, 231, 135, 0.3); background: #16281c; }
-    .tp { text-align: center; font-weight: 800; color: #79c0ff; }
-    .ttl { font-size: 0.64rem; color: #8b95b5; padding: 6px 8px 0; }
-    .ttl.flash { color: #7ee787; }
-    .tempty { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 8px; }
-    .thead.h2 { color: #ce93d8; }
-    .hgroup { opacity: 0.35; border: 1px solid #2d3750; border-radius: 7px; padding: 5px 6px; margin-bottom: 5px; transition: opacity 0.35s, border-color 0.35s, box-shadow 0.35s; }
+    .trow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.58rem; padding-bottom: 2px; }
+    .trow:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); }
+    .trow.flash { border-color: var(--st-ok); background: var(--st-ok-bg); }
+    .tp { text-align: center; font-weight: 800; color: var(--text); }
+    .ttl { font-size: 0.64rem; color: var(--st-idle); padding: 6px 8px 0; }
+    .ttl.flash { color: var(--st-ok-fg); }
+    .tempty { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 8px; }
+    .hgroup { opacity: 0.35; border: 1px solid var(--w-line); border-radius: 7px; padding: 5px 6px; margin-bottom: 5px; transition: opacity 0.35s, border-color 0.35s; }
     .hgroup.lit { opacity: 1; }
-    .hgroup.flash { border-color: #ce93d8; box-shadow: 0 0 10px rgba(206, 147, 216, 0.3); }
-    .howner { font-size: 0.64rem; font-weight: 800; color: #ce93d8; margin-bottom: 3px; letter-spacing: 0.3px; }
+    .hgroup.flash { border-color: var(--st-act); background: var(--st-act-bg); }
+    .howner { font-size: 0.64rem; font-weight: 800; color: var(--text); margin-bottom: 3px; letter-spacing: 0.3px; }
     .trow.hrow { grid-template-columns: 1.3fr 0.35fr 1.2fr; font-size: 0.6rem; padding: 3px 6px; margin-bottom: 2px; }
-    .hnote { font-size: 0.6rem; color: #5c6a8e; font-style: italic; padding-top: 4px; }
-    .tfoot { padding-top: 2px; display: flex; flex-direction: column; gap: 3px; }
-    .leg { font-size: 0.64rem; color: #8b95b5; }
-    .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .hnote { font-size: 0.6rem; color: var(--st-idle); font-style: italic; padding-top: 4px; }
 
     @media (max-width: 720px) {
       .board { flex-direction: column; }
@@ -498,7 +441,6 @@ const EN: typeof ES = {
 })
 export class DnsDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly pc = PC;
   readonly local = LOCAL;
   readonly root = ROOT;
@@ -533,7 +475,7 @@ export class DnsDetail extends SteppedAnim implements OnDestroy {
     const t = this.t();
     return {
       text: (this.mode() === 'iter' ? t.iterText : t.recText)[i],
-      color: s.color ?? '#ffd54f',
+      kind: s.kind ?? 'query',
       round2: !!s.round2,
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,

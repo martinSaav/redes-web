@@ -34,8 +34,3 @@ export const COMMON_EN: typeof COMMON_ES = {
   end: 'end',
   decimal: '.',
 };
-
-/** the play/pause/replay label for a stepped widget */
-export function playLabel(c: typeof COMMON_ES, playing: boolean, finished: boolean): string {
-  return playing ? c.pause : finished ? c.replay : c.play;
-}

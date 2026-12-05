@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
-import { COMMON_EN, COMMON_ES, playLabel } from '../kit/text';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { StepControls } from '../kit/step-controls';
+import { StepFooter } from '../kit/step-footer';
 
 interface Pos {
   x: number;
@@ -25,7 +27,7 @@ const CA: Pos = { x: 50, y: 14 };
 
 const STEPS: TlsStep[] = [
   {
-    from: CLI, to: CLI, text: '🔐 quiero HTTPS con el server', static: true, keys: 0,
+    from: CLI, to: CLI, text: 'quiero HTTPS con el server', static: true, keys: 0,
     msg: 'Ya hay conexión TCP. Objetivo: un canal con <strong>confidencialidad + integridad + autenticación</strong>. El plan: autenticar al server con su certificado y acordar claves simétricas de sesión (híbrido: la asimétrica solo para el arranque).',
   },
   {
@@ -33,31 +35,31 @@ const STEPS: TlsStep[] = [
     msg: '1. <strong>Client Hello</strong>: versiones TLS soportadas, cipher suites, y un <strong>nonce de cliente</strong> (número de un solo uso — mirá el panel: primera pieza del material criptográfico).',
   },
   {
-    from: SRV, to: CLI, text: 'ServerHello · cert 📜 + nonce_S', color: '#80d8ff', keys: 2,
+    from: SRV, to: CLI, text: 'ServerHello · cert + nonce_S', keys: 2,
     msg: '2. <strong>Server Hello</strong>: la suite elegida + su <strong>certificado X.509</strong> (identidad + clave pública, firmados por una CA) + el <strong>nonce de server</strong>.',
   },
   {
-    from: CLI, to: CLI, text: '🔍 verificando certificado…', static: true, keys: 2, caCheck: true,
+    from: CLI, to: CLI, text: 'verificando certificado…', static: true, keys: 2, caCheck: true,
     msg: '3. El cliente <strong>valida la cadena de firmas</strong> hasta una CA raíz de su trust store (mirá la CA iluminada). Sin este paso, cualquiera podría meterse en el medio con una clave propia — es lo que frena el <strong>MITM</strong>.',
   },
   {
-    from: CLI, to: SRV, text: 'PMS cifrado con K_pública del server 🔒', color: '#ce93d8', keys: 3,
+    from: CLI, to: SRV, text: 'PMS cifrado con K_pública del server', keys: 3,
     msg: '4. El cliente genera el <strong>Pre-Master Secret</strong> y lo manda cifrado con la <strong>clave pública del server</strong>: solo él, con su privada, puede descifrarlo. Trudy en el medio solo ve ruido.',
   },
   {
-    from: SRV, to: SRV, text: '🔑 derivando claves…', static: true, keys: 8,
+    from: SRV, to: SRV, text: 'derivando claves…', static: true, keys: 8,
     msg: '5. AMBOS derivan el <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong> — los nonces evitan reusar material de sesiones viejas (anti-replay entre sesiones). Del MS salen <strong>4 claves</strong>: cifrado + MAC, para CADA sentido. Panel completo →',
   },
   {
-    from: CLI, to: SRV, text: 'GET / 🔒 + MAC + seq', color: '#7ee787', keys: 8,
+    from: CLI, to: SRV, text: 'GET / + MAC + seq', color: 'var(--st-ok)', keys: 8,
     msg: '6. Datos de verdad: cada registro viaja <strong>cifrado</strong> y con <strong>MAC + número de secuencia</strong> implícito (frena reordenamientos y replay DENTRO de la sesión).',
   },
   {
-    from: SRV, to: CLI, text: '200 OK 🔒', color: '#7ee787', keys: 8,
+    from: SRV, to: CLI, text: '200 OK', color: 'var(--st-ok)', keys: 8,
     msg: 'La respuesta vuelve por el mismo canal seguro, con SUS claves (las del sentido server→cliente).',
   },
   {
-    from: CLI, to: SRV, text: 'close-notify 👋', color: '#ef9a9a', keys: 8,
+    from: CLI, to: SRV, text: 'close-notify', keys: 8,
     msg: '7. El cierre es EXPLÍCITO: <strong>close-notify</strong>. Sin él, un atacante podría cortar la conexión TCP y hacerte creer que el mensaje terminó ahí (<strong>truncation attack</strong>).',
   },
 ];
@@ -71,7 +73,7 @@ interface KeyRow {
 const KEY_ROWS: KeyRow[] = [
   { k: 'nonce_C', v: 'a91f…03', kind: 'nonce' },
   { k: 'nonce_S', v: '77c2…5e', kind: 'nonce' },
-  { k: 'PMS', v: '🔒 secreto compartido', kind: 'pms' },
+  { k: 'PMS', v: 'secreto compartido', kind: 'pms' },
   { k: 'Master Secret', v: 'f(PMS + nonces)', kind: 'ms' },
   { k: 'k_cifrado C→S', v: 'derivada del MS', kind: 'key' },
   { k: 'k_MAC C→S', v: 'derivada del MS', kind: 'key' },
@@ -81,43 +83,43 @@ const KEY_ROWS: KeyRow[] = [
 
 const ES = {
   ...COMMON_ES,
-  title: '🔐 TLS en detalle: el handshake y las claves derivándose en vivo',
+  title: 'TLS en detalle: el handshake y las claves derivándose en vivo',
   caption: 'Certificado → PMS → Master Secret → 4 claves de sesión. El panel de la derecha se completa paso a paso.',
-  caRoot: '🏛 CA raíz',
+  caRoot: 'CA raíz',
   caSub: 'en el trust store del browser',
-  chainOk: '✔ cadena válida',
-  client: '💻 Cliente',
-  server: '🖥 Servidor',
+  chainOk: 'cadena válida',
+  client: 'Cliente',
+  server: 'Servidor',
   serverSub: 'con certificado X.509 · :443',
-  keysHead: '🔑 Material criptográfico (ambos lados)',
+  keysHead: 'Material criptográfico (ambos lados)',
   empty: '(nada todavía — el canal es texto plano)',
   foot: 'TLS 1.3: handshake en 1-RTT (0-RTT al reconectar) + forward secrecy por defecto',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Canal seguro completo</strong>: autenticación (certificado + CA), confidencialidad (cifrado simétrico con claves de sesión) e integridad (MAC + secuencia). <strong>QUIC</strong> integra este handshake con el de transporte: conexión + claves en 1 solo RTT. Y PGP hace el mismo combo para mail: firmar y cifrar.',
-  idle: 'Presioná ▶ Play y seguí el panel de la derecha: arranca vacío y termina con las 4 claves de sesión derivadas.',
+  idle: 'Presioná Reproducir y seguí el panel de la derecha: arranca vacío y termina con las 4 claves de sesión derivadas.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
-  title: '🔐 TLS in detail: the handshake and the keys being derived live',
+  title: 'TLS in detail: the handshake and the keys being derived live',
   caption: 'Certificate → PMS → Master Secret → 4 session keys. The panel on the right fills in step by step.',
-  caRoot: '🏛 Root CA',
+  caRoot: 'Root CA',
   caSub: 'in the browser’s trust store',
-  chainOk: '✔ valid chain',
-  client: '💻 Client',
-  server: '🖥 Server',
+  chainOk: 'valid chain',
+  client: 'Client',
+  server: 'Server',
   serverSub: 'with an X.509 certificate · :443',
-  keysHead: '🔑 Cryptographic material (both sides)',
+  keysHead: 'Cryptographic material (both sides)',
   empty: '(nothing yet — the channel is plain text)',
   foot: 'TLS 1.3: 1-RTT handshake (0-RTT when reconnecting) + forward secrecy by default',
   words: {
-    '🔐 quiero HTTPS con el server': '🔐 I want HTTPS with the server',
+    'quiero HTTPS con el server': 'I want HTTPS with the server',
     'ClientHello · versiones + suites + nonce_C': 'ClientHello · versions + suites + nonce_C',
-    '🔍 verificando certificado…': '🔍 checking the certificate…',
-    'PMS cifrado con K_pública del server 🔒': 'PMS encrypted with the server’s public K 🔒',
-    '🔑 derivando claves…': '🔑 deriving keys…',
-    '🔒 secreto compartido': '🔒 shared secret',
+    'verificando certificado…': 'checking the certificate…',
+    'PMS cifrado con K_pública del server': 'PMS encrypted with the server’s public K',
+    'derivando claves…': 'deriving keys…',
+    'secreto compartido': 'shared secret',
     'k_cifrado C→S': 'k_enc C→S',
     'k_cifrado S→C': 'k_enc S→C',
     'derivada del MS': 'derived from the MS',
@@ -134,12 +136,13 @@ const EN: typeof ES = {
     '7. Closing is EXPLICIT: <strong>close-notify</strong>. Without it, an attacker could cut the TCP connection and make you believe the message ended there (<strong>truncation attack</strong>).',
   ],
   done: '<strong>Secure channel complete</strong>: authentication (certificate + CA), confidentiality (symmetric encryption with session keys) and integrity (MAC + sequence). <strong>QUIC</strong> merges this handshake with the transport one: connection + keys in a single RTT. And PGP does the same combo for email: sign and encrypt.',
-  idle: 'Press ▶ Play and follow the panel on the right: it starts empty and ends with the 4 derived session keys.',
+  idle: 'Press Play and follow the panel on the right: it starts empty and ends with the 4 derived session keys.',
 };
 
 @Component({
   selector: 'app-tls-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [StepControls, StepFooter],
   template: `
     <div class="anim">
       <div class="head">
@@ -148,16 +151,7 @@ const EN: typeof ES = {
           <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
-          <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
-          <button class="ctl play" (click)="toggle()">
-            {{ playLabel(t(), playing(), finished()) }}
-          </button>
-          <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
-          <div class="speeds">
-            @for (s of speedOptions; track s) {
-              <button class="spd" [class.on]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
-            }
-          </div>
+          <app-step-controls [anim]="this" />
         </div>
       </div>
 
@@ -172,7 +166,7 @@ const EN: typeof ES = {
           <div class="node can" [class.checking]="caCheck()" [style.left.%]="ca.x" [style.top.%]="ca.y">
             <strong>{{ t().caRoot }}</strong><small>{{ t().caSub }}</small>
             @if (caCheck()) {
-              <span class="okbadge">{{ t().chainOk }}</span>
+              <span class="chip ok">{{ t().chainOk }}</span>
             }
           </div>
           <div class="node clin" [class.active]="activeN(cli)" [style.left.%]="cli.x" [style.top.%]="cli.y">
@@ -184,7 +178,7 @@ const EN: typeof ES = {
 
           @if (card(); as c) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
-                 [style.border-color]="c.color" [style.box-shadow]="'0 0 14px ' + c.color + '55'">
+                 [style.border-color]="c.color">
               {{ t().words[c.text] ?? c.text }}
             </div>
           }
@@ -205,93 +199,47 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
-        @if (index() >= 0 && !finished()) {
-          <span class="stepno">{{ index() + 1 }}/{{ steps.length }}</span>
-        }
-        @if (finished()) {
-          <span class="stepno ok">✔</span>
-        }
-        <span [innerHTML]="statusMsg()"></span>
-      </div>
-
-      <div class="dots">
-        @for (st of steps; track $index; let i = $index) {
-          <button class="dot" [class.past]="i < index() || finished()" [class.now]="i === index() && !finished()" (click)="jump(i)"></button>
-        }
-      </div>
+      <app-step-footer [anim]="this" [total]="steps.length" [msg]="statusMsg()" />
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; max-width: 520px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ctl { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.9rem; }
-    .ctl:hover:not(:disabled) { background: #2d3750; }
-    .ctl:disabled { opacity: 0.35; cursor: default; }
-    .ctl.play { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; min-width: 96px; }
-    .speeds { display: flex; gap: 2px; margin-left: 6px; background: var(--panel-2); border-radius: 8px; padding: 2px; border: 1px solid var(--border); }
-    .spd { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 0.78rem; }
-    .spd.on { background: #1f6feb; color: #fff; font-weight: 700; }
-
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
       position: relative; flex: 1; min-height: 300px;
-      background: radial-gradient(ellipse at 50% 60%, #202a40 0%, #171e2e 80%);
-      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--w-stage);
+      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: #39445f; stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
-    .wires line.calink { stroke: #2ea04344; }
+    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line.calink { stroke: var(--st-ok); opacity: 0.4; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 8px 12px; min-width: 116px; max-width: 200px;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); border: 1.5px solid rgba(0, 0, 0, 0.25);
+      border-radius: 10px; padding: 8px 12px; min-width: 116px; max-width: 200px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
-    .node strong { font-size: 0.8rem; color: #fff; }
-    .node small { font-size: 0.62rem; color: rgba(255, 255, 255, 0.85); }
-    .node.clin { background: #2e7d32; }
-    .node.srvn { background: #1565c0; }
-    .node.can { background: #b45309; }
-    .node.active { border-color: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
-    .node.checking { border-color: #7ee787; box-shadow: 0 0 18px rgba(126, 231, 135, 0.6); }
-    .okbadge { font-size: 0.6rem; font-weight: 800; margin-top: 3px; padding: 1px 8px; border-radius: 8px; background: #16281c; color: #7ee787; border: 1px solid #2ea043; }
+    .node strong { font-size: 0.8rem; color: var(--text); }
+    .node small { font-size: 0.62rem; color: var(--st-idle); }
+    .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
+    .node.checking { border-color: var(--st-act); background: var(--st-act-bg); }
+    .node .chip { margin-top: 3px; font-size: 0.56rem; padding: 1px 8px; }
 
     .qcard {
       position: absolute; transform: translate(-50%, -50%); z-index: 3;
-      background: rgba(8, 12, 22, 0.96); border: 1.5px solid #ffd54f; border-radius: 8px;
-      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: #e6e9f0;
+      background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
+      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
     }
 
-    .table { width: 268px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
-    .thead { font-weight: 700; font-size: 0.84rem; margin-bottom: 8px; color: #ce93d8; }
-    .trow { display: grid; grid-template-columns: 1fr 1.2fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 5px 8px; border-radius: 6px; background: #1a2132; border: 1px solid #2d3750; margin-bottom: 3px; align-items: center; }
-    .trow .k { color: #ffd54f; font-weight: 700; }
+    .table { width: 268px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
+    .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
+    .trow { display: grid; grid-template-columns: 1fr 1.2fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 5px 8px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; align-items: center; }
+    .trow .k { color: var(--text); font-weight: 700; }
     .trow .v { color: var(--text); }
-    .trow.isms { border-color: #ce93d855; }
-    .trow.isms .k { color: #ce93d8; }
-    .trow.iskey { border-color: #2ea04333; }
-    .trow.iskey .k { color: #7ee787; }
-    .trow.flash { border-color: #7ee787; box-shadow: 0 0 10px rgba(126, 231, 135, 0.3); }
-    .tempty { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 8px; }
-    .tfoot { margin-top: auto; color: #5c6a8e; font-size: 0.62rem; font-style: italic; padding-top: 8px; }
-
-    .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
-    .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
-    .status.idle { color: var(--text-dim); font-style: italic; }
-    .stepno { flex-shrink: 0; background: #1f6feb; color: #fff; border-radius: 6px; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; }
-    .stepno.ok { background: #2ea043; }
-    .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
-    .dot:hover { transform: scale(1.3); }
-    .dot.past { background: #1f6feb; border-color: #1f6feb; }
-    .dot.now { background: #ffd54f; border-color: #ffd54f; }
+    .trow.flash { border-color: var(--st-act); background: var(--st-act-bg); }
+    .tempty { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 8px; }
+    .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; font-style: italic; padding-top: 8px; }
 
     @media (max-width: 720px) {
       .board { flex-direction: column; }
@@ -301,7 +249,6 @@ const EN: typeof ES = {
 })
 export class TlsDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly cli = CLI;
   readonly srv = SRV;
@@ -324,7 +271,7 @@ export class TlsDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     return {
       text: s.text,
-      color: s.color ?? '#ffd54f',
+      color: s.color ?? 'var(--st-act)',
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
     };

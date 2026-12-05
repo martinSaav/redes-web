@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
 
 /*
  * Playout buffer interactivo: 20 paquetes de audio, enviados cada 200 ms,
@@ -29,6 +30,54 @@ function makeJitter(): number[] {
   return out;
 }
 
+const ES = {
+  title: '🎧 Playout buffer: planchar el jitter (a costa de latencia)',
+  caption: '20 paquetes de voz llegan desparejo. Movés el colchón y ves cuántos llegan tarde.',
+  regen: '🔀 Regenerar jitter',
+  buffer: 'Buffer de playout',
+  cuts: 'cortes',
+  latency: '⏱ latencia boca-a-oído',
+  send: 'emisión',
+  arr: 'llegada',
+  play: 'playout',
+  time: 'tiempo →',
+  legSend: 'emitido cada 200 ms (parejo)',
+  legArr: 'llega con jitter (desparejo)',
+  legPlay: 'se reproduce a ritmo fijo',
+  legBuf: 'espera en el buffer',
+  legMiss: 'llegó tarde → corte',
+  sweet: (lat: number) =>
+    '<strong>¡Punto dulce!</strong> Cero cortes con ' + lat + ' ms de latencia total. Ese es exactamente el juego del playout buffer: el colchón más CHICO que absorba el jitter. (En VoIP, arriba de ~400 ms la conversación se vuelve incómoda.)',
+  tooMuch: (lat: number) =>
+    'Cero cortes… pero con <strong>' + lat + ' ms</strong> de latencia la conversación ya se pisa (el umbral incómodo ronda los 400 ms). Probá achicar el buffer: ¿cuánto podés bajar sin que aparezcan cortes?',
+  late: (g: number) =>
+    '<strong>' + g + ' paquete' + (g > 1 ? 's llegan' : ' llega') + ' tarde</strong> (✖): al momento de reproducirlos no habían llegado → glitch/silencio. Subí el buffer para absorber el jitter — el retardo de COLA variable en los routers es quien lo genera. Trade-off puro: <strong>+ buffer = − cortes, + latencia</strong>.',
+};
+
+const EN: typeof ES = {
+  title: '🎧 Playout buffer: smoothing out jitter (at the cost of latency)',
+  caption: '20 voice packets arrive unevenly. Move the cushion and see how many arrive late.',
+  regen: '🔀 New jitter',
+  buffer: 'Playout buffer',
+  cuts: 'glitches',
+  latency: '⏱ mouth-to-ear latency',
+  send: 'sent',
+  arr: 'arrival',
+  play: 'playout',
+  time: 'time →',
+  legSend: 'sent every 200 ms (even)',
+  legArr: 'arrives with jitter (uneven)',
+  legPlay: 'played at a fixed pace',
+  legBuf: 'waits in the buffer',
+  legMiss: 'arrived late → glitch',
+  sweet: (lat) =>
+    '<strong>Sweet spot!</strong> Zero glitches with ' + lat + ' ms of total latency. That is exactly the playout buffer game: the SMALLEST cushion that absorbs the jitter. (In VoIP, above ~400 ms the conversation becomes awkward.)',
+  tooMuch: (lat) =>
+    'Zero glitches… but with <strong>' + lat + ' ms</strong> of latency people already talk over each other (the awkward threshold is around 400 ms). Try shrinking the buffer: how low can you go before glitches appear?',
+  late: (g) =>
+    '<strong>' + g + ' packet' + (g > 1 ? 's arrive' : ' arrives') + ' late</strong> (✖): when it was time to play them they had not arrived → glitch/silence. Raise the buffer to absorb the jitter — the variable QUEUING delay in the routers is what causes it. Pure trade-off: <strong>+ buffer = − glitches, + latency</strong>.',
+};
+
 @Component({
   selector: 'app-playout-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,32 +85,32 @@ function makeJitter(): number[] {
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎧 Playout buffer: planchar el jitter (a costa de latencia)</div>
-          <div class="caption">20 paquetes de voz llegan desparejo. Movés el colchón y ves cuántos llegan tarde.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
-        <button class="ctl" (click)="regen()">🔀 Regenerar jitter</button>
+        <button class="ctl" (click)="regen()">{{ t().regen }}</button>
       </div>
 
       <div class="ctlbar">
         <label class="sld">
-          <span>Buffer de playout: <b>{{ buffer() }} ms</b></span>
+          <span>{{ t().buffer }}: <b>{{ buffer() }} ms</b></span>
           <input type="range" min="0" max="500" step="20" [value]="buffer()" (input)="onBuf($event)" />
         </label>
         <div class="chips">
           <div class="chip" [class.bad]="glitches() > 0" [class.good]="glitches() === 0">
-            {{ glitches() === 0 ? '✔' : '💥' }} cortes: <b>{{ glitches() }}</b> / {{ n }}
+            {{ glitches() === 0 ? '✔' : '💥' }} {{ t().cuts }}: <b>{{ glitches() }}</b> / {{ n }}
           </div>
           <div class="chip lat" [class.warn]="totalLat() > 400">
-            ⏱ latencia boca-a-oído: <b>{{ totalLat() }} ms</b>
+            {{ t().latency }}: <b>{{ totalLat() }} ms</b>
           </div>
         </div>
       </div>
 
       <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" preserveAspectRatio="xMidYMid meet">
         <!-- filas -->
-        <text [attr.x]="padL - 8" [attr.y]="ySend + 4" text-anchor="end" class="rowlab">emisión</text>
-        <text [attr.x]="padL - 8" [attr.y]="yArr + 4" text-anchor="end" class="rowlab">llegada</text>
-        <text [attr.x]="padL - 8" [attr.y]="yPlay + 4" text-anchor="end" class="rowlab">playout</text>
+        <text [attr.x]="padL - 8" [attr.y]="ySend + 4" text-anchor="end" class="rowlab">{{ t().send }}</text>
+        <text [attr.x]="padL - 8" [attr.y]="yArr + 4" text-anchor="end" class="rowlab">{{ t().arr }}</text>
+        <text [attr.x]="padL - 8" [attr.y]="yPlay + 4" text-anchor="end" class="rowlab">{{ t().play }}</text>
         <line [attr.x1]="padL" [attr.y1]="ySend" [attr.x2]="w - padR" [attr.y2]="ySend" class="rowline" />
         <line [attr.x1]="padL" [attr.y1]="yArr" [attr.x2]="w - padR" [attr.y2]="yArr" class="rowline" />
         <line [attr.x1]="padL" [attr.y1]="yPlay" [attr.x2]="w - padR" [attr.y2]="yPlay" class="rowline" />
@@ -82,15 +131,15 @@ function makeJitter(): number[] {
           }
         }
 
-        <text [attr.x]="(padL + w - padR) / 2" [attr.y]="h - 10" text-anchor="middle" class="axis">tiempo →</text>
+        <text [attr.x]="(padL + w - padR) / 2" [attr.y]="h - 10" text-anchor="middle" class="axis">{{ t().time }}</text>
       </svg>
 
       <div class="legend">
-        <span><i class="sw send"></i> emitido cada 200 ms (parejo)</span>
-        <span><i class="sw arr"></i> llega con jitter (desparejo)</span>
-        <span><i class="sw play"></i> se reproduce a ritmo fijo</span>
-        <span><i class="sw buf"></i> espera en el buffer</span>
-        <span><i class="sw miss"></i> llegó tarde → corte</span>
+        <span><i class="sw send"></i> {{ t().legSend }}</span>
+        <span><i class="sw arr"></i> {{ t().legArr }}</span>
+        <span><i class="sw play"></i> {{ t().legPlay }}</span>
+        <span><i class="sw buf"></i> {{ t().legBuf }}</span>
+        <span><i class="sw miss"></i> {{ t().legMiss }}</span>
       </div>
 
       <div class="status" [class.done]="glitches() === 0">
@@ -143,6 +192,7 @@ function makeJitter(): number[] {
   `,
 })
 export class PlayoutDetail {
+  readonly t = injectText(ES, EN);
   readonly n = N;
   readonly w = W;
   readonly h = H;
@@ -190,14 +240,11 @@ export class PlayoutDetail {
   readonly totalLat = computed(() => BASE_DELAY + this.buffer());
 
   readonly verdict = computed(() => {
+    const t = this.t();
     const g = this.glitches();
     const lat = this.totalLat();
-    if (g === 0 && lat <= 400) {
-      return '<strong>¡Punto dulce!</strong> Cero cortes con ' + lat + ' ms de latencia total. Ese es exactamente el juego del playout buffer: el colchón más CHICO que absorba el jitter. (En VoIP, arriba de ~400 ms la conversación se vuelve incómoda.)';
-    }
-    if (g === 0) {
-      return 'Cero cortes… pero con <strong>' + lat + ' ms</strong> de latencia la conversación ya se pisa (el umbral incómodo ronda los 400 ms). Probá achicar el buffer: ¿cuánto podés bajar sin que aparezcan cortes?';
-    }
-    return '<strong>' + g + ' paquete' + (g > 1 ? 's llegan' : ' llega') + ' tarde</strong> (✖): al momento de reproducirlos no habían llegado → glitch/silencio. Subí el buffer para absorber el jitter — el retardo de COLA variable en los routers es quien lo genera. Trade-off puro: <strong>+ buffer = − cortes, + latencia</strong>.';
+    if (g === 0 && lat <= 400) return t.sweet(lat);
+    if (g === 0) return t.tooMuch(lat);
+    return t.late(g);
   });
 }

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 type DelayId = 'proc' | 'queue' | 'trans' | 'prop';
 
@@ -61,6 +63,59 @@ const RB_X = 92;
 const HIWAY_Y = 30;
 const LINK_START = 50; // borde derecho del router A (salida)
 
+const ES = {
+  ...COMMON_ES,
+  title: '⏱ El retardo nodal en el router A',
+  caption: 'd_nodal = d_proc + d_queue + d_trans + d_prop — cada etiqueta apunta a dónde ocurre.',
+  timer: '⏱ Cronómetro del retardo nodal',
+  timerEmpty: '(el cronómetro arranca con el primer retardo)',
+  total: 'd_nodal acumulado',
+  note: 'La <b style="color:#ef5350">cola</b> es la tajada más grande — y la única que cambia paquete a paquete.',
+  formulas: Object.fromEntries(ORDER.map((id) => [id, SEGS[id].formula])) as Record<DelayId, string>,
+  short: {
+    proc: 'procesamiento',
+    queue: 'cola / encolamiento',
+    trans: 'transmisión (L/R)',
+    prop: 'propagación (d/s)',
+  } as Record<DelayId, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: (total: string) =>
+    '<strong>d_nodal = ' + total + ' ms</strong> — mirá la barra: la <b style="color:#ef5350">cola</b> se comió más de la mitad, y es la única que no podés calcular de antemano. La distinción de examen: <strong>d_trans</strong> (ancho de banda + tamaño) vs <strong>d_prop</strong> (distancia). No se mezclan.',
+  idle: 'Presioná ▶ Play: seguí el paquete atravesando el router A mientras el cronómetro suma cada retardo con su fórmula.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '⏱ The nodal delay at router A',
+  caption: 'd_nodal = d_proc + d_queue + d_trans + d_prop — each label points to where it happens.',
+  timer: '⏱ Nodal delay stopwatch',
+  timerEmpty: '(the stopwatch starts with the first delay)',
+  total: 'd_nodal so far',
+  note: 'The <b style="color:#ef5350">queue</b> is the biggest slice — and the only one that changes from packet to packet.',
+  formulas: {
+    proc: 'examine header + checksum + lookup',
+    queue: '2 packets ahead in the buffer',
+    trans: 'L/R = 12,000 bits ÷ 1 Mbps',
+    prop: 'd/s = 2,000 km ÷ 2×10⁸ m/s',
+  },
+  short: {
+    proc: 'processing',
+    queue: 'queuing',
+    trans: 'transmission (L/R)',
+    prop: 'propagation (d/s)',
+  },
+  steps: [
+    'A packet reaches <strong>router A</strong> from the host. We are going to time the <strong>4 delays</strong> it suffers at this node before it is on the other side, at B. Each label below points to <strong>where</strong> each one happens.',
+    '<strong>1 · Processing (d_proc)</strong>: the router examines the header, checks for bit errors and decides which interface to send it out of (lookup). On the order of <strong>microseconds</strong> — almost nothing.',
+    '<strong>2 · Queuing (d_queue)</strong>: the packet waits in the <strong>output buffer</strong> behind 2 packets that arrived earlier. It is the <strong>ONLY variable delay</strong> — it depends on congestion → the cause of <strong>jitter</strong>. It is characterized by the traffic intensity <strong>La/R</strong>: as it → 1, this wait blows up.',
+    '<strong>3 · Transmission (d_trans = L/R)</strong>: its turn comes. The router <strong>pushes the L bits onto the link</strong>, from the first to the last. It depends on the <strong>packet size</strong> and the <strong>bandwidth R</strong> — NOT on the distance.',
+    '<strong>4 · Propagation (d_prop = d/s)</strong>: once on the link, each bit <strong>travels the physical distance</strong> to B at ~2×10⁸ m/s. It depends on the <strong>distance</strong> — NOT on the bandwidth. Here is the classic trap: a satellite link has a huge d_prop even if R is gigantic.',
+  ],
+  done: (total) =>
+    '<strong>d_nodal = ' + total + ' ms</strong> — look at the bar: the <b style="color:#ef5350">queue</b> ate more than half, and it is the only one you cannot compute in advance. The exam distinction: <strong>d_trans</strong> (bandwidth + size) vs <strong>d_prop</strong> (distance). They do not mix.',
+  idle: 'Press ▶ Play: follow the packet through router A while the stopwatch adds up each delay with its formula.',
+};
+
 @Component({
   selector: 'app-delays-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,13 +123,13 @@ const LINK_START = 50; // borde derecho del router A (salida)
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">⏱ El retardo nodal en el router A</div>
-          <div class="caption">d_nodal = d_proc + d_queue + d_trans + d_prop — cada etiqueta apunta a dónde ocurre.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -133,25 +188,25 @@ const LINK_START = 50; // borde derecho del router A (salida)
           @for (pt of pointers; track pt.id) {
             <div class="zlabel" [class.on]="active() === pt.id" [style.left.%]="pt.lx" [style.top.%]="pct(51)">
               <span class="zname" [style.color]="seg(pt.id).color">{{ seg(pt.id).name }}</span>
-              <span class="ztxt">{{ pt.short }}</span>
+              <span class="ztxt">{{ t().short[pt.id] }}</span>
             </div>
           }
         </div>
 
         <div class="timer">
-          <div class="thead">⏱ Cronómetro del retardo nodal</div>
+          <div class="thead">{{ t().timer }}</div>
           @for (r of rows(); track r.id) {
             <div class="seg" [class.lit]="active() === r.id" [class.flash]="r.flash">
               <i [style.background]="r.color"></i>
               <div class="sinfo">
                 <span class="sname">{{ r.name }}</span>
-                <span class="sform">{{ r.formula }}</span>
+                <span class="sform">{{ t().formulas[r.id] }}</span>
               </div>
               <span class="sms">{{ fmt(r.ms) }} ms</span>
             </div>
           }
           @if (rows().length === 0) {
-            <div class="tempty">(el cronómetro arranca con el primer retardo)</div>
+            <div class="tempty">{{ t().timerEmpty }}</div>
           }
           <div class="stack">
             @for (r of rows(); track r.id) {
@@ -159,10 +214,10 @@ const LINK_START = 50; // borde derecho del router A (salida)
             }
           </div>
           <div class="total">
-            <span>d_nodal acumulado</span>
+            <span>{{ t().total }}</span>
             <strong>{{ fmt(runningTotal()) }} ms</strong>
           </div>
-          <div class="tnote">La <b style="color:#ef5350">cola</b> es la tajada más grande — y la única que cambia paquete a paquete.</div>
+          <div class="tnote" [innerHTML]="t().note"></div>
         </div>
       </div>
 
@@ -296,6 +351,8 @@ const LINK_START = 50; // borde derecho del router A (salida)
   `,
 })
 export class DelaysDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly hostX = HOST_X;
   readonly raX = RA_X;
@@ -305,10 +362,10 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
 
   // punteros: zona (donde ocurre) → etiqueta (abajo)
   readonly pointers = [
-    { id: 'proc' as DelayId, zx: 33, zy: HIWAY_Y + 6, lx: 24, short: 'procesamiento' },
-    { id: 'queue' as DelayId, zx: 45, zy: HIWAY_Y + 6, lx: 45, short: 'cola / encolamiento' },
-    { id: 'trans' as DelayId, zx: LINK_START + 3, zy: HIWAY_Y + 3, lx: 64, short: 'transmisión (L/R)' },
-    { id: 'prop' as DelayId, zx: 72, zy: HIWAY_Y + 3, lx: 84, short: 'propagación (d/s)' },
+    { id: 'proc' as DelayId, zx: 33, zy: HIWAY_Y + 6, lx: 24 },
+    { id: 'queue' as DelayId, zx: 45, zy: HIWAY_Y + 6, lx: 45 },
+    { id: 'trans' as DelayId, zx: LINK_START + 3, zy: HIWAY_Y + 3, lx: 64 },
+    { id: 'prop' as DelayId, zx: 72, zy: HIWAY_Y + 3, lx: 84 },
   ];
 
   protected stepCount(): number {
@@ -329,7 +386,7 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
     return (v / 62) * 100;
   }
   fmt(v: number): string {
-    return (Math.round(v * 100) / 100).toString().replace('.', ',');
+    return (Math.round(v * 100) / 100).toString().replace('.', this.t().decimal);
   }
 
   active(): DelayId | null {
@@ -408,12 +465,11 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>d_nodal = ' + this.fmt(this.TOTAL) + ' ms</strong> — mirá la barra: la <b style="color:#ef5350">cola</b> se comió más de la mitad, y es la única que no podés calcular de antemano. La distinción de examen: <strong>d_trans</strong> (ancho de banda + tamaño) vs <strong>d_prop</strong> (distancia). No se mezclan.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done(this.fmt(this.TOTAL));
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: seguí el paquete atravesando el router A mientras el cronómetro suma cada retardo con su fórmula.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

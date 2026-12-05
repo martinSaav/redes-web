@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface CircStep {
   msg: string;
@@ -55,6 +57,72 @@ const PACK_STEPS: PackStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔀 Conmutación de circuitos vs paquetes',
+  caption: 'Reservar recursos (garantizado pero desperdiciado) vs compartir on-demand (eficiente, sin garantías).',
+  circ: '☎ Circuitos',
+  pack: '📦 Paquetes',
+  user: 'user',
+  link: 'enlace compartido',
+  tdm: 'trama TDM (4 slots fijos)',
+  queue: 'cola del enlace',
+  mux: 'multiplexación estadística (on-demand)',
+  calcHead: '🧮 El argumento cuantitativo',
+  calcLine: 'enlace <b>1 Mbps</b> · cada usuario <b>100 kbps</b> pero activo solo el <b>10%</b> del tiempo',
+  circLow: '☎ circuitos',
+  packLow: '📦 paquetes',
+  users: 'usuarios',
+  circNote: 'reserva fija 100 kbps c/u',
+  packNote: 'P(&gt;10 activos a la vez) ≈ 0,0004',
+  calcNote: 'Con paquetes entran <b>3,5× más usuarios</b> con la misma performance percibida — a cambio de no dar garantías.',
+  circSteps: CIRC_STEPS.map((s) => s.msg),
+  packSteps: PACK_STEPS.map((s) => s.msg),
+  circDone:
+    '<strong>Circuitos</strong>: recursos reservados = garantía de ancho de banda, pero <strong>desperdicio</strong> en los silencios y un <strong>techo rígido</strong> de usuarios. Probá el modo <strong>📦 Paquetes</strong> para ver el contraste.',
+  packDone:
+    '<strong>Paquetes</strong>: multiplexación estadística = <strong>mucha más gente</strong> con tráfico a ráfagas, a cambio de <strong>congestión, colas y pérdidas</strong> posibles. Sin reserva, sin garantías: la apuesta de Internet.',
+  idle: 'Presioná ▶ Play. Mirá el panel de la derecha: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔀 Circuit vs packet switching',
+  caption: 'Reserving resources (guaranteed but wasted) vs sharing on demand (efficient, no guarantees).',
+  circ: '☎ Circuits',
+  pack: '📦 Packets',
+  user: 'user',
+  link: 'shared link',
+  tdm: 'TDM frame (4 fixed slots)',
+  queue: 'link queue',
+  mux: 'statistical multiplexing (on demand)',
+  calcHead: '🧮 The quantitative argument',
+  calcLine: '<b>1 Mbps</b> link · each user <b>100 kbps</b> but active only <b>10%</b> of the time',
+  circLow: '☎ circuits',
+  packLow: '📦 packets',
+  users: 'users',
+  circNote: 'fixed 100 kbps reservation each',
+  packNote: 'P(&gt;10 active at once) ≈ 0.0004',
+  calcNote: 'With packets <b>3.5× more users</b> fit with the same perceived performance — in exchange for no guarantees.',
+  circSteps: [
+    '<strong>Circuit</strong> switching (classic telephony): the link is split into <strong>fixed time slots (TDM)</strong> — one per user. Here there are 4 slots for 4 users. Before talking, each one <strong>reserves</strong> its slot.',
+    'The 4 users transmit in their reserved slot: <strong>zero collisions, guaranteed bandwidth</strong>. The TDM frame repeats cyclically and each one ALWAYS gets its turn.',
+    'But users 1 and 3 <strong>go quiet</strong> (silences in the conversation)… and their slots go by <strong>EMPTY anyway</strong>. The reserved resource is <strong>WASTED</strong>: nobody else can use it.',
+    'A <strong>5th user</strong> arrives… but there are <strong>no free slots</strong>: slots 1 and 3 are idle but <strong>reserved</strong>! → 5th user <strong>BLOCKED</strong>. With circuits capacity is a hard ceiling: 4 slots = 4 users, not one more even with room to spare.',
+  ],
+  packSteps: [
+    '<strong>Packet</strong> switching (the Internet): <strong>no reservation</strong>. Users split their data into packets that <strong>share the link on demand</strong> (statistical multiplexing). When few transmit, each one uses MORE than its share.',
+    'Since traffic is <strong>bursty</strong> and rarely does everyone transmit at once, you can <strong>admit MANY more users</strong> than slots. Here 6 are already connected and the link copes because they almost never overlap.',
+    'Every now and then <strong>several overlap</strong>: packets are <strong>queued</strong> in the link buffer and wait their turn (<strong>d_queue</strong> appears). That is the price of not reserving: possible congestion and variable delay.',
+    'If the burst is very large and the buffer fills up, some packet is <strong>dropped</strong> (TCP resends it). But on average, with bursty traffic, packet switching <strong>supports more than three times the users</strong> with the same perceived performance.',
+  ],
+  circDone:
+    '<strong>Circuits</strong>: reserved resources = guaranteed bandwidth, but <strong>waste</strong> during silences and a <strong>hard ceiling</strong> on users. Try the <strong>📦 Packets</strong> mode to see the contrast.',
+  packDone:
+    '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet\'s bet.',
+  idle: 'Press ▶ Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
+};
+
 @Component({
   selector: 'app-switching-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,17 +130,17 @@ const PACK_STEPS: PackStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔀 Conmutación de circuitos vs paquetes</div>
-          <div class="caption">Reservar recursos (garantizado pero desperdiciado) vs compartir on-demand (eficiente, sin garantías).</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'circ'" (click)="setMode('circ')">☎ Circuitos</button>
-            <button [class.on]="mode() === 'pack'" (click)="setMode('pack')">📦 Paquetes</button>
+            <button [class.on]="mode() === 'circ'" (click)="setMode('circ')">{{ t().circ }}</button>
+            <button [class.on]="mode() === 'pack'" (click)="setMode('pack')">{{ t().pack }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -90,14 +158,14 @@ const PACK_STEPS: PackStep[] = [
             @for (u of users(); track u.i) {
               <div class="user" [class.active]="u.active" [class.blocked]="u.blocked">
                 <span class="uico">{{ u.blocked ? '🚫' : u.active ? '🗣' : '💤' }}</span>
-                <span class="uname">user {{ u.i }}</span>
+                <span class="uname">{{ t().user }} {{ u.i }}</span>
               </div>
             }
           </div>
 
           <!-- enlace -->
           <div class="linkwrap">
-            <div class="linkcap">enlace compartido</div>
+            <div class="linkcap">{{ t().link }}</div>
             @if (mode() === 'circ') {
               <div class="tdm">
                 @for (s of circSlots(); track $index) {
@@ -105,18 +173,18 @@ const PACK_STEPS: PackStep[] = [
                     {{ s === null ? '∅' : 'u' + s }}
                   </div>
                 }
-                <div class="tdmlab">trama TDM (4 slots fijos)</div>
+                <div class="tdmlab">{{ t().tdm }}</div>
               </div>
             } @else {
               <div class="pipe">
-                <div class="qlabel">cola del enlace</div>
+                <div class="qlabel">{{ t().queue }}</div>
                 <div class="qslots">
                   @for (k of [0,1,2,3,4,5,6,7]; track k) {
                     <div class="pslot" [class.full]="k < packQueue()"></div>
                   }
                   @if (packDrop()) { <span class="dropx">✖ drop</span> }
                 </div>
-                <div class="muxlab">multiplexación estadística (on-demand)</div>
+                <div class="muxlab">{{ t().mux }}</div>
               </div>
             }
           </div>
@@ -124,21 +192,21 @@ const PACK_STEPS: PackStep[] = [
 
         <div class="side">
           <div class="calc">
-            <div class="chead">🧮 El argumento cuantitativo</div>
-            <div class="cline">enlace <b>1 Mbps</b> · cada usuario <b>100 kbps</b> pero activo solo el <b>10%</b> del tiempo</div>
+            <div class="chead">{{ t().calcHead }}</div>
+            <div class="cline" [innerHTML]="t().calcLine"></div>
             <div class="ccmp">
               <div class="cc" [class.on]="mode() === 'circ'">
-                <span class="cct">☎ circuitos</span>
-                <span class="ccv">10 <small>usuarios</small></span>
-                <span class="ccn">reserva fija 100 kbps c/u</span>
+                <span class="cct">{{ t().circLow }}</span>
+                <span class="ccv">10 <small>{{ t().users }}</small></span>
+                <span class="ccn">{{ t().circNote }}</span>
               </div>
               <div class="cc" [class.on]="mode() === 'pack'">
-                <span class="cct">📦 paquetes</span>
-                <span class="ccv win">35 <small>usuarios</small></span>
-                <span class="ccn">P(&gt;10 activos a la vez) ≈ 0,0004</span>
+                <span class="cct">{{ t().packLow }}</span>
+                <span class="ccv win">35 <small>{{ t().users }}</small></span>
+                <span class="ccn" [innerHTML]="t().packNote"></span>
               </div>
             </div>
-            <div class="cnote">Con paquetes entran <b>3,5× más usuarios</b> con la misma performance percibida — a cambio de no dar garantías.</div>
+            <div class="cnote" [innerHTML]="t().calcNote"></div>
           </div>
         </div>
       </div>
@@ -233,6 +301,8 @@ const PACK_STEPS: PackStep[] = [
   `,
 })
 export class SwitchingDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'circ' | 'pack'>('circ');
   readonly steps = computed(() => (this.mode() === 'circ' ? CIRC_STEPS : PACK_STEPS));
 
@@ -292,14 +362,12 @@ export class SwitchingDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'circ'
-        ? '<strong>Circuitos</strong>: recursos reservados = garantía de ancho de banda, pero <strong>desperdicio</strong> en los silencios y un <strong>techo rígido</strong> de usuarios. Probá el modo <strong>📦 Paquetes</strong> para ver el contraste.'
-        : '<strong>Paquetes</strong>: multiplexación estadística = <strong>mucha más gente</strong> con tráfico a ráfagas, a cambio de <strong>congestión, colas y pérdidas</strong> posibles. Sin reserva, sin garantías: la apuesta de Internet.';
-    }
+    const t = this.t();
+    const circ = this.mode() === 'circ';
+    if (this.finished()) return circ ? t.circDone : t.packDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Mirá el panel de la derecha: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (circ ? t.circSteps : t.packSteps)[i];
   });
 
   ngOnDestroy(): void {

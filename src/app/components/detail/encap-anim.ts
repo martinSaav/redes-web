@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 type Wrapper = 'eth' | 'ip' | 'tcp';
 
@@ -136,6 +138,72 @@ const DEVICES: Device[] = [
   { id: 'b', x: XB, name: 'Host B', color: '#1976d2', layers: ['Aplicación', 'Transporte', 'Red', 'Enlace'] },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '📦 Encapsulamiento: el viaje completo, capa por capa',
+  caption: 'Mensaje → segmento → datagrama → trama. Cada dispositivo abre SOLO las capas que le tocan.',
+  netA: '🏠 Red de A · local',
+  netB: '🌐 Red de B · remota',
+  layers: {
+    Aplicación: 'Aplicación',
+    Transporte: 'Transporte',
+    Red: 'Red',
+    Enlace: 'Enlace',
+  } as Record<string, string>,
+  addrs: 'Direcciones en este tramo',
+  mac: 'Enlace · MAC',
+  ip: 'Red · IP',
+  port: 'Transporte · Puerto',
+  rewritten: '🔄 reescrita en el router',
+  thisLink: 'solo este enlace',
+  e2e: 'extremo a extremo',
+  names: { eth: 'trama', ip: 'datagrama', tcp: 'segmento', msg: 'mensaje' },
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian nunca), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.',
+  idle: 'Presioná ▶ Play y mirá cómo el paquete se "viste" al bajar por la pila y se "desviste" al subir — y qué capas prende cada dispositivo.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📦 Encapsulation: the whole trip, layer by layer',
+  caption: 'Message → segment → datagram → frame. Each device opens ONLY the layers it is responsible for.',
+  netA: "🏠 A's network · local",
+  netB: "🌐 B's network · remote",
+  layers: {
+    Aplicación: 'Application',
+    Transporte: 'Transport',
+    Red: 'Network',
+    Enlace: 'Link',
+  },
+  addrs: 'Addresses on this hop',
+  mac: 'Link · MAC',
+  ip: 'Network · IP',
+  port: 'Transport · Port',
+  rewritten: '🔄 rewritten at the router',
+  thisLink: 'this link only',
+  e2e: 'end to end',
+  names: { eth: 'frame', ip: 'datagram', tcp: 'segment', msg: 'message' },
+  steps: [
+    "Host A's <strong>application layer</strong>: the browser produces the <strong>MESSAGE</strong> — an HTTP GET. Now it starts going down the stack.",
+    '<strong>Transport</strong> encapsulates it in a <strong>SEGMENT</strong>: a TCP header with ports (src 49152 → dst 80). This identifies the PROCESSES at each end.',
+    '<strong>Network</strong> puts it in a <strong>DATAGRAM</strong>: source/destination IPs (this is what routes across the whole world) and TTL=64.',
+    '<strong>Link</strong> builds the <strong>FRAME</strong>: MACs of the LOCAL link (A → router A, not the MAC of the final destination!) and a <strong>CRC</strong> trailer. Ready to go out onto the medium as bits.',
+    'The frame travels over the medium to the <strong>switch</strong>, which <strong>only processes up to the link layer</strong>: it looks up the destination MAC in its table and forwards. It <strong>has no idea</strong> there is an IP datagram inside — to it that is opaque payload, and it <strong>does not touch the MACs</strong>.',
+    "The <strong>FRAME</strong> reaches <strong>router A</strong> (the gateway of A's network). Its <strong>link layer</strong> checks the <strong>CRC ✔</strong> and sees that the <strong>destination MAC is its own</strong>: it strips the link header and passes the datagram up.",
+    "Router A's <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: it does the <strong>LPM lookup</strong> in its forwarding table, <strong>decrements the TTL (64 → 63)</strong> and recomputes the checksum. The <strong>destination IP does NOT change</strong> — the router is just one hop.",
+    'It goes back down to <strong>link</strong>, which builds a <strong>NEW FRAME</strong> for the next hop: <strong>new MACs</strong> (router A → router B) and a <strong>new CRC</strong>, but the <strong>SAME datagram</strong>. The MAC is rewritten at every hop; the IP, never.',
+    "The frame <strong>crosses to the other network</strong> over the link between routers and reaches <strong>router B</strong> (the gateway of B's network). Its <strong>link layer</strong> checks the <strong>CRC ✔</strong>: the destination MAC is its own, so it strips the header and passes the datagram up.",
+    "Router B's <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: another <strong>LPM lookup</strong> and it <strong>decrements the TTL again (63 → 62)</strong> — every router it crosses lowers it by 1. The destination IP stays intact.",
+    "Router B goes down to <strong>link</strong> and builds the <strong>NEW FRAME</strong> for the last leg: <strong>MACs of B's local link</strong> (router B → B) and a <strong>new CRC</strong>. Once again, the datagram is not touched.",
+    'The frame reaches <strong>Host B</strong>. Its <strong>link layer</strong> checks the <strong>CRC ✔</strong> (if it were wrong, it would silently drop it). Since the destination MAC is its own, it strips the header and passes the datagram up.',
+    "B's <strong>network</strong> layer: it opens the <strong>DATAGRAM</strong>, the destination IP <strong>is mine ✔</strong>. The <em>protocol=6</em> field tells it TCP is waiting above → it passes the segment up to transport.",
+    "B's <strong>transport</strong> layer: it receives the <strong>SEGMENT</strong>, checks the checksum ✔ and looks at <strong>destination port 80</strong> → it knows which process (the web server) to deliver it to.",
+    "B's <strong>application</strong> layer: the web server receives the <strong>MESSAGE</strong> (GET /index.html) on its socket. <strong>Fully decapsulated</strong>: each layer removed exactly what its peer had added.",
+  ],
+  done: "<strong>The golden rule</strong>: hosts implement the <strong>4 layers of the TCP/IP model</strong>; routers process up to the <strong>network layer</strong> (they need the IP to route); switches up to the <strong>link layer</strong> (they only look at MACs). And look at the panel: <strong>the IP and the ports are end to end</strong> (they never change), but <strong>the MAC is rewritten at every hop</strong>. The names get asked on exams: <strong>message → segment → datagram → frame</strong>.",
+  idle: 'Press ▶ Play and watch the packet "get dressed" going down the stack and "undressed" going up — and which layers each device lights up.',
+};
+
 @Component({
   selector: 'app-encap-anim',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -143,13 +211,13 @@ const DEVICES: Device[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📦 Encapsulamiento: el viaje completo, capa por capa</div>
-          <div class="caption">Mensaje → segmento → datagrama → trama. Cada dispositivo abre SOLO las capas que le tocan.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -181,8 +249,8 @@ const DEVICES: Device[] = [
 
         <!-- separador entre las dos redes: A + switch + router A | router B + host B -->
         <div class="netdiv"></div>
-        <div class="netlabel left">🏠 Red de A · local</div>
-        <div class="netlabel right">🌐 Red de B · remota</div>
+        <div class="netlabel left">{{ t().netA }}</div>
+        <div class="netlabel right">{{ t().netB }}</div>
 
         <!-- línea de la red (medio físico, a la altura de las pilas) -->
         <div class="wire"></div>
@@ -192,7 +260,7 @@ const DEVICES: Device[] = [
           <div class="device" [style.left.%]="d.x">
             <div class="dstack">
               @for (l of d.layers; track l) {
-                <div class="dlayer" [class.hot]="layerHot(d.id, l)" [style.--dc]="d.color">{{ l }}</div>
+                <div class="dlayer" [class.hot]="layerHot(d.id, l)" [style.--dc]="d.color">{{ t().layers[l] }}</div>
               }
             </div>
             <div class="dname" [style.background]="d.color">{{ d.name }}</div>
@@ -202,21 +270,21 @@ const DEVICES: Device[] = [
 
       <!-- panel de direcciones: cómo cambian MAC / IP / puerto en el viaje -->
       <div class="headers">
-        <div class="hcap">Direcciones en este tramo</div>
+        <div class="hcap">{{ t().addrs }}</div>
         <div class="hrow eth" [class.dim]="!wrapOn('eth')" [class.flash]="hdr().macChanged && wrapOn('eth')">
-          <span class="hlbl">Enlace · MAC</span>
+          <span class="hlbl">{{ t().mac }}</span>
           <span class="hval">{{ hdr().macSrc }} <span class="ar">→</span> {{ hdr().macDst }}</span>
-          <span class="htag">{{ hdr().macChanged ? '🔄 reescrita en el router' : 'solo este enlace' }}</span>
+          <span class="htag">{{ hdr().macChanged ? t().rewritten : t().thisLink }}</span>
         </div>
         <div class="hrow ip" [class.dim]="!wrapOn('ip')">
-          <span class="hlbl">Red · IP</span>
+          <span class="hlbl">{{ t().ip }}</span>
           <span class="hval">{{ hdr().ipSrc }} <span class="ar">→</span> {{ hdr().ipDst }}</span>
-          <span class="htag">extremo a extremo · TTL {{ hdr().ttl }}</span>
+          <span class="htag">{{ t().e2e }} · TTL {{ hdr().ttl }}</span>
         </div>
         <div class="hrow tcp" [class.dim]="!wrapOn('tcp')">
-          <span class="hlbl">Transporte · Puerto</span>
+          <span class="hlbl">{{ t().port }}</span>
           <span class="hval">{{ hdr().portSrc }} <span class="ar">→</span> {{ hdr().portDst }}</span>
-          <span class="htag">extremo a extremo</span>
+          <span class="htag">{{ t().e2e }}</span>
         </div>
       </div>
 
@@ -341,6 +409,8 @@ const DEVICES: Device[] = [
   `,
 })
 export class EncapAnim extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly devices = DEVICES;
 
@@ -406,10 +476,11 @@ export class EncapAnim extends SteppedAnim implements OnDestroy {
   });
 
   pktName(): string {
-    if (this.wrapOn('eth')) return 'trama';
-    if (this.wrapOn('ip')) return 'datagrama';
-    if (this.wrapOn('tcp')) return 'segmento';
-    return 'mensaje';
+    const n = this.t().names;
+    if (this.wrapOn('eth')) return n.eth;
+    if (this.wrapOn('ip')) return n.ip;
+    if (this.wrapOn('tcp')) return n.tcp;
+    return n.msg;
   }
 
   layerHot(device: string, layer: string): boolean {
@@ -421,12 +492,11 @@ export class EncapAnim extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian nunca), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play y mirá cómo el paquete se "viste" al bajar por la pila y se "desviste" al subir — y qué capas prende cada dispositivo.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

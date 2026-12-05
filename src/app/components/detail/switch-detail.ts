@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -91,6 +93,52 @@ const TABLE_ROWS = [
   { mac: 'BB:…:22', port: '2', who: 'Host B' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔁 Switch self-learning: la tabla se arma sola',
+  caption: 'Los 3 casos en vivo: flooding (no sé), filtrado (sé y es otro puerto) y aprendizaje por MAC origen.',
+  port: 'puerto',
+  swSub: 'capa 2 · transparente',
+  empty: '(vacía — el switch acaba de encenderse)',
+  aging: 'las entradas expiran solas (aging)',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí (filtrado) · destino por el MISMO puerto → descarta · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO — lo "convierte" en hub y permite sniffear.',
+  idle: 'Presioná ▶ Play y mirá la tabla de la derecha: arranca vacía y se completa sola, mirando la MAC ORIGEN de cada trama.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔁 Self-learning switch: the table builds itself',
+  caption: 'The 3 cases live: flooding (I don’t know), filtering (I know and it’s another port) and learning from the source MAC.',
+  port: 'port',
+  swSub: 'layer 2 · transparent',
+  empty: '(empty — the switch was just powered on)',
+  aging: 'entries expire on their own (aging)',
+  words: {
+    [FRAME_AC]: 'frame · src AA:…:11 → dst CC:…:33',
+    [FRAME_CA]: 'frame · src CC:…:33 → dst AA:…:11',
+    [FRAME_BC]: 'frame · src BB:…:22 → dst CC:…:33',
+    'copia →': 'copy →',
+  },
+  steps: [
+    '<strong>Host A</strong> (MAC AA:…:11, port 1) wants to send a frame to <strong>C</strong>. The switch table is <strong>EMPTY</strong>: just plugged in, zero configuration — it is <em>plug and play</em>.',
+    'The frame enters through <strong>port 1</strong>.',
+    '<strong>SELF-LEARNING</strong>: the switch looks at the <strong>SOURCE MAC</strong> and writes in its table: "AA:…:11 lives on port 1" (with a timestamp, for <em>aging</em>). It learns by watching the traffic go by.',
+    'The <strong>DESTINATION</strong> MAC (CC:…:33) is <strong>NOT</strong> in the table → <strong>FLOODING</strong>: it forwards out of ALL ports except the incoming one. That’s the price of not knowing.',
+    '<strong>C</strong> recognizes its MAC and processes the frame. <strong>B</strong> also received it, saw it wasn’t for it and <strong>discarded</strong> it — wasted traffic, but the protocol works.',
+    'C replies to A: it builds its own frame with <strong>src CC:…:33 → dst AA:…:11</strong>.',
+    'The reply enters through <strong>port 3</strong>.',
+    'A double move: it <strong>LEARNS</strong> "CC:…:33 → port 3" (a new row) and <strong>LOOKS UP</strong> the destination AA:…:11 → it’s in the table! → port 1.',
+    '<strong>SELECTIVE forwarding (filtering)</strong>: the frame goes out ONLY through port 1. B doesn’t even notice. Each host has its own dedicated full-duplex link: <strong>there are no collisions</strong>.',
+    'Now <strong>B</strong> talks to C. Its frame enters through port 2…',
+    'It learns "BB:…:22 → port 2" and finds CC:…:33 → port 3. <strong>Table complete</strong>: from now on, all traffic between these hosts goes direct, with no flooding.',
+    'Direct delivery to C. The switch “trained” itself, just watching frames go by.',
+  ],
+  done: '<strong>The 3 cases</strong>: destination in the table on ANOTHER port → forward only there (filtering) · destination on the SAME port → discard · not there → flood. <strong>Security</strong>: if an attacker floods the table with fake MACs until it overflows, the switch floods EVERYTHING — it “turns” it into a hub and allows sniffing.',
+  idle: 'Press ▶ Play and watch the table on the right: it starts empty and fills itself, looking at the SOURCE MAC of each frame.',
+};
+
 @Component({
   selector: 'app-switch-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,13 +146,13 @@ const TABLE_ROWS = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔁 Switch self-learning: la tabla se arma sola</div>
-          <div class="caption">Los 3 casos en vivo: flooding (no sé), filtrado (sé y es otro puerto) y aprendizaje por MAC origen.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -125,9 +173,9 @@ const TABLE_ROWS = [
           </svg>
 
           <!-- etiquetas de puerto -->
-          <div class="port" style="left: 33%; top: 33%">puerto 1</div>
-          <div class="port" style="left: 33%; top: 67%">puerto 2</div>
-          <div class="port" style="left: 63%; top: 44%">puerto 3</div>
+          <div class="port" style="left: 33%; top: 33%">{{ t().port }} 1</div>
+          <div class="port" style="left: 33%; top: 67%">{{ t().port }} 2</div>
+          <div class="port" style="left: 63%; top: 44%">{{ t().port }} 3</div>
 
           <div class="node host" [class.active]="active(a)" [style.left.%]="a.x" [style.top.%]="a.y">
             <strong>💻 Host A</strong><small>AA:…:11</small>
@@ -139,7 +187,7 @@ const TABLE_ROWS = [
             <strong>💻 Host C</strong><small>CC:…:33</small>
           </div>
           <div class="node swbox" [class.active]="active(sw)" [style.left.%]="sw.x" [style.top.%]="sw.y">
-            <strong>🔁 Switch</strong><small>capa 2 · transparente</small>
+            <strong>🔁 Switch</strong><small>{{ t().swSub }}</small>
           </div>
 
           @for (card of cards(); track $index) {
@@ -151,16 +199,16 @@ const TABLE_ROWS = [
 
         <div class="table">
           <div class="thead">📋 Switch table</div>
-          <div class="trow th"><span>MAC</span><span>puerto</span><span></span></div>
+          <div class="trow th"><span>MAC</span><span>{{ t().port }}</span><span></span></div>
           @for (r of tableRows(); track $index) {
             <div class="trow" [class.flash]="r.flash">
               <span>{{ r.mac }}</span><span class="pt">{{ r.port }}</span><span class="who">{{ r.who }}</span>
             </div>
           }
           @if (tableRows().length === 0) {
-            <div class="tempty">(vacía — el switch acaba de encenderse)</div>
+            <div class="tempty">{{ t().empty }}</div>
           }
-          <div class="tfoot">las entradas expiran solas (aging)</div>
+          <div class="tfoot">{{ t().aging }}</div>
         </div>
       </div>
 
@@ -255,6 +303,8 @@ const TABLE_ROWS = [
   `,
 })
 export class SwitchDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly a = A;
   readonly b = B;
@@ -276,7 +326,7 @@ export class SwitchDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return [];
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
-      text: c.text,
+      text: this.t().words[c.text] ?? c.text,
       color: c.color ?? '#ffd54f',
       x: c.from.x + (c.to.x - c.from.x) * p,
       y: c.from.y + (c.to.y - c.from.y) * p,
@@ -304,12 +354,11 @@ export class SwitchDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí (filtrado) · destino por el MISMO puerto → descarta · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO — lo "convierte" en hub y permite sniffear.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play y mirá la tabla de la derecha: arranca vacía y se completa sola, mirando la MAC ORIGEN de cada trama.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

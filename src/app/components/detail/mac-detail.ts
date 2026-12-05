@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../text';
 
 type Mode = 'tdma' | 'fdma' | 'aloha';
 type SlotOutcome = 'idle' | 'success' | 'collision' | 'reserved-idle' | 'reserved-used';
@@ -14,6 +16,72 @@ const NODES = 4;
 const P_TX = 0.35; // prob. de que un nodo tenga algo para mandar en un slot
 const MAX_SLOTS = 40;
 
+const ES = {
+  ...COMMON_ES,
+  title: '📡 Protocolos de acceso múltiple: partición vs aleatorio',
+  caption: '4 nodos, un canal compartido. Mirá cómo cada familia usa (o desperdicia) los slots — y la eficiencia real.',
+  run: '▶ Correr',
+  efficiency: 'eficiencia (slots útiles)',
+  successes: 'éxitos',
+  collisions: 'colisiones',
+  empties: 'vacíos',
+  wasted: 'slots desperdiciados',
+  total: 'slots totales',
+  ceiling: 'techo teórico',
+  ceilingVal: 'máx = 1/e ≈ 37%',
+  lowLoad: 'a carga baja',
+  lowLoadVal: 'justo, pero desperdicia turnos ociosos',
+  bands: 'bandas',
+  nodes: 'nodos',
+  headTdma: 'trama TDM: cada nodo tiene su turno fijo',
+  headFdma: 'cada nodo tiene su banda de frecuencia fija',
+  headAloha: 'todos compiten en cada slot · colisión si ≥2 transmiten',
+  empty: 'Presioná ▶ Correr o ⏭ para generar slots.',
+  intro: 'Elegí una familia y corré la simulación. <strong>TDMA/FDMA</strong>: reparto fijo, sin colisiones, pero desperdicia turnos ociosos. <strong>Slotted ALOHA</strong>: todos compiten → colisiones, y la eficiencia se estanca cerca del <strong>37% (1/e)</strong>.',
+  modeTdma: '<strong>TDMA</strong>: el tiempo se divide en <strong>slots fijos</strong>, uno por nodo, rotando. Cero colisiones y perfectamente justo… pero si un nodo no tiene datos, su slot pasa <strong>VACÍO</strong> (desperdicio a carga baja).',
+  modeFdma: '<strong>FDMA</strong>: cada nodo tiene su <strong>banda de frecuencia fija</strong>. Mismo trade-off que TDMA pero en frecuencia: sin colisiones, pero la banda ociosa se desperdicia.',
+  modeAloha: '<strong>Slotted ALOHA</strong>: tiempo ranurado, todos transmiten a tasa completa. Si <strong>≥2 nodos</strong> mandan en el mismo slot → <strong>COLISIÓN</strong> (ambos reintentan). Eficiencia máxima <strong>1/e ≈ 37%</strong>.',
+  collision: (n: number, nodes: string) => '💥 <strong>Colisión</strong> en el slot ' + n + ' (nodos ' + nodes + '): las señales se superponen, ambas tramas se pierden → retransmiten en un slot futuro con probabilidad p.',
+  success: (n: number, node: number, eff: number) => '✔ Slot ' + n + ': solo el nodo ' + node + ' transmitió → <strong>éxito</strong>. Eficiencia acumulada: ' + eff + '% (el techo es 37%).',
+  idle: (n: number) => '· Slot ' + n + ' <strong>vacío</strong>: nadie transmitió. Con muchos nodos, ~63% de los slots se pierden entre vacíos y colisiones.',
+  reservedIdle: (node: number) => '· Turno del nodo ' + node + ' pero <strong>no tenía datos</strong> → slot <strong>desperdiciado</strong>. Nadie más puede usarlo aunque tenga cosas para mandar.',
+  reservedUsed: (node: number) => '✔ El nodo ' + node + ' usó su turno reservado. Sin colisiones nunca — pero mirá cuántos turnos ociosos se pierden.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📡 Multiple access protocols: partitioning vs random',
+  caption: '4 nodes, one shared channel. Watch how each family uses (or wastes) the slots — and the real efficiency.',
+  run: '▶ Run',
+  efficiency: 'efficiency (useful slots)',
+  successes: 'successes',
+  collisions: 'collisions',
+  empties: 'empty',
+  wasted: 'wasted slots',
+  total: 'total slots',
+  ceiling: 'theoretical ceiling',
+  ceilingVal: 'max = 1/e ≈ 37%',
+  lowLoad: 'at low load',
+  lowLoadVal: 'fair, but wastes idle turns',
+  bands: 'bands',
+  nodes: 'nodes',
+  headTdma: 'TDM frame: each node has its fixed turn',
+  headFdma: 'each node has its fixed frequency band',
+  headAloha: 'everyone competes in every slot · collision if ≥2 transmit',
+  empty: 'Press ▶ Run or ⏭ to generate slots.',
+  intro: 'Pick a family and run the simulation. <strong>TDMA/FDMA</strong>: fixed allocation, no collisions, but idle turns are wasted. <strong>Slotted ALOHA</strong>: everyone competes → collisions, and the efficiency levels off near <strong>37% (1/e)</strong>.',
+  modeTdma: '<strong>TDMA</strong>: time is divided into <strong>fixed slots</strong>, one per node, in rotation. Zero collisions and perfectly fair… but if a node has no data, its slot goes by <strong>EMPTY</strong> (waste at low load).',
+  modeFdma: '<strong>FDMA</strong>: each node has its <strong>fixed frequency band</strong>. Same trade-off as TDMA but in frequency: no collisions, but the idle band is wasted.',
+  modeAloha: '<strong>Slotted ALOHA</strong>: slotted time, everyone transmits at the full rate. If <strong>≥2 nodes</strong> send in the same slot → <strong>COLLISION</strong> (both retry). Maximum efficiency <strong>1/e ≈ 37%</strong>.',
+  collision: (n, nodes) => '💥 <strong>Collision</strong> in slot ' + n + ' (nodes ' + nodes + '): the signals overlap, both frames are lost → they retransmit in a future slot with probability p.',
+  success: (n, node, eff) => '✔ Slot ' + n + ': only node ' + node + ' transmitted → <strong>success</strong>. Cumulative efficiency: ' + eff + '% (the ceiling is 37%).',
+  idle: (n) => '· Slot ' + n + ' <strong>empty</strong>: nobody transmitted. With many nodes, ~63% of the slots are lost to empties and collisions.',
+  reservedIdle: (node) => '· Node ' + node + '’s turn, but it <strong>had no data</strong> → slot <strong>wasted</strong>. Nobody else can use it, even with things to send.',
+  reservedUsed: (node) => '✔ Node ' + node + ' used its reserved turn. Never any collisions — but look how many idle turns are lost.',
+};
+
+type Text = typeof ES;
+
 @Component({
   selector: 'app-mac-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,8 +89,8 @@ const MAX_SLOTS = 40;
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📡 Protocolos de acceso múltiple: partición vs aleatorio</div>
-          <div class="caption">4 nodos, un canal compartido. Mirá cómo cada familia usa (o desperdicia) los slots — y la eficiencia real.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
@@ -30,7 +98,7 @@ const MAX_SLOTS = 40;
             <button [class.on]="mode() === 'fdma'" (click)="setMode('fdma')">FDMA</button>
             <button [class.on]="mode() === 'aloha'" (click)="setMode('aloha')">Slotted ALOHA</button>
           </div>
-          <button class="ctl play" (click)="toggle()">{{ running() ? '⏸ Pausa' : '▶ Correr' }}</button>
+          <button class="ctl play" (click)="toggle()">{{ running() ? t().pause : t().run }}</button>
           <button class="ctl" (click)="oneStep()">⏭ 1 slot</button>
           <button class="ctl" (click)="reset()">↺</button>
           <div class="speeds">
@@ -43,28 +111,28 @@ const MAX_SLOTS = 40;
 
       <div class="metrics">
         <div class="metric big">
-          <span class="mlab">eficiencia (slots útiles)</span>
+          <span class="mlab">{{ t().efficiency }}</span>
           <span class="mval eff">{{ effPct() }}%</span>
         </div>
-        <div class="metric"><span class="mlab">éxitos</span><span class="mval ok">{{ successes() }}</span></div>
+        <div class="metric"><span class="mlab">{{ t().successes }}</span><span class="mval ok">{{ successes() }}</span></div>
         @if (mode() === 'aloha') {
-          <div class="metric"><span class="mlab">colisiones</span><span class="mval col">{{ collisions() }}</span></div>
-          <div class="metric"><span class="mlab">vacíos</span><span class="mval">{{ empties() }}</span></div>
+          <div class="metric"><span class="mlab">{{ t().collisions }}</span><span class="mval col">{{ collisions() }}</span></div>
+          <div class="metric"><span class="mlab">{{ t().empties }}</span><span class="mval">{{ empties() }}</span></div>
         } @else {
-          <div class="metric"><span class="mlab">slots desperdiciados</span><span class="mval col">{{ empties() }}</span></div>
+          <div class="metric"><span class="mlab">{{ t().wasted }}</span><span class="mval col">{{ empties() }}</span></div>
         }
-        <div class="metric"><span class="mlab">slots totales</span><span class="mval">{{ slots().length }}</span></div>
+        <div class="metric"><span class="mlab">{{ t().total }}</span><span class="mval">{{ slots().length }}</span></div>
         @if (mode() === 'aloha') {
-          <div class="metric wide"><span class="mlab">techo teórico</span><span class="mval formula">máx = 1/e ≈ 37%</span></div>
+          <div class="metric wide"><span class="mlab">{{ t().ceiling }}</span><span class="mval formula">{{ t().ceilingVal }}</span></div>
         } @else {
-          <div class="metric wide"><span class="mlab">a carga baja</span><span class="mval formula">justo, pero desperdicia turnos ociosos</span></div>
+          <div class="metric wide"><span class="mlab">{{ t().lowLoad }}</span><span class="mval formula">{{ t().lowLoadVal }}</span></div>
         }
       </div>
 
       <div class="board">
         <!-- eje de nodos -->
         <div class="axis">
-          <div class="axhead">{{ mode() === 'fdma' ? 'bandas' : 'nodos' }}</div>
+          <div class="axhead">{{ mode() === 'fdma' ? t().bands : t().nodes }}</div>
           @for (nd of [0,1,2,3]; track nd) {
             <div class="axnode" [style.--nc]="nodeColor(nd)">{{ mode() === 'fdma' ? 'f' : 'n' }}{{ nd }}</div>
           }
@@ -73,7 +141,7 @@ const MAX_SLOTS = 40;
         <!-- timeline de slots -->
         <div class="timeline">
           <div class="tlhead">
-            {{ mode() === 'tdma' ? 'trama TDM: cada nodo tiene su turno fijo' : mode() === 'fdma' ? 'cada nodo tiene su banda de frecuencia fija' : 'todos compiten en cada slot · colisión si ≥2 transmiten' }}
+            {{ mode() === 'tdma' ? t().headTdma : mode() === 'fdma' ? t().headFdma : t().headAloha }}
           </div>
           <div class="grid">
             @for (col of slots(); track col.n) {
@@ -95,14 +163,14 @@ const MAX_SLOTS = 40;
               </div>
             }
             @if (slots().length === 0) {
-              <div class="empty">Presioná ▶ Correr o ⏭ para generar slots.</div>
+              <div class="empty">{{ t().empty }}</div>
             }
           </div>
         </div>
       </div>
 
       <div class="status" [class.done]="false">
-        <span [innerHTML]="log()"></span>
+        <span [innerHTML]="log()(t())"></span>
       </div>
     </div>
   `,
@@ -153,6 +221,7 @@ const MAX_SLOTS = 40;
   `,
 })
 export class MacDetail implements OnDestroy {
+  readonly t = injectText(ES, EN);
   readonly speedOptions = [0.5, 1, 2];
   readonly speed = signal(1);
   readonly mode = signal<Mode>('aloha');
@@ -173,9 +242,8 @@ export class MacDetail implements OnDestroy {
     return n === 0 ? 0 : Math.round((this.successes() / n) * 100);
   });
 
-  readonly log = signal(
-    'Elegí una familia y corré la simulación. <strong>TDMA/FDMA</strong>: reparto fijo, sin colisiones, pero desperdicia turnos ociosos. <strong>Slotted ALOHA</strong>: todos compiten → colisiones, y la eficiencia se estanca cerca del <strong>37% (1/e)</strong>.',
-  );
+  /** the log is kept as a function of the texts, so it follows the language */
+  readonly log = signal<(t: Text) => string>((t) => t.intro);
 
   nodeColor(n: number): string {
     return ['#4ade80', '#58a6ff', '#f0a83b', '#c084fc'][n] ?? '#8b95b5';
@@ -191,13 +259,7 @@ export class MacDetail implements OnDestroy {
     if (m === this.mode()) return;
     this.mode.set(m);
     this.reset();
-    this.log.set(
-      m === 'tdma'
-        ? '<strong>TDMA</strong>: el tiempo se divide en <strong>slots fijos</strong>, uno por nodo, rotando. Cero colisiones y perfectamente justo… pero si un nodo no tiene datos, su slot pasa <strong>VACÍO</strong> (desperdicio a carga baja).'
-        : m === 'fdma'
-          ? '<strong>FDMA</strong>: cada nodo tiene su <strong>banda de frecuencia fija</strong>. Mismo trade-off que TDMA pero en frecuencia: sin colisiones, pero la banda ociosa se desperdicia.'
-          : '<strong>Slotted ALOHA</strong>: tiempo ranurado, todos transmiten a tasa completa. Si <strong>≥2 nodos</strong> mandan en el mismo slot → <strong>COLISIÓN</strong> (ambos reintentan). Eficiencia máxima <strong>1/e ≈ 37%</strong>.',
-    );
+    this.log.set((t) => (m === 'tdma' ? t.modeTdma : m === 'fdma' ? t.modeFdma : t.modeAloha));
   }
 
   private genSlot(): Slot {
@@ -226,12 +288,14 @@ export class MacDetail implements OnDestroy {
       return na.length > MAX_SLOTS ? na.slice(na.length - MAX_SLOTS) : na;
     });
     if (this.mode() === 'aloha') {
-      if (s.outcome === 'collision') this.log.set('💥 <strong>Colisión</strong> en el slot ' + s.n + ' (nodos ' + s.nodes!.join(', ') + '): las señales se superponen, ambas tramas se pierden → retransmiten en un slot futuro con probabilidad p.');
-      else if (s.outcome === 'success') this.log.set('✔ Slot ' + s.n + ': solo el nodo ' + s.node + ' transmitió → <strong>éxito</strong>. Eficiencia acumulada: ' + this.effPct() + '% (el techo es 37%).');
-      else this.log.set('· Slot ' + s.n + ' <strong>vacío</strong>: nadie transmitió. Con muchos nodos, ~63% de los slots se pierden entre vacíos y colisiones.');
+      const eff = this.effPct();
+      if (s.outcome === 'collision') this.log.set((t) => t.collision(s.n, s.nodes!.join(', ')));
+      else if (s.outcome === 'success') this.log.set((t) => t.success(s.n, s.node!, eff));
+      else this.log.set((t) => t.idle(s.n));
     } else {
-      if (s.outcome === 'reserved-idle') this.log.set('· Turno del nodo ' + (this.tdmaTurn - 1) % NODES + ' pero <strong>no tenía datos</strong> → slot <strong>desperdiciado</strong>. Nadie más puede usarlo aunque tenga cosas para mandar.');
-      else this.log.set('✔ El nodo ' + s.node + ' usó su turno reservado. Sin colisiones nunca — pero mirá cuántos turnos ociosos se pierden.');
+      const turn = (this.tdmaTurn - 1) % NODES;
+      if (s.outcome === 'reserved-idle') this.log.set((t) => t.reservedIdle(turn));
+      else this.log.set((t) => t.reservedUsed(s.node!));
     }
   }
 

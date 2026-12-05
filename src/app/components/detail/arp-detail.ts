@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -65,6 +67,68 @@ const STEPS: ArpStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🏷 ARP en detalle: la tabla que se arma sola + los dos destinos',
+  caption: 'IP → MAC dentro de la subred. La IP nunca cambia; la MAC se reescribe en cada enlace.',
+  lan: '🏠 subred 192.168.1.0/24',
+  wan: '☁ otra red',
+  layer: 'capa',
+  sameLan: 'misma LAN',
+  server: 'Servidor',
+  always: '(SIEMPRE el destino final)',
+  thisLink: '(solo este enlace)',
+  nextHopMac: 'BB:07:… (próximo salto)',
+  rewritten: '(reescrita por el router)',
+  tableHead: '🗃 Tabla ARP de A',
+  empty: '(vacía — nunca habló con el gateway)',
+  foot: 'se llena sola (plug-and-play) y expira por aging · <strong>IP = dirección postal</strong> (jerárquica, rutea) / <strong>MAC = DNI</strong> (plana, local)',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>El punto sutil que se pregunta SIEMPRE</strong>: para salir de la subred se resuelve la MAC del <strong>gateway</strong>, no la del destino final. En todo el trayecto la <strong>IP no cambia</strong>; la <strong>MAC se reescribe en cada enlace</strong>. ARP vive justo en la costura entre capa 2 y capa 3.',
+  idle: 'Presioná ▶ Play. Atento a dos cosas: la tabla ARP de A (derecha) y la tarjeta de la trama con sus DOS destinos (abajo).',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🏷 ARP in detail: the table that builds itself + the two destinations',
+  caption: 'IP → MAC within the subnet. The IP never changes; the MAC is rewritten on every link.',
+  lan: '🏠 subnet 192.168.1.0/24',
+  wan: '☁ another network',
+  layer: 'layer',
+  sameLan: 'same LAN',
+  server: 'Server',
+  always: '(ALWAYS the final destination)',
+  thisLink: '(this link only)',
+  nextHopMac: 'BB:07:… (next hop)',
+  rewritten: '(rewritten by the router)',
+  tableHead: '🗃 A’s ARP table',
+  empty: '(empty — it has never talked to the gateway)',
+  foot: 'it fills itself (plug-and-play) and entries expire by aging · <strong>IP = postal address</strong> (hierarchical, routable) / <strong>MAC = national ID</strong> (flat, local)',
+  words: {
+    '🎯 IP destino: 93.184.216.34 (remota)': '🎯 destination IP: 93.184.216.34 (remote)',
+    'ARP query: ¿quién tiene 192.168.1.1?': 'ARP query: who has 192.168.1.1?',
+    'copia →': 'copy →',
+    '🤷 no es mi IP': '🤷 not my IP',
+    '192.168.1.1 está en 5A:CE:2B:10:33:01': '192.168.1.1 is at 5A:CE:2B:10:33:01',
+    '💾 cacheado': '💾 cached',
+    '📦 trama → gateway': '📦 frame → gateway',
+    '📦 trama NUEVA': '📦 NEW frame',
+  },
+  steps: [
+    'A wants to send to an IP <strong>OUTSIDE its subnet</strong> (93.184.216.34). To build the frame it needs a destination MAC… but <strong>NOT the remote server’s</strong>: the ARP broadcast doesn’t leave the LAN. It needs its <strong>GATEWAY</strong>’s MAC. Its ARP table is empty →',
+    '<strong>ARP query as a broadcast</strong> (destination MAC FF:FF:FF:FF:FF:FF): "who has IP 192.168.1.1? tell me your MAC".',
+    'The switch <strong>floods</strong> the broadcast out of every port (and learns where A lives along the way). It reaches the gateway… and B too.',
+    'B looks at the query: "192.168.1.1? that’s not me" → it <strong>discards it silently</strong>. Only the owner of the IP replies.',
+    'The gateway replies by <strong>UNICAST</strong> (it already knows A’s MAC: it came in the query) with its own MAC.',
+    'A <strong>caches</strong> the mapping in its ARP table (TTL ~20 min, with aging — look at the table). The next frames to the gateway go out without asking. ARP is <strong>plug-and-play</strong>: the table builds itself.',
+    'Now the frame really travels — look at its <strong>TWO destinations</strong> (card below): <strong>destination MAC = gateway</strong> (layer 2, this link) but <strong>destination IP = remote server</strong> (layer 3, the whole trip).',
+    'The router decapsulates, routes by IP, and <strong>resolves again with ARP</strong> on the next link: it builds a <strong>new frame</strong> with new MACs… and the <strong>SAME IPs</strong>.',
+  ],
+  done: '<strong>The subtle point they ALWAYS ask about</strong>: to leave the subnet you resolve the <strong>gateway</strong>’s MAC, not the final destination’s. Along the whole trip the <strong>IP doesn’t change</strong>; the <strong>MAC is rewritten on every link</strong>. ARP lives right at the seam between layer 2 and layer 3.',
+  idle: 'Press ▶ Play. Watch two things: A’s ARP table (right) and the frame card with its TWO destinations (below).',
+};
+
 @Component({
   selector: 'app-arp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,13 +136,13 @@ const STEPS: ArpStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🏷 ARP en detalle: la tabla que se arma sola + los dos destinos</div>
-          <div class="caption">IP → MAC dentro de la subred. La IP nunca cambia; la MAC se reescribe en cada enlace.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -98,24 +162,24 @@ const STEPS: ArpStep[] = [
             <line [attr.x1]="gw.x" [attr.y1]="gw.y" [attr.x2]="srv.x" [attr.y2]="srv.y" />
           </svg>
 
-          <div class="zone lan">🏠 subred 192.168.1.0/24</div>
-          <div class="zone wan">☁ otra red</div>
+          <div class="zone lan">{{ t().lan }}</div>
+          <div class="zone wan">{{ t().wan }}</div>
           <div class="divider"></div>
 
           <div class="node an" [class.active]="activeN(a)" [style.left.%]="a.x" [style.top.%]="a.y">
             <strong>💻 Host A</strong><small>192.168.1.10</small>
           </div>
           <div class="node swn" [class.active]="activeN(sw)" [style.left.%]="sw.x" [style.top.%]="sw.y">
-            <strong>🔁 Switch</strong><small>capa 2</small>
+            <strong>🔁 Switch</strong><small>{{ t().layer }} 2</small>
           </div>
           <div class="node gwn" [class.active]="activeN(gw)" [style.left.%]="gw.x" [style.top.%]="gw.y">
             <strong>📶 Gateway</strong><small>192.168.1.1 · MAC 5A:CE:…</small>
           </div>
           <div class="node bn" [class.active]="activeN(b)" [style.left.%]="b.x" [style.top.%]="b.y">
-            <strong>💻 Host B</strong><small>misma LAN</small>
+            <strong>💻 Host B</strong><small>{{ t().sameLan }}</small>
           </div>
           <div class="node srvn" [class.active]="activeN(srv)" [style.left.%]="srv.x" [style.top.%]="srv.y">
-            <strong>🖥 Servidor</strong><small>93.184.216.34</small>
+            <strong>🖥 {{ t().server }}</strong><small>93.184.216.34</small>
           </div>
 
           @for (c of cards(); track $index) {
@@ -128,26 +192,23 @@ const STEPS: ArpStep[] = [
           <!-- tarjeta de la trama con sus dos destinos -->
           @if (frame(); as f) {
             <div class="framecard">
-              <div class="fline l2"><span class="tag">capa 2</span> MAC dst: <strong>{{ f.mac }}</strong> <em>{{ f.macNote }}</em></div>
-              <div class="fline l3"><span class="tag">capa 3</span> IP dst: <strong>93.184.216.34</strong> <em>(SIEMPRE el destino final)</em></div>
+              <div class="fline l2"><span class="tag">{{ t().layer }} 2</span> MAC dst: <strong>{{ f.mac }}</strong> <em>{{ f.macNote }}</em></div>
+              <div class="fline l3"><span class="tag">{{ t().layer }} 3</span> IP dst: <strong>93.184.216.34</strong> <em>{{ t().always }}</em></div>
             </div>
           }
         </div>
 
         <div class="table">
-          <div class="thead">🗃 Tabla ARP de A</div>
+          <div class="thead">{{ t().tableHead }}</div>
           <div class="trow th"><span>IP</span><span>MAC</span><span>TTL</span></div>
           @if (arpFilled()) {
             <div class="trow" [class.flash]="arpFlash()">
               <span>192.168.1.1</span><span>5A:CE:2B:…</span><span>20 min</span>
             </div>
           } @else {
-            <div class="tempty">(vacía — nunca habló con el gateway)</div>
+            <div class="tempty">{{ t().empty }}</div>
           }
-          <div class="tfoot">
-            se llena sola (plug-and-play) y expira por aging ·
-            <strong>IP = dirección postal</strong> (jerárquica, rutea) / <strong>MAC = DNI</strong> (plana, local)
-          </div>
+          <div class="tfoot" [innerHTML]="t().foot"></div>
         </div>
       </div>
 
@@ -239,7 +300,7 @@ const STEPS: ArpStep[] = [
     .trow.flash { border-color: #7ee787; box-shadow: 0 0 10px rgba(126, 231, 135, 0.3); background: #16281c; }
     .tempty { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 8px; }
     .tfoot { margin-top: auto; color: #5c6a8e; font-size: 0.62rem; padding-top: 8px; line-height: 1.5; }
-    .tfoot strong { color: #8b95b5; }
+    .tfoot ::ng-deep strong { color: #8b95b5; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -259,6 +320,8 @@ const STEPS: ArpStep[] = [
   `,
 })
 export class ArpDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly a = A;
   readonly sw = SW;
@@ -281,7 +344,7 @@ export class ArpDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return [];
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
-      text: c.text,
+      text: this.t().words[c.text] ?? c.text,
       color: c.color ?? '#ffd54f',
       x: c.from.x + (c.to.x - c.from.x) * p,
       y: c.from.y + (c.to.y - c.from.y) * p,
@@ -307,9 +370,10 @@ export class ArpDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return null;
     const f = STEPS[i].showFrame;
     if (!f) return null;
+    const t = this.t();
     return f === 'gw'
-      ? { mac: '5A:CE:2B:… (gateway)', macNote: '(solo este enlace)' }
-      : { mac: 'BB:07:… (próximo salto)', macNote: '(reescrita por el router)' };
+      ? { mac: '5A:CE:2B:… (gateway)', macNote: t.thisLink }
+      : { mac: t.nextHopMac, macNote: t.rewritten };
   });
 
   activeN(p: Pos): boolean {
@@ -321,12 +385,11 @@ export class ArpDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>El punto sutil que se pregunta SIEMPRE</strong>: para salir de la subred se resuelve la MAC del <strong>gateway</strong>, no la del destino final. En todo el trayecto la <strong>IP no cambia</strong>; la <strong>MAC se reescribe en cada enlace</strong>. ARP vive justo en la costura entre capa 2 y capa 3.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Atento a dos cosas: la tabla ARP de A (derecha) y la tarjeta de la trama con sus DOS destinos (abajo).';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

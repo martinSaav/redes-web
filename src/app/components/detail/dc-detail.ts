@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
 
 /* Redes de datacenter (Kurose 8ª ed., §6.6, Figs. 6.30 y 6.31).
    Jerarquía clásica vs topología muy interconectada (Clos), con el cálculo del libro:
@@ -42,6 +43,44 @@ const CLOS_L: L[] = [
   ...[5, 6, 7, 8].flatMap((t) => [{ a: 'tor' + t, b: 's22', hot: true }, { a: 'tor' + t, b: 's23' }]),
 ];
 
+const ES = {
+  title: '🏢 Redes de datacenter: jerarquía vs topología interconectada (§6.6)',
+  caption: 'Racks 1–4 le mandan a racks 5–8 (10 hosts por rack). ¿A cuánto le llega a cada flujo?',
+  hier: 'Jerárquica (Fig. 6.30)',
+  clos: 'Interconectada / Clos (Fig. 6.31)',
+  neck: '100 Gbps · cuello',
+  paths: '4 caminos entre T2 izq. y T2 der. = 400 Gbps',
+  racks: 'racks de servidores (ToR arriba de cada uno)',
+  flows: 'flujos simultáneos entre racks:',
+  cap: 'capacidad entre las dos mitades',
+  share: 'reparto:',
+  nic: 'placa de red de cada host',
+  rate: 'le llega a cada flujo',
+  netNeck: (pct: number) => 'El cuello es la red, no la placa: cada flujo usa el ' + pct + '% de su NIC.',
+  fullSpeed: 'Cada flujo anda a la velocidad completa de su placa (10 Gbps).',
+  hierText: '<strong>Jerarquía clásica</strong>: racks → switch ToR → switches tier-2 → tier-1 → access router → border router. Escala a cientos de miles de hosts, pero tiene <strong>poca capacidad de host a host</strong>. El ejemplo del libro: 10 hosts de cada uno de los racks 1–4 le mandan a un host de los racks 5–8. Los <strong>40 flujos cruzan el mismo enlace A→B de 100 Gbps</strong> (y el B→C), así que a cada uno le tocan <strong>100 / 40 = 2,5 Gbps</strong>, cuando la placa de cada host da 10. Mové el slider: hacen falta 10 flujos o menos para que el enlace deje de ser el cuello.',
+  closText: '<strong>Topología muy interconectada (Clos)</strong>: cada ToR se conecta a <strong>dos</strong> switches tier-2, y cada tier-2 a <strong>todos</strong> los tier-1. Entre el primer y el tercer tier-2 hay <strong>4 caminos disjuntos</strong> → <strong>400 Gbps</strong> agregados. Los mismos 40 flujos ahora reciben 400 / 40 = <strong>10 Gbps</strong>: la red dejó de ser el cuello. Además gana <strong>confiabilidad</strong>, porque si se cae un switch quedan otros caminos. Para aprovechar los caminos se usa <strong>ECMP</strong>, que reparte los flujos al azar entre los caminos de igual costo.',
+};
+
+const EN: typeof ES = {
+  title: '🏢 Datacenter networks: hierarchy vs highly interconnected topology (§6.6)',
+  caption: 'Racks 1–4 send to racks 5–8 (10 hosts per rack). How much does each flow get?',
+  hier: 'Hierarchical (Fig. 6.30)',
+  clos: 'Interconnected / Clos (Fig. 6.31)',
+  neck: '100 Gbps · bottleneck',
+  paths: '4 paths between left T2 and right T2 = 400 Gbps',
+  racks: 'server racks (a ToR on top of each one)',
+  flows: 'simultaneous flows between racks:',
+  cap: 'capacity between the two halves',
+  share: 'share:',
+  nic: 'each host’s network card',
+  rate: 'each flow gets',
+  netNeck: (pct) => 'The bottleneck is the network, not the card: each flow uses ' + pct + '% of its NIC.',
+  fullSpeed: 'Every flow runs at the full speed of its card (10 Gbps).',
+  hierText: '<strong>Classic hierarchy</strong>: racks → ToR switch → tier-2 switches → tier-1 → access router → border router. It scales to hundreds of thousands of hosts, but has <strong>little host-to-host capacity</strong>. The book’s example: 10 hosts from each of racks 1–4 send to a host in racks 5–8. The <strong>40 flows cross the same 100 Gbps A→B link</strong> (and B→C), so each one gets <strong>100 / 40 = 2.5 Gbps</strong>, while each host’s card can do 10. Move the slider: it takes 10 flows or fewer for the link to stop being the bottleneck.',
+  closText: '<strong>Highly interconnected topology (Clos)</strong>: each ToR connects to <strong>two</strong> tier-2 switches, and each tier-2 to <strong>all</strong> the tier-1s. Between the first and the third tier-2 there are <strong>4 disjoint paths</strong> → <strong>400 Gbps</strong> in aggregate. The same 40 flows now get 400 / 40 = <strong>10 Gbps</strong>: the network is no longer the bottleneck. It also gains <strong>reliability</strong>, because if a switch fails other paths remain. To make use of the paths, <strong>ECMP</strong> is used, spreading the flows randomly across the equal-cost paths.',
+};
+
 @Component({
   selector: 'app-dc-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,12 +88,12 @@ const CLOS_L: L[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🏢 Redes de datacenter: jerarquía vs topología interconectada (§6.6)</div>
-          <div class="caption">Racks 1–4 le mandan a racks 5–8 (10 hosts por rack). ¿A cuánto le llega a cada flujo?</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="mode">
-          <button [class.on]="topo() === 'hier'" (click)="topo.set('hier')">Jerárquica (Fig. 6.30)</button>
-          <button [class.on]="topo() === 'clos'" (click)="topo.set('clos')">Interconectada / Clos (Fig. 6.31)</button>
+          <button [class.on]="topo() === 'hier'" (click)="topo.set('hier')">{{ t().hier }}</button>
+          <button [class.on]="topo() === 'clos'" (click)="topo.set('clos')">{{ t().clos }}</button>
         </div>
       </div>
 
@@ -65,10 +104,10 @@ const CLOS_L: L[] = [
               <line [attr.x1]="l.x1" [attr.y1]="l.y1" [attr.x2]="l.x2" [attr.y2]="l.y2" class="lk" [class.hot]="l.hot" />
             }
             @if (topo() === 'hier') {
-              <text x="146" y="108" class="neck">100 Gbps · cuello</text>
+              <text x="146" y="108" class="neck">{{ t().neck }}</text>
               <text x="294" y="108" class="neck">100 Gbps</text>
             } @else {
-              <text x="220" y="84" class="neck2">4 caminos entre T2 izq. y T2 der. = 400 Gbps</text>
+              <text x="220" y="84" class="neck2">{{ t().paths }}</text>
             }
             @for (n of nodes(); track n.id) {
               <g>
@@ -79,24 +118,24 @@ const CLOS_L: L[] = [
             @for (n of tors(); track n.id) {
               <rect [attr.x]="n.x - 13" y="212" width="26" height="18" rx="3" class="rack" />
             }
-            <text x="220" y="234" class="cap">racks de servidores (ToR arriba de cada uno)</text>
+            <text x="220" y="234" class="cap">{{ t().racks }}</text>
           </svg>
         </div>
 
         <div class="side">
           <div class="panel">
             <label class="sl">
-              <span>flujos simultáneos entre racks: <b>{{ flows() }}</b></span>
+              <span>{{ t().flows }} <b>{{ flows() }}</b></span>
               <input type="range" min="1" max="40" step="1" [value]="flows()" (input)="onFlows($event)" />
             </label>
             <div class="calc">
-              <div class="kv"><span>capacidad entre las dos mitades</span><b>{{ cap() }} Gbps</b></div>
-              <div class="kv"><span>reparto: {{ cap() }} / {{ flows() }}</span><b>{{ share() }} Gbps</b></div>
-              <div class="kv"><span>placa de red de cada host</span><b>{{ nic }} Gbps</b></div>
-              <div class="kv big"><span>le llega a cada flujo</span><b [class.bad]="rate() < nic">{{ rate() }} Gbps</b></div>
+              <div class="kv"><span>{{ t().cap }}</span><b>{{ cap() }} Gbps</b></div>
+              <div class="kv"><span>{{ t().share }} {{ cap() }} / {{ flows() }}</span><b>{{ share() }} Gbps</b></div>
+              <div class="kv"><span>{{ t().nic }}</span><b>{{ nic }} Gbps</b></div>
+              <div class="kv big"><span>{{ t().rate }}</span><b [class.bad]="rate() < nic">{{ rate() }} Gbps</b></div>
             </div>
             <div class="bar"><div class="fill" [style.width.%]="(rate() / nic) * 100" [class.bad]="rate() < nic"></div></div>
-            <div class="note">{{ rate() < nic ? 'El cuello es la red, no la placa: cada flujo usa el ' + pct() + '% de su NIC.' : 'Cada flujo anda a la velocidad completa de su placa (10 Gbps).' }}</div>
+            <div class="note">{{ rate() < nic ? t().netNeck(pct()) : t().fullSpeed }}</div>
           </div>
         </div>
       </div>
@@ -147,6 +186,7 @@ const CLOS_L: L[] = [
   `,
 })
 export class DcDetail {
+  readonly t = injectText(ES, EN);
   readonly topo = signal<Topo>('hier');
   readonly flows = signal(40);
   readonly nic = NIC;
@@ -182,10 +222,5 @@ export class DcDetail {
     this.flows.set(+(e.target as HTMLInputElement).value);
   }
 
-  readonly explain = computed(() => {
-    if (this.topo() === 'hier') {
-      return '<strong>Jerarquía clásica</strong>: racks → switch ToR → switches tier-2 → tier-1 → access router → border router. Escala a cientos de miles de hosts, pero tiene <strong>poca capacidad de host a host</strong>. El ejemplo del libro: 10 hosts de cada uno de los racks 1–4 le mandan a un host de los racks 5–8. Los <strong>40 flujos cruzan el mismo enlace A→B de 100 Gbps</strong> (y el B→C), así que a cada uno le tocan <strong>100 / 40 = 2,5 Gbps</strong>, cuando la placa de cada host da 10. Mové el slider: hacen falta 10 flujos o menos para que el enlace deje de ser el cuello.';
-    }
-    return '<strong>Topología muy interconectada (Clos)</strong>: cada ToR se conecta a <strong>dos</strong> switches tier-2, y cada tier-2 a <strong>todos</strong> los tier-1. Entre el primer y el tercer tier-2 hay <strong>4 caminos disjuntos</strong> → <strong>400 Gbps</strong> agregados. Los mismos 40 flujos ahora reciben 400 / 40 = <strong>10 Gbps</strong>: la red dejó de ser el cuello. Además gana <strong>confiabilidad</strong>, porque si se cae un switch quedan otros caminos. Para aprovechar los caminos se usa <strong>ECMP</strong>, que reparte los flujos al azar entre los caminos de igual costo.';
-  });
+  readonly explain = computed(() => (this.topo() === 'hier' ? this.t().hierText : this.t().closText));
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
 
 interface DivRow {
   bits: (0 | 1 | null)[]; // null = celda vacía (antes del alineamiento de G)
@@ -8,6 +9,70 @@ interface DivRow {
   hiTo: number;
 }
 
+type ErrCode = 'noD' | 'shortG' | 'gLead' | 'shortD';
+
+const ES = {
+  title: '🧮 CRC: división polinómica módulo 2 (paso a paso)',
+  caption: 'El emisor elige R tal que <code>D·2ʳ XOR R</code> sea divisible por G. En módulo 2, restar = XOR.',
+  dataD: 'Datos D',
+  genG: 'Generador G',
+  crcBits: 'bits de CRC',
+  errs: {
+    noD: 'Ingresá los bits de datos D (solo 0 y 1).',
+    shortG: 'El generador G debe tener al menos 2 bits.',
+    gLead: 'G debe empezar en 1 (el bit más significativo).',
+    shortD: 'D debería ser al menos tan largo como r (bits de CRC).',
+  } as Record<ErrCode, string>,
+  divisionOf: 'División de',
+  by: 'por',
+  all: 'todo',
+  xorAt: (p: number) => `⊕ G en pos ${p}`,
+  bringDown: 'bit 0 → bajo',
+  remainder: 'Resto R (CRC):',
+  transmitted: 'Se transmite D·2ʳ XOR R:',
+  flipHint: 'Click para invertir este bit (meter un error)',
+  rxHead: '📥 Receptor: divide lo recibido por G',
+  received: 'recibido',
+  rest: 'resto',
+  ok: '✔ resto 0 → sin errores detectados',
+  undetected: '⚠ resto 0 pese al error → <b>error NO detectado</b> (raro: el error coincide con un múltiplo de G)',
+  detected: '✖ resto ≠ 0 → <b>¡ERROR DETECTADO!</b> El CRC hizo su trabajo.',
+  clearErr: '↺ quitar error',
+  rxNote: 'Un CRC de r bits detecta <b>toda ráfaga de error de longitud ≤ r</b>. Ethernet usa CRC-32.',
+  tip: '🎯 Para el oral: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo). El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.',
+};
+
+const EN: typeof ES = {
+  title: '🧮 CRC: modulo-2 polynomial division (step by step)',
+  caption: 'The sender picks R so that <code>D·2ʳ XOR R</code> is divisible by G. In modulo 2, subtracting = XOR.',
+  dataD: 'Data D',
+  genG: 'Generator G',
+  crcBits: 'CRC bits',
+  errs: {
+    noD: 'Enter the data bits D (only 0 and 1).',
+    shortG: 'The generator G must have at least 2 bits.',
+    gLead: 'G must start with 1 (the most significant bit).',
+    shortD: 'D should be at least as long as r (the CRC bits).',
+  },
+  divisionOf: 'Dividing',
+  by: 'by',
+  all: 'all',
+  xorAt: (p) => `⊕ G at pos ${p}`,
+  bringDown: 'bit 0 → bring down',
+  remainder: 'Remainder R (CRC):',
+  transmitted: 'D·2ʳ XOR R is transmitted:',
+  flipHint: 'Click to flip this bit (inject an error)',
+  rxHead: '📥 Receiver: divides what it received by G',
+  received: 'received',
+  rest: 'remainder',
+  ok: '✔ remainder 0 → no errors detected',
+  undetected: '⚠ remainder 0 despite the error → <b>error NOT detected</b> (rare: the error matches a multiple of G)',
+  detected: '✖ remainder ≠ 0 → <b>ERROR DETECTED!</b> The CRC did its job.',
+  clearErr: '↺ clear error',
+  rxNote: 'An r-bit CRC detects <b>every error burst of length ≤ r</b>. Ethernet uses CRC-32.',
+  tip: '🎯 For the oral exam: R is the <b>remainder</b> of dividing D·2ʳ by G in modulo 2 (additions and subtractions are <b>XOR</b>, no carries). The receiver divides what it received by G: <b>remainder 0 → OK</b>, remainder ≠ 0 → error. It is computed in <b>hardware</b>, which is why it is the link-layer standard.',
+};
+
 @Component({
   selector: 'app-crc-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,18 +80,18 @@ interface DivRow {
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🧮 CRC: división polinómica módulo 2 (paso a paso)</div>
-          <div class="caption">El emisor elige R tal que <code>D·2ʳ XOR R</code> sea divisible por G. En módulo 2, restar = XOR.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption" [innerHTML]="t().caption"></div>
         </div>
       </div>
 
       <div class="ctlbar">
         <label class="fld">
-          <span>Datos D</span>
+          <span>{{ t().dataD }}</span>
           <input class="bitin" [value]="dInput()" (input)="onD($event)" spellcheck="false" maxlength="14" />
         </label>
         <label class="fld">
-          <span>Generador G <small>(r = {{ r() }} bits de CRC)</small></span>
+          <span>{{ t().genG }} <small>(r = {{ r() }} {{ t().crcBits }})</small></span>
           <input class="bitin g" [value]="gInput()" (input)="onG($event)" spellcheck="false" maxlength="9" />
         </label>
         <div class="presets">
@@ -39,17 +104,17 @@ interface DivRow {
       </div>
 
       @if (err(); as e) {
-        <div class="badge err">⚠️ {{ e }}</div>
+        <div class="badge err">⚠️ {{ t().errs[e] }}</div>
       } @else if (calc(); as c) {
         <div class="board">
           <div class="divpanel">
             <div class="dphead">
-              División de <b class="d">D·2ʳ = {{ dStr() }}{{ zerosStr() }}</b> por <b class="g">G = {{ gStr() }}</b>
+              {{ t().divisionOf }} <b class="d">D·2ʳ = {{ dStr() }}{{ zerosStr() }}</b> {{ t().by }} <b class="g">G = {{ gStr() }}</b>
               <span class="revctl">
                 <button class="rb" (click)="stepBack()" [disabled]="revealed() <= 0">◀</button>
                 <span class="rn">{{ Math.min(revealed(), c.rows.length) }}/{{ c.rows.length }}</span>
                 <button class="rb" (click)="stepFwd()" [disabled]="revealed() >= c.rows.length">▶</button>
-                <button class="rb all" (click)="showAll(c.rows.length)">todo</button>
+                <button class="rb all" (click)="showAll(c.rows.length)">{{ t().all }}</button>
               </span>
             </div>
 
@@ -64,24 +129,24 @@ interface DivRow {
                       {{ b === null ? '' : b }}
                     </span>
                   }
-                  @if (row.kind === 'xor') { <span class="rlab">⊕ G en pos {{ row.pos }}</span> }
-                  @if (row.kind === 'down') { <span class="rlab dim">bit 0 → bajo</span> }
+                  @if (row.kind === 'xor') { <span class="rlab">{{ t().xorAt(row.pos) }}</span> }
+                  @if (row.kind === 'down') { <span class="rlab dim">{{ t().bringDown }}</span> }
                 </div>
               }
             </div>
 
             <div class="result">
               <div class="rline">
-                <span class="rk">Resto R (CRC):</span>
+                <span class="rk">{{ t().remainder }}</span>
                 <span class="rv crc">{{ revealed() >= c.rows.length ? c.remStr : '…' }}</span>
               </div>
               <div class="rline">
-                <span class="rk">Se transmite D·2ʳ XOR R:</span>
+                <span class="rk">{{ t().transmitted }}</span>
                 <span class="rv">
                   @for (b of txWord(); track $index; let j = $index) {
                     <button class="txbit" [class.d]="j < dLen()" [class.crc]="j >= dLen()"
                             [class.flip]="j === errorBit()" (click)="flip(j)"
-                            title="Click para invertir este bit (meter un error)">{{ b }}</button>
+                            [title]="t().flipHint">{{ b }}</button>
                   }
                 </span>
               </div>
@@ -89,29 +154,26 @@ interface DivRow {
           </div>
 
           <div class="rxpanel" [class.ok]="rxOk()" [class.bad]="!rxOk()">
-            <div class="rxhead">📥 Receptor: divide lo recibido por G</div>
+            <div class="rxhead">{{ t().rxHead }}</div>
             @if (errorBit() === null) {
-              <div class="rxword">recibido = {{ txStr() }}</div>
-              <div class="rxrem">resto = <b>{{ rxRem() }}</b></div>
-              <div class="rxverdict ok">✔ resto 0 → sin errores detectados</div>
+              <div class="rxword">{{ t().received }} = {{ txStr() }}</div>
+              <div class="rxrem">{{ t().rest }} = <b>{{ rxRem() }}</b></div>
+              <div class="rxverdict ok">{{ t().ok }}</div>
             } @else {
-              <div class="rxword">recibido = <span [innerHTML]="txHtmlWithError()"></span></div>
-              <div class="rxrem">resto = <b>{{ rxRem() }}</b></div>
+              <div class="rxword">{{ t().received }} = <span [innerHTML]="txHtmlWithError()"></span></div>
+              <div class="rxrem">{{ t().rest }} = <b>{{ rxRem() }}</b></div>
               @if (rxOk()) {
-                <div class="rxverdict warn">⚠ resto 0 pese al error → <b>error NO detectado</b> (raro: el error coincide con un múltiplo de G)</div>
+                <div class="rxverdict warn" [innerHTML]="t().undetected"></div>
               } @else {
-                <div class="rxverdict bad">✖ resto ≠ 0 → <b>¡ERROR DETECTADO!</b> El CRC hizo su trabajo.</div>
+                <div class="rxverdict bad" [innerHTML]="t().detected"></div>
               }
             }
-            <button class="clearerr" (click)="clearError()" [disabled]="errorBit() === null">↺ quitar error</button>
-            <div class="rxnote">Un CRC de r bits detecta <b>toda ráfaga de error de longitud ≤ r</b>. Ethernet usa CRC-32.</div>
+            <button class="clearerr" (click)="clearError()" [disabled]="errorBit() === null">{{ t().clearErr }}</button>
+            <div class="rxnote" [innerHTML]="t().rxNote"></div>
           </div>
         </div>
 
-        <div class="tip">
-          🎯 Para el oral: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo).
-          El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.
-        </div>
+        <div class="tip" [innerHTML]="t().tip"></div>
       }
     </div>
   `,
@@ -171,7 +233,7 @@ interface DivRow {
     .rxpanel.ok { border-color: #2ea04366; } .rxpanel.bad { border-color: #b23b3b88; }
     .rxhead { font-weight: 700; font-size: 0.84rem; color: #ffd54f; }
     .rxword { font-family: Consolas, monospace; font-size: 0.82rem; color: #cfe3ff; letter-spacing: 1px; word-break: break-all; }
-    .rxword b.errbit { color: #ef5350; background: #4a1d1d; border-radius: 3px; padding: 0 2px; }
+    .rxword ::ng-deep b.errbit { color: #ef5350; background: #4a1d1d; border-radius: 3px; padding: 0 2px; }
     .rxrem { font-family: Consolas, monospace; font-size: 0.9rem; color: var(--text); }
     .rxrem b { color: #ffd54f; }
     .rxverdict { font-size: 0.85rem; font-weight: 700; border-radius: 8px; padding: 8px 10px; }
@@ -182,15 +244,16 @@ interface DivRow {
     .clearerr:hover:not(:disabled) { background: #2d3750; }
     .clearerr:disabled { opacity: 0.35; cursor: default; }
     .rxnote { font-size: 0.68rem; color: #8b95b5; line-height: 1.5; margin-top: auto; }
-    .rxnote b { color: #cfe3ff; }
+    .rxnote ::ng-deep b { color: #cfe3ff; }
 
     .tip { margin-top: 14px; background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
-    .tip b { color: #fff; }
+    .tip ::ng-deep b { color: #fff; }
 
     @media (max-width: 780px) { .rxpanel { width: 100%; } }
   `,
 })
 export class CrcDetail {
+  readonly t = injectText(ES, EN);
   readonly Math = Math;
   readonly presets = [
     { d: '101110', g: '1001' },
@@ -231,11 +294,11 @@ export class CrcDetail {
   readonly gStr = computed(() => this.gInput());
   readonly zerosStr = computed(() => '0'.repeat(this.r()));
 
-  readonly err = computed<string | null>(() => {
-    if (this.dBits().length < 1) return 'Ingresá los bits de datos D (solo 0 y 1).';
-    if (this.gBits().length < 2) return 'El generador G debe tener al menos 2 bits.';
-    if (this.gBits()[0] !== 1) return 'G debe empezar en 1 (el bit más significativo).';
-    if (this.dBits().length < this.r()) return 'D debería ser al menos tan largo como r (bits de CRC).';
+  readonly err = computed<ErrCode | null>(() => {
+    if (this.dBits().length < 1) return 'noD';
+    if (this.gBits().length < 2) return 'shortG';
+    if (this.gBits()[0] !== 1) return 'gLead';
+    if (this.dBits().length < this.r()) return 'shortD';
     return null;
   });
 

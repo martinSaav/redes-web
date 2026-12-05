@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface CStep {
   aTo: number; // fracción del bus cubierta por la señal de A (desde la izq.)
@@ -76,6 +78,48 @@ const RANGES: RangeRow[] = [
 const BUS_L = 76; // largo del bus en %
 const BUS_X0 = 12; // x de A
 
+const ES = {
+  ...COMMON_ES,
+  title: '📡 CSMA/CD: colisión en el bus + backoff exponencial',
+  caption: 'Escuchar antes de hablar, detectar el choque mientras transmitís, y sortear cuánto esperar.',
+  rollHead: '🎲 Sorteo de backoff',
+  collisionNo: 'Colisión n.º',
+  range: 'rango',
+  waits: 'espera',
+  onCollision: 'Se activa cuando hay colisión.',
+  rangeHead: 'Rango de K según la colisión',
+  maxWait: 'espera máx.',
+  foot: 'K se toma de <b>{0 … 2<sup>min(n,10)</sup> − 1}</b> · 512 tiempos de bit ≈ <b>51,2 µs</b> a 10 Mbps · tras <b>16</b> intentos, se abandona la trama.',
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Trama de B entregada.</strong> Las 3 patas de CSMA/CD: <strong>escuchar</strong> antes (carrier sense), <strong>detectar</strong> la colisión transmitiendo (solo en cable) y <strong>backoff exponencial</strong> para no volver a chocar. ⚠️ En WiFi NO se puede detectar mientras se transmite (no se escucha a sí mismo / terminal oculto) → por eso usa CSMA/<strong>CA</strong> (avoidance) con RTS/CTS.',
+  idle: 'Presioná ▶ Play: mirá cómo A y B chocan por el retardo de propagación, y cómo el backoff exponencial decide quién reintenta primero.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📡 CSMA/CD: a collision on the bus + exponential backoff',
+  caption: 'Listen before talking, detect the crash while you transmit, and draw lots for how long to wait.',
+  rollHead: '🎲 Backoff draw',
+  collisionNo: 'Collision no.',
+  range: 'range',
+  waits: 'waits',
+  onCollision: 'It kicks in when there is a collision.',
+  rangeHead: 'Range of K by collision',
+  maxWait: 'max wait',
+  foot: 'K is drawn from <b>{0 … 2<sup>min(n,10)</sup> − 1}</b> · 512 bit times ≈ <b>51.2 µs</b> at 10 Mbps · after <b>16</b> attempts, the frame is dropped.',
+  steps: [
+    'Classic Ethernet: a <strong>shared bus</strong> (half-duplex). A and B each have a frame to send. The channel is silent.',
+    '<strong>A listens</strong> to the channel (Carrier Sense): idle → it <strong>transmits</strong>. Its signal starts propagating along the cable at a finite speed.',
+    'B also wants to send. Since it is <strong>far away</strong>, A’s signal <strong>hasn’t reached it yet</strong> (propagation delay) → B hears “idle” and <strong>transmits too</strong>. This is the Achilles’ heel.',
+    'The two signals <strong>meet</strong> in the middle → <strong>COLLISION</strong> 💥. What is on the cable is no longer what either of them transmitted: the energy is abnormal.',
+    'Since they listen WHILE they transmit (Collision <strong>Detection</strong>, only possible on a cable), <strong>both detect</strong> the collision. They send a <strong>jam</strong> signal (reinforcement) so that EVERYONE finds out, and <strong>abort</strong>.',
+    '<strong>Binary exponential backoff</strong>: after collision no. <strong>1</strong>, each station draws K uniformly from <strong>{0, 1}</strong> and waits <strong>K × 512</strong> bit times before retrying. A draws <strong>K=1</strong>, B draws <strong>K=0</strong>.',
+    'B (K=0) waits <strong>0</strong> → retransmits <strong>right away</strong>. A (K=1) waits 512 bit times. Now the channel is free for B: it <strong>transmits without a collision</strong> ✔. When A wakes up, it will hear the channel busy and wait.',
+  ],
+  done: '<strong>B’s frame delivered.</strong> The 3 legs of CSMA/CD: <strong>listen</strong> first (carrier sense), <strong>detect</strong> the collision while transmitting (only on a cable) and <strong>exponential backoff</strong> to avoid crashing again. ⚠️ In WiFi you CAN’T detect while transmitting (a station can’t hear itself / hidden terminal) → that’s why it uses CSMA/<strong>CA</strong> (avoidance) with RTS/CTS.',
+  idle: 'Press ▶ Play: watch how A and B collide because of the propagation delay, and how exponential backoff decides who retries first.',
+};
+
 @Component({
   selector: 'app-csmacd-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,13 +127,13 @@ const BUS_X0 = 12; // x de A
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📡 CSMA/CD: colisión en el bus + backoff exponencial</div>
-          <div class="caption">Escuchar antes de hablar, detectar el choque mientras transmitís, y sortear cuánto esperar.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -126,21 +170,21 @@ const BUS_X0 = 12; // x de A
 
         <div class="side">
           <div class="roll" [class.on]="rolling()">
-            <div class="rhead">🎲 Sorteo de backoff</div>
+            <div class="rhead">{{ t().rollHead }}</div>
             @if (rolling()) {
-              <div class="rline">Colisión n.º <b>1</b> → rango K ∈ <b class="y">&#123;0, 1&#125;</b></div>
+              <div class="rline">{{ t().collisionNo }} <b>1</b> → {{ t().range }} K ∈ <b class="y">&#123;0, 1&#125;</b></div>
               <div class="dice">
-                <div class="die"><span class="dl">A</span><span class="dv">{{ kA }}</span><span class="dw">espera {{ kA }}×512</span></div>
-                <div class="die win"><span class="dl">B</span><span class="dv">{{ kB }}</span><span class="dw">espera {{ kB }}×512</span></div>
+                <div class="die"><span class="dl">A</span><span class="dv">{{ kA }}</span><span class="dw">{{ t().waits }} {{ kA }}×512</span></div>
+                <div class="die win"><span class="dl">B</span><span class="dv">{{ kB }}</span><span class="dw">{{ t().waits }} {{ kB }}×512</span></div>
               </div>
             } @else {
-              <div class="rline dim">Se activa cuando hay colisión.</div>
+              <div class="rline dim">{{ t().onCollision }}</div>
             }
           </div>
 
           <div class="tbl">
-            <div class="thead">Rango de K según la colisión</div>
-            <div class="grow th"><span>n</span><span>K ∈</span><span>espera máx.</span></div>
+            <div class="thead">{{ t().rangeHead }}</div>
+            <div class="grow th"><span>n</span><span>K ∈</span><span>{{ t().maxWait }}</span></div>
             @for (r of ranges; track r.n) {
               <div class="grow" [class.now]="rolling() && r.n === 1">
                 <span class="gn">{{ r.n }}</span>
@@ -148,10 +192,7 @@ const BUS_X0 = 12; // x de A
                 <span class="gm">{{ r.max }}×512</span>
               </div>
             }
-            <div class="tfoot">
-              K se toma de <b>&#123;0 … 2<sup>min(n,10)</sup> − 1&#125;</b> · 512 tiempos de bit ≈ <b>51,2 µs</b> a 10 Mbps ·
-              tras <b>16</b> intentos, se abandona la trama.
-            </div>
+            <div class="tfoot" [innerHTML]="t().foot"></div>
           </div>
         </div>
       </div>
@@ -246,7 +287,7 @@ const BUS_X0 = 12; // x de A
     .grow.now { background: rgba(210,153,34,0.14); box-shadow: inset 0 0 0 1px #d2992255; }
     .gn { color: #8b95b5; text-align: center; } .gr { color: #ffd54f; } .gm { color: #79c0ff; text-align: right; }
     .tfoot { margin-top: 8px; border-top: 1px solid #232b3e; padding-top: 7px; font-size: 0.6rem; color: #8b95b5; line-height: 1.55; }
-    .tfoot b { color: #cfe3ff; } .tfoot sup { font-size: 0.8em; }
+    .tfoot ::ng-deep b { color: #cfe3ff; } .tfoot ::ng-deep sup { font-size: 0.8em; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 48px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -266,6 +307,8 @@ const BUS_X0 = 12; // x de A
   `,
 })
 export class CsmacdDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly ranges = RANGES;
   readonly busX0 = BUS_X0;
@@ -354,12 +397,11 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Trama de B entregada.</strong> Las 3 patas de CSMA/CD: <strong>escuchar</strong> antes (carrier sense), <strong>detectar</strong> la colisión transmitiendo (solo en cable) y <strong>backoff exponencial</strong> para no volver a chocar. ⚠️ En WiFi NO se puede detectar mientras se transmite (no se escucha a sí mismo / terminal oculto) → por eso usa CSMA/<strong>CA</strong> (avoidance) con RTS/CTS.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: mirá cómo A y B chocan por el retardo de propagación, y cómo el backoff exponencial decide quién reintenta primero.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   ngOnDestroy(): void {

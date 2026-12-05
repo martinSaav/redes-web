@@ -119,7 +119,7 @@ const EN: typeof ES = {
   circDone:
     '<strong>Circuits</strong>: reserved resources = guaranteed bandwidth, but <strong>waste</strong> during silences and a <strong>hard ceiling</strong> on users. Try the <strong>📦 Packets</strong> mode to see the contrast.',
   packDone:
-    '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet\'s bet.',
+    '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet’s bet.',
   idle: 'Press ▶ Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
 };
 

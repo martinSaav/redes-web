@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -171,6 +173,112 @@ const HIER_AT: Record<'iter' | 'rec', number[]> = {
   rec: [3, 4, 5],
 };
 
+const QE = 'A for www.ejemplo.com?';
+
+const ES = {
+  ...COMMON_ES,
+  title: '🌐 DNS en detalle: jerarquía, caché y recursiva vs iterativa',
+  caption:
+    'Modo <strong>Iterativa</strong> = lo que pasa de verdad (con caché y segunda consulta). Modo <strong>Recursiva</strong> = el contraejemplo: por qué NO se hace así.',
+  iter: 'Iterativa (real)',
+  rec: 'Recursiva',
+  zone: 'jerarquía DNS',
+  pc: '💻 Tu PC',
+  stub: 'stub resolver',
+  localSub: 'resolver del ISP',
+  rootSub: '13 lógicos · anycast',
+  tldSub: 'conoce los authoritative',
+  cache: '🗃 Caché del Local DNS',
+  cols: ['nombre', 'tipo', 'valor'],
+  ttl: (ttl: string) => `⏳ TTL: ${ttl} — al vencer, se borra`,
+  cacheEmpty: '(vacía — primera consulta del día)',
+  hier: '📚 Quién sabe qué (registros NS + A)',
+  owners: HIER.map((g) => g.owner),
+  hierNote: 'el NS delega el dominio; el A "glue" te da la IP de ese servidor para poder preguntarle',
+  legQuery: 'consulta',
+  legRef: 'referencia ("preguntale a…")',
+  legAns: 'respuesta',
+  legCache: 'caché',
+  iterText: ITER_STEPS.map((s) => s.text),
+  recText: REC_STEPS.map((s) => s.text),
+  iterSteps: ITER_STEPS.map((s) => s.msg),
+  recSteps: REC_STEPS.map((s) => s.msg),
+  iterDone:
+    '<strong>El patrón real de Internet</strong>: recursiva del host al Local (delega todo) + iterativas del Local a la jerarquía (referencias) + <strong>caché con TTL</strong> que absorbe casi todo el tráfico. Probá el modo "Recursiva" para ver el contraejemplo.',
+  recDone:
+    '<strong>Por eso NO se usa recursión completa</strong>: los servidores de arriba (root, TLD) cargarían con el trabajo y el estado de TODA Internet. La respuesta real: recursiva solo host→Local, iterativa hacia arriba. Volvé al modo "Iterativa (real)".',
+  idle: 'Presioná ▶ Play. Fijate el TIPO de cada mensaje (colores) y la caché de la derecha — en el modo real hay una segunda consulta que ni sale del Local.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🌐 DNS in detail: hierarchy, cache, and recursive vs iterative',
+  caption:
+    '<strong>Iterative</strong> mode = what really happens (with cache and a second query). <strong>Recursive</strong> mode = the counterexample: why it is NOT done that way.',
+  iter: 'Iterative (real)',
+  rec: 'Recursive',
+  zone: 'DNS hierarchy',
+  pc: '💻 Your PC',
+  stub: 'stub resolver',
+  localSub: "ISP’s resolver",
+  rootSub: '13 logical · anycast',
+  tldSub: 'knows the authoritatives',
+  cache: '🗃 Local DNS cache',
+  cols: ['name', 'type', 'value'],
+  ttl: (ttl) => `⏳ TTL: ${ttl} — deleted when it expires`,
+  cacheEmpty: "(empty — the day’s first query)",
+  hier: '📚 Who knows what (NS + A records)',
+  owners: ['🏛 The Root knows:', '🗂 The .com TLD knows:', '🎯 The Authoritative knows:'],
+  hierNote: "the NS delegates the domain; the \"glue\" A record gives you that server’s IP so you can ask it",
+  legQuery: 'query',
+  legRef: 'referral ("ask…")',
+  legAns: 'answer',
+  legCache: 'cache',
+  iterText: [
+    QE, QE + ' (recursive)', 'cache lookup…', QE + ' (iterative)', 'NS: TLD .com →', QE + ' (iterative)',
+    'NS: ns1.ejemplo.com →', QE + ' (iterative)', ANS + ' · TTL 3600', 'caching…', ANS + ' ✔',
+    'second query…', QE + ' (recursive)', 'cache lookup…', ANS + ' (from cache) ⚡',
+  ],
+  recText: [
+    QE, QE + ' (recursive)', QE + ' (recursive)', QE + ' (recursive)', QE + ' (recursive)',
+    ANS, ANS, ANS, 'caching…', ANS + ' ✔',
+  ],
+  iterSteps: [
+    'The browser needs the IP of <strong>www.ejemplo.com</strong>. It asks its resolver with a <strong>RECURSIVE</strong> query: "resolve ALL of it for me and bring me the final answer". (UDP, port 53.)',
+    'From the host to the <strong>Local DNS</strong> (the ISP’s resolver, which DHCP configured). The host knows nothing about the hierarchy: it delegates.',
+    '<strong>Cache MISS</strong>: the table is empty (look at it on the right). The Local will have to resolve against the hierarchy — and with its peers it uses <strong>ITERATIVE</strong> queries.',
+    'Local → <strong>Root</strong> (13 logical identities, hundreds of replicas via anycast IP).',
+    'The root <strong>does NOT resolve</strong>: it returns a <strong>REFERRAL</strong> — "I don’t know, but ask the .com TLD" (NS + A records). <strong>That is what iterative means</strong>: you get a hint, not the answer.',
+    'The Local keeps going, now against the <strong>.com TLD</strong>.',
+    'Another referral: "ask the <strong>authoritative</strong> ns1.ejemplo.com" — the server with the DEFINITIVE records of the domain.',
+    'Third and last iterative query, to the authoritative.',
+    'An answer! The <strong>A</strong> record with the IP… and its <strong>TTL</strong>: how many seconds it may be cached.',
+    'The Local <strong>CACHES</strong> the record (new row in the table). Until the TTL expires, it will not bother anyone again. This is why DNS changes "take time to propagate".',
+    'And it returns the <strong>final answer</strong> to the host. For the host it was recursive: ONE question, ONE answer — the Local did all the work.',
+    '<strong>Minutes later</strong>: another app (or another host of the same ISP) asks for the SAME name…',
+    'The query reaches the Local DNS again…',
+    '<strong>CACHE HIT!</strong> The record is there and the TTL is still valid (highlighted row) → it answers <strong>RIGHT AWAY</strong>, without touching root, TLD or authoritative.',
+    'Instant answer. <strong>This is why most of the world’s queries never reach the root</strong> — caching holds the whole system up.',
+  ],
+  recSteps: [
+    'Same goal, but now imagine <strong>the WHOLE chain were recursive</strong>: each server delegates the COMPLETE job to the next one.',
+    'Host → Local: same as before, recursive.',
+    'Local → Root, but <strong>recursive</strong>: "you resolve it". The root takes on the job… and now IT has to chase the answer.',
+    'Root → TLD: the hot potato keeps going down. Every server in the chain is left <strong>waiting and holding state</strong>.',
+    'TLD → Authoritative: finally someone who DOES know the answer.',
+    'The answer starts the way back… <strong>through the whole chain</strong>.',
+    'TLD → Root…',
+    'Root → Local. Only now is the root freed from this query.',
+    'The Local caches just like before…',
+    '…and answers the host. It works, but look at the cost: <strong>the root carried the work</strong> and held state for ONE query of ONE user. Multiply that by the whole Internet: it does not scale.',
+  ],
+  iterDone:
+    '<strong>The real Internet pattern</strong>: recursive from the host to the Local (it delegates everything) + iterative from the Local to the hierarchy (referrals) + a <strong>cache with TTL</strong> that absorbs almost all the traffic. Try the "Recursive" mode to see the counterexample.',
+  recDone:
+    '<strong>That is why full recursion is NOT used</strong>: the servers at the top (root, TLD) would carry the work and state of the WHOLE Internet. The real answer: recursive only host→Local, iterative upwards. Go back to the "Iterative (real)" mode.',
+  idle: 'Press ▶ Play. Watch the TYPE of each message (colors) and the cache on the right — in the real mode there is a second query that never even leaves the Local.',
+};
+
 @Component({
   selector: 'app-dns-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -178,19 +286,17 @@ const HIER_AT: Record<'iter' | 'rec', number[]> = {
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🌐 DNS en detalle: jerarquía, caché y recursiva vs iterativa</div>
-          <div class="caption">
-            Modo <strong>Iterativa</strong> = lo que pasa de verdad (con caché y segunda consulta). Modo <strong>Recursiva</strong> = el contraejemplo: por qué NO se hace así.
-          </div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption" [innerHTML]="t().caption"></div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'iter'" (click)="setMode('iter')">Iterativa (real)</button>
-            <button [class.on]="mode() === 'rec'" (click)="setMode('rec')">Recursiva</button>
+            <button [class.on]="mode() === 'iter'" (click)="setMode('iter')">{{ t().iter }}</button>
+            <button [class.on]="mode() === 'rec'" (click)="setMode('rec')">{{ t().rec }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -214,19 +320,19 @@ const HIER_AT: Record<'iter' | 'rec', number[]> = {
             }
           </svg>
 
-          <div class="zone">jerarquía DNS</div>
+          <div class="zone">{{ t().zone }}</div>
 
           <div class="node pcn" [class.active]="active(pc)" [style.left.%]="pc.x" [style.top.%]="pc.y">
-            <strong>💻 Tu PC</strong><small>stub resolver</small>
+            <strong>{{ t().pc }}</strong><small>{{ t().stub }}</small>
           </div>
           <div class="node localn" [class.active]="active(local)" [style.left.%]="local.x" [style.top.%]="local.y">
-            <strong>📡 Local DNS</strong><small>resolver del ISP</small>
+            <strong>📡 Local DNS</strong><small>{{ t().localSub }}</small>
           </div>
           <div class="node rootn" [class.active]="active(root)" [style.left.%]="root.x" [style.top.%]="root.y">
-            <strong>🏛 Root (.)</strong><small>13 lógicos · anycast</small>
+            <strong>🏛 Root (.)</strong><small>{{ t().rootSub }}</small>
           </div>
           <div class="node tldn" [class.active]="active(tld)" [style.left.%]="tld.x" [style.top.%]="tld.y">
-            <strong>🗂 TLD (.com)</strong><small>conoce los authoritative</small>
+            <strong>🗂 TLD (.com)</strong><small>{{ t().tldSub }}</small>
           </div>
           <div class="node authn" [class.active]="active(auth)" [style.left.%]="auth.x" [style.top.%]="auth.y">
             <strong>🎯 Authoritative</strong><small>ns1.ejemplo.com</small>
@@ -242,25 +348,25 @@ const HIER_AT: Record<'iter' | 'rec', number[]> = {
 
         <div class="side">
           <div class="table">
-            <div class="thead">🗃 Caché del Local DNS</div>
-            <div class="trow th"><span>nombre</span><span>tipo</span><span>valor</span></div>
+            <div class="thead">{{ t().cache }}</div>
+            <div class="trow th"><span>{{ t().cols[0] }}</span><span>{{ t().cols[1] }}</span><span>{{ t().cols[2] }}</span></div>
             @if (cacheVisible()) {
               <div class="trow" [class.flash]="cacheFlash()">
                 <span>{{ cacheRow.name }}</span>
                 <span class="tp">{{ cacheRow.type }}</span>
                 <span>{{ cacheRow.value }}</span>
               </div>
-              <div class="ttl" [class.flash]="cacheFlash()">⏳ TTL: {{ cacheRow.ttl }} — al vencer, se borra</div>
+              <div class="ttl" [class.flash]="cacheFlash()">{{ t().ttl(cacheRow.ttl) }}</div>
             } @else {
-              <div class="tempty">(vacía — primera consulta del día)</div>
+              <div class="tempty">{{ t().cacheEmpty }}</div>
             }
           </div>
 
           <div class="table htable">
-            <div class="thead h2">📚 Quién sabe qué (registros NS + A)</div>
-            @for (g of hierGroups(); track g.owner) {
+            <div class="thead h2">{{ t().hier }}</div>
+            @for (g of hierGroups(); track g.owner; let gi = $index) {
               <div class="hgroup" [class.lit]="g.lit" [class.flash]="g.flash">
-                <div class="howner">{{ g.owner }}</div>
+                <div class="howner">{{ t().owners[gi] }}</div>
                 @for (r of g.rows; track r.n) {
                   <div class="trow hrow">
                     <span>{{ r.n }}</span>
@@ -270,14 +376,14 @@ const HIER_AT: Record<'iter' | 'rec', number[]> = {
                 }
               </div>
             }
-            <div class="hnote">el NS delega el dominio; el A "glue" te da la IP de ese servidor para poder preguntarle</div>
+            <div class="hnote">{{ t().hierNote }}</div>
           </div>
 
           <div class="tfoot">
-            <div class="leg"><i style="background:#ffd54f"></i> consulta</div>
-            <div class="leg"><i style="background:#ff8a80"></i> referencia ("preguntale a…")</div>
-            <div class="leg"><i style="background:#80d8ff"></i> respuesta</div>
-            <div class="leg"><i style="background:#7ee787"></i> caché</div>
+            <div class="leg"><i style="background:#ffd54f"></i> {{ t().legQuery }}</div>
+            <div class="leg"><i style="background:#ff8a80"></i> {{ t().legRef }}</div>
+            <div class="leg"><i style="background:#80d8ff"></i> {{ t().legAns }}</div>
+            <div class="leg"><i style="background:#7ee787"></i> {{ t().legCache }}</div>
           </div>
         </div>
       </div>
@@ -391,6 +497,8 @@ const HIER_AT: Record<'iter' | 'rec', number[]> = {
   `,
 })
 export class DnsDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly pc = PC;
   readonly local = LOCAL;
   readonly root = ROOT;
@@ -422,8 +530,9 @@ export class DnsDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return null;
     const s = this.steps()[i];
     const p = this.ease(this.progress());
+    const t = this.t();
     return {
-      text: s.text,
+      text: (this.mode() === 'iter' ? t.iterText : t.recText)[i],
       color: s.color ?? '#ffd54f',
       round2: !!s.round2,
       x: s.from.x + (s.to.x - s.from.x) * p,
@@ -469,16 +578,12 @@ export class DnsDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'iter'
-        ? '<strong>El patrón real de Internet</strong>: recursiva del host al Local (delega todo) + iterativas del Local a la jerarquía (referencias) + <strong>caché con TTL</strong> que absorbe casi todo el tráfico. Probá el modo "Recursiva" para ver el contraejemplo.'
-        : '<strong>Por eso NO se usa recursión completa</strong>: los servidores de arriba (root, TLD) cargarían con el trabajo y el estado de TODA Internet. La respuesta real: recursiva solo host→Local, iterativa hacia arriba. Volvé al modo "Iterativa (real)".';
-    }
+    const t = this.t();
+    const iter = this.mode() === 'iter';
+    if (this.finished()) return iter ? t.iterDone : t.recDone;
     const i = this.index();
-    if (i < 0) {
-      return 'Presioná ▶ Play. Fijate el TIPO de cada mensaje (colores) y la caché de la derecha — en el modo real hay una segunda consulta que ni sale del Local.';
-    }
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (iter ? t.iterSteps : t.recSteps)[i];
   });
 
   private ease(t: number): number {

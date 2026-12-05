@@ -5,6 +5,8 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /*
  * Carrera HTTP/1.1 vs HTTP/2 sobre UNA conexión persistente.
@@ -45,6 +47,42 @@ const ANNS: { t: number; text: string }[] = [
   { t: 10.2, text: 'La foto tardó ~lo mismo en ambos (el ancho de banda es el que es). La diferencia: los recursos CHICOS y críticos llegaron 3× antes con HTTP/2.' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🏁 HTTP/1.1 vs HTTP/2: la carrera del head-of-line blocking',
+  caption: 'Tres objetos (una foto pesada + css + js) por UNA conexión. Mirá quién puede renderizar antes.',
+  waiting: 'esperando',
+  photo: '🖼 foto.jpg',
+  h1: 'HTTP/1.1 · persistente',
+  h1Sub: 'un objeto por vez, en orden — el grande al frente bloquea',
+  h2: 'HTTP/2 · multiplexado',
+  h2Sub: 'los mensajes se parten en FRAMES que se intercalan (rayitas)',
+  anns: ANNS.map((a) => a.text),
+  done: '<strong>Moraleja doble</strong>: HTTP/2 arregla el HOL <em>de aplicación</em> con multiplexación + priorización + server push… pero sigue arriba de TCP: <strong>una pérdida frena TODOS los streams</strong> (TCP entrega en orden). Ese HOL de transporte lo resuelve <strong>HTTP/3 sobre QUIC</strong>: retransmisión por stream.',
+  idle: 'Presioná ▶ Play y mirá los recursos chicos: en HTTP/1.1 esperan detrás de la foto; en HTTP/2 terminan enseguida.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🏁 HTTP/1.1 vs HTTP/2: the head-of-line blocking race',
+  caption: 'Three objects (a heavy photo + css + js) over ONE connection. See which one can render first.',
+  waiting: 'waiting',
+  photo: '🖼 photo.jpg',
+  h1: 'HTTP/1.1 · persistent',
+  h1Sub: 'one object at a time, in order — the big one in front blocks',
+  h2: 'HTTP/2 · multiplexed',
+  h2Sub: 'messages are split into FRAMES that interleave (stripes)',
+  anns: [
+    'Same page, same TCP connection, same bandwidth. On top <strong>HTTP/1.1</strong> (objects in series), below <strong>HTTP/2</strong> (interleaved binary frames). Race!',
+    'In <strong>HTTP/1.1</strong> the big photo goes FIRST and takes the whole connection. In <strong>HTTP/2</strong> the three streams advance at once: each one gets interleaved frames.',
+    '⚡ <strong>HTTP/2: css and js ARE ALREADY DONE</strong> (t≈3) — the page can already render and run. In HTTP/1.1 they are still at ZERO, blocked behind the photo: that is <strong>head-of-line blocking</strong>.',
+    'Only now (t=8) has HTTP/1.1 finished the photo and starts on the css… The historical workaround was opening 6 parallel connections per domain ("cheating" on TCP’s congestion sharing).',
+    'The photo took ~the same in both (the bandwidth is what it is). The difference: the SMALL, critical resources arrived 3× earlier with HTTP/2.',
+  ],
+  done: '<strong>Double moral</strong>: HTTP/2 fixes <em>application-level</em> HOL with multiplexing + prioritization + server push… but it still runs over TCP: <strong>one loss stalls ALL the streams</strong> (TCP delivers in order). That transport-level HOL is solved by <strong>HTTP/3 over QUIC</strong>: retransmission per stream.',
+  idle: 'Press ▶ Play and watch the small resources: in HTTP/1.1 they wait behind the photo; in HTTP/2 they finish right away.',
+};
+
 @Component({
   selector: 'app-http2-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,14 +90,14 @@ const ANNS: { t: number; text: string }[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🏁 HTTP/1.1 vs HTTP/2: la carrera del head-of-line blocking</div>
-          <div class="caption">Tres objetos (una foto pesada + css + js) por UNA conexión. Mirá quién puede renderizar antes.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
-          <button class="ctl" (click)="reset()">↺</button>
+          <button class="ctl" (click)="reset()" [title]="t().reset">↺</button>
           <div class="speeds">
             @for (s of speedOptions; track s) {
               <button class="spd" [class.on]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
@@ -83,7 +121,7 @@ const ANNS: { t: number; text: string }[] = [
                   <div class="bfill" [class.img]="b.name.includes('jpg')" [style.width.%]="b.progress * 100"></div>
                 </div>
                 <span class="bdone" [class.ok]="b.doneAt !== null">
-                  {{ b.doneAt !== null ? '✔ t=' + b.doneAt : b.progress > 0 ? '…' : 'esperando' }}
+                  {{ b.doneAt !== null ? '✔ t=' + b.doneAt : b.progress > 0 ? '…' : t().waiting }}
                 </span>
               </div>
             }
@@ -135,6 +173,8 @@ const ANNS: { t: number; text: string }[] = [
   `,
 })
 export class Http2Detail implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly speedOptions = [0.5, 1, 2];
   readonly speed = signal(1);
   readonly playing = signal(false);
@@ -149,6 +189,7 @@ export class Http2Detail implements OnDestroy {
   }
 
   readonly lanes = computed(() => {
+    const tx = this.t();
     const t = this.tU();
     const [j1, c1, s1] = h1Progress(t);
     const [j2, c2, s2] = h2Progress(t);
@@ -160,30 +201,29 @@ export class Http2Detail implements OnDestroy {
     });
     return [
       {
-        title: 'HTTP/1.1 · persistente',
-        sub: 'un objeto por vez, en orden — el grande al frente bloquea',
+        title: tx.h1,
+        sub: tx.h1Sub,
         h2: false,
-        bars: [bar('🖼 foto.jpg', j1, 8), bar('🎨 style.css', c1, 9), bar('⚙ app.js', s1, 10)],
+        bars: [bar(tx.photo, j1, 8), bar('🎨 style.css', c1, 9), bar('⚙ app.js', s1, 10)],
       },
       {
-        title: 'HTTP/2 · multiplexado',
-        sub: 'los mensajes se parten en FRAMES que se intercalan (rayitas)',
+        title: tx.h2,
+        sub: tx.h2Sub,
         h2: true,
-        bars: [bar('🖼 foto.jpg', j2, 10.2), bar('🎨 style.css', c2, 3), bar('⚙ app.js', s2, 3.2)],
+        bars: [bar(tx.photo, j2, 10.2), bar('🎨 style.css', c2, 3), bar('⚙ app.js', s2, 3.2)],
       },
     ];
   });
 
   readonly statusMsg = computed(() => {
+    const tx = this.t();
     const t = this.tU();
-    if (this.finished()) {
-      return '<strong>Moraleja doble</strong>: HTTP/2 arregla el HOL <em>de aplicación</em> con multiplexación + priorización + server push… pero sigue arriba de TCP: <strong>una pérdida frena TODOS los streams</strong> (TCP entrega en orden). Ese HOL de transporte lo resuelve <strong>HTTP/3 sobre QUIC</strong>: retransmisión por stream.';
-    }
-    if (t === 0 && !this.playing()) {
-      return 'Presioná ▶ Play y mirá los recursos chicos: en HTTP/1.1 esperan detrás de la foto; en HTTP/2 terminan enseguida.';
-    }
-    let cur = ANNS[0].text;
-    for (const a of ANNS) if (a.t <= t) cur = a.text;
+    if (this.finished()) return tx.done;
+    if (t === 0 && !this.playing()) return tx.idle;
+    let cur = tx.anns[0];
+    ANNS.forEach((a, i) => {
+      if (a.t <= t) cur = tx.anns[i];
+    });
     return cur;
   });
 

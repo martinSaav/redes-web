@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -66,6 +68,68 @@ const STEPS: CdnStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🎬 CDN: DNS + CNAME eligiendo el servidor por vos',
+  caption: 'Cómo un video de NetCinema termina saliendo del cluster de KingCDN más cercano a tu casa.',
+  pc: '💻 Tu PC',
+  localSub: 'resolver del ISP',
+  king: '👑 DNS de KingCDN',
+  kingSub: 'decide el cluster',
+  near: '🗄 Cluster cercano',
+  nearSub: '190.2.14.25 · a 8 ms',
+  picked: '✔ elegido',
+  far: '🗄 Cluster lejano',
+  farSub: 'otro continente · 180 ms',
+  dropped: '✖ descartado',
+  texts: STEPS.map((s) => s.text),
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>La cadena completa</strong>: CNAME delega en la CDN → el DNS de la CDN elige el cluster por cercanía y carga → DASH adapta la calidad chunk a chunk. Dos filosofías de despliegue: <strong>enter deep</strong> (miles de clusters chicos dentro de los ISPs — Akamai) vs <strong>bring home</strong> (clusters grandes en IXPs — Limelight).',
+  idle: 'Presioná ▶ Play y prestá atención al paso del CNAME: es el momento exacto en que NetCinema le pasa el control a la CDN.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🎬 CDN: DNS + CNAME choosing the server for you',
+  caption: "How a NetCinema video ends up coming out of the KingCDN cluster closest to your home.",
+  pc: '💻 Your PC',
+  localSub: "ISP’s resolver",
+  king: "👑 KingCDN’s DNS",
+  kingSub: 'picks the cluster',
+  near: '🗄 Nearby cluster',
+  nearSub: '190.2.14.25 · 8 ms away',
+  picked: '✔ chosen',
+  far: '🗄 Distant cluster',
+  farSub: 'another continent · 180 ms',
+  dropped: '✖ discarded',
+  texts: [
+    '🎬 video.netcinema.com/6Y7B23V',
+    'A for video.netcinema.com?',
+    'A for video.netcinema.com?',
+    'CNAME: a1105.kingcdn.com',
+    'A for a1105.kingcdn.com?',
+    '🤔 choosing a cluster…',
+    'A: 190.2.14.25 (nearby cluster)',
+    'A: 190.2.14.25 ✔',
+    'TCP + GET manifest',
+    '🎬 DASH chunks (adaptive quality)',
+  ],
+  steps: [
+    'You want to watch a <strong>NetCinema</strong> video. But NetCinema does not serve the videos itself: <strong>it hired KingCDN</strong>, which has replicated clusters all over the world. How do you reach the right cluster? With DNS.',
+    '<strong>Recursive</strong> query to the Local DNS, as always.',
+    "The Local resolves iteratively (root → TLD → …) down to <strong>NetCinema’s authoritative</strong>.",
+    "<strong>Here is the trick</strong>: the authoritative does NOT return an IP. It returns a <strong>CNAME</strong> — an alias pointing to a name <strong>in the CDN’s domain</strong>. With that, NetCinema \"hands the baton\" to KingCDN.",
+    "Resolution continues, but now against <strong>KingCDN’s DNS</strong> — which belongs to the CDN and can decide what to answer.",
+    "The CDN’s DNS looks at <strong>the IP of the resolver asking</strong> (it assumes you are close to your resolver) + <strong>real-time measurements</strong> of load and delay… and picks the cluster <strong>FOR YOU</strong>: the nearby one ✔, not the one on another continent ✖.",
+    'It answers with the IP of the <strong>chosen cluster</strong>. It is DNS doing <strong>global load balancing</strong> on the side. (Some CDNs also use IP anycast: the same IP announced over BGP from many points.)',
+    'The Local caches it (with a short TTL, so it can re-balance) and delivers it. The browser never even noticed all the delegation.',
+    'A direct TCP connection with the nearby cluster and a request for the <strong>manifest</strong>: the file that describes at which <strong>bit rates</strong> the video is encoded and where each chunk is.',
+    '<strong>DASH</strong>: the CLIENT measures its bandwidth and requests, <strong>chunk by chunk</strong>, the version it can handle at that moment. The intelligence is in the client → plain HTTP servers are enough and it gets through NATs without trouble.',
+  ],
+  done: '<strong>The whole chain</strong>: the CNAME delegates to the CDN → the CDN’s DNS picks the cluster by proximity and load → DASH adapts the quality chunk by chunk. Two deployment philosophies: <strong>enter deep</strong> (thousands of small clusters inside ISPs — Akamai) vs <strong>bring home</strong> (large clusters at IXPs — Limelight).',
+  idle: 'Press ▶ Play and pay attention to the CNAME step: it is the exact moment NetCinema hands control over to the CDN.',
+};
+
 @Component({
   selector: 'app-cdn-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,13 +137,13 @@ const STEPS: CdnStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎬 CDN: DNS + CNAME eligiendo el servidor por vos</div>
-          <div class="caption">Cómo un video de NetCinema termina saliendo del cluster de KingCDN más cercano a tu casa.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -101,27 +165,27 @@ const STEPS: CdnStep[] = [
         </svg>
 
         <div class="node pcn" [class.active]="active(pc)" [style.left.%]="pc.x" [style.top.%]="pc.y">
-          <strong>💻 Tu PC</strong><small>browser</small>
+          <strong>{{ t().pc }}</strong><small>browser</small>
         </div>
         <div class="node localn" [class.active]="active(local)" [style.left.%]="local.x" [style.top.%]="local.y">
-          <strong>📡 Local DNS</strong><small>resolver del ISP</small>
+          <strong>📡 Local DNS</strong><small>{{ t().localSub }}</small>
         </div>
         <div class="node authn" [class.active]="active(auth)" [style.left.%]="auth.x" [style.top.%]="auth.y">
           <strong>🏢 Auth. NetCinema</strong><small>dns.netcinema.com</small>
         </div>
         <div class="node kingn" [class.active]="active(king)" [style.left.%]="king.x" [style.top.%]="king.y">
-          <strong>👑 DNS de KingCDN</strong><small>decide el cluster</small>
+          <strong>{{ t().king }}</strong><small>{{ t().kingSub }}</small>
         </div>
         <div class="node nearn" [class.chosen]="chosen()" [class.active]="active(near)" [style.left.%]="near.x" [style.top.%]="near.y">
-          <strong>🗄 Cluster cercano</strong><small>190.2.14.25 · a 8 ms</small>
+          <strong>{{ t().near }}</strong><small>{{ t().nearSub }}</small>
           @if (chosen()) {
-            <span class="pick ok">✔ elegido</span>
+            <span class="pick ok">{{ t().picked }}</span>
           }
         </div>
         <div class="node farn" [class.dimmed]="chosen()" [style.left.%]="far.x" [style.top.%]="far.y">
-          <strong>🗄 Cluster lejano</strong><small>otro continente · 180 ms</small>
+          <strong>{{ t().far }}</strong><small>{{ t().farSub }}</small>
           @if (chosen()) {
-            <span class="pick no">✖ descartado</span>
+            <span class="pick no">{{ t().dropped }}</span>
           }
         </div>
 
@@ -215,6 +279,8 @@ const STEPS: CdnStep[] = [
   `,
 })
 export class CdnDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly pc = PC;
   readonly local = LOCAL;
@@ -239,7 +305,7 @@ export class CdnDetail extends SteppedAnim implements OnDestroy {
     const s = STEPS[i];
     const p = this.ease(this.progress());
     return {
-      text: s.text,
+      text: this.t().texts[i],
       color: s.color ?? '#ffd54f',
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
@@ -262,12 +328,11 @@ export class CdnDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>La cadena completa</strong>: CNAME delega en la CDN → el DNS de la CDN elige el cluster por cercanía y carga → DASH adapta la calidad chunk a chunk. Dos filosofías de despliegue: <strong>enter deep</strong> (miles de clusters chicos dentro de los ISPs — Akamai) vs <strong>bring home</strong> (clusters grandes en IXPs — Limelight).';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play y prestá atención al paso del CNAME: es el momento exacto en que NetCinema le pasa el control a la CDN.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

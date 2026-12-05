@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Programación con sockets (Kurose 8ª ed., §2.7, Figs. 2.27–2.29).
    El código es el del libro (la app que pasa una frase a mayúsculas, puerto 12000);
@@ -161,6 +163,73 @@ const POS: Record<Anchor, { x: number; y: number }> = {
   s2: { x: 322, y: 196 },
 };
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔌 Sockets: UDP vs TCP con el código del libro (§2.7)',
+  caption: 'La línea de código que se ejecuta, y qué pasa con los sockets en ese momento.',
+  client: 'proceso cliente',
+  server: 'proceso servidor',
+  otherClient: 'otro cliente',
+  table: '🗂 Sockets abiertos en el servidor',
+  cols: ['socket', 'local', 'remoto', 'estado'],
+  /** table cells and packet texts that change with the language (Spanish is the key) */
+  words: {} as Record<string, string>,
+  udpSteps: UDP.map((s) => s.msg),
+  tcpSteps: TCP.map((s) => s.msg),
+  udpDone:
+    '<strong>UDP</strong>: un solo socket en el servidor para todos, sin conexión. Cada <code>sendto</code> lleva la dirección destino y <code>recvfrom</code> devuelve la del remitente. Mirá ahora <strong>TCP</strong> para ver la diferencia.',
+  tcpDone:
+    '<strong>TCP</strong>: el servidor tiene un <strong>welcoming socket</strong> (para aceptar clientes nuevos) y un <strong>connectionSocket por cliente</strong>, creado por <code>accept()</code>. <code>connect</code> dispara el handshake, y después <code>send</code>/<code>recv</code> no llevan dirección: la conexión ya la tiene.',
+  idle: 'Presioná ▶ Play. Recorré TCP y después UDP: las diferencias están en qué sockets existen y en si cada envío lleva o no la dirección destino.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: "🔌 Sockets: UDP vs TCP with the book’s code (§2.7)",
+  caption: 'The line of code being run, and what happens to the sockets at that moment.',
+  client: 'client process',
+  server: 'server process',
+  otherClient: 'another client',
+  table: '🗂 Sockets open on the server',
+  cols: ['socket', 'local', 'remote', 'state'],
+  words: {
+    cualquiera: 'any',
+    esperando: 'waiting',
+    'bloqueado en recvfrom': 'blocked in recvfrom',
+    'atendiendo a 192.168.1.5:51515': 'serving 192.168.1.5:51515',
+    'LISTEN · bloqueado en accept()': 'LISTEN · blocked in accept()',
+    'LISTEN · handshake en curso': 'LISTEN · handshake in progress',
+    '"hola" → 10.0.0.9:12000': '"hello" → 10.0.0.9:12000',
+    '"HOLA" → 192.168.1.5:51515': '"HELLO" → 192.168.1.5:51515',
+    '"chau" → :12000': '"bye" → :12000',
+    '"hola"': '"hello"',
+    '"HOLA"': '"HELLO"',
+  },
+  udpSteps: [
+    'The server creates a <strong>UDP</strong> socket (<code>SOCK_DGRAM</code>) and <strong>binds it to port 12000</strong> with <code>bind</code>. That number is the one clients have to know in advance.',
+    'It stays <strong>blocked in <code>recvfrom</code></strong> waiting for a datagram. No connection, no handshake: it just waits for something to arrive.',
+    'The client creates its socket. Notice that it <strong>does not choose a port</strong>: the operating system assigns it an <strong>ephemeral</strong> one (here, 51515).',
+    '<code>sendto</code> sends the datagram and — the key to UDP — <strong>attaches the destination address (IP, port) TO EVERY send</strong>. The UDP socket does not "remember" anyone.',
+    '<code>recvfrom</code> returns <strong>two things</strong>: the message and the <strong>client’s address</strong> (192.168.1.5:51515). It needs it to be able to reply, because there is no connection that keeps it.',
+    'It turns the text into uppercase and sends it back with <code>sendto</code>, once again <strong>setting the destination address by hand</strong>.',
+    'The client reads the reply and closes. If <strong>another client</strong> arrives, its datagram comes in through <strong>the SAME socket</strong>: UDP demultiplexes only by <strong>(destination IP, destination port)</strong>. A single socket serves everyone.',
+  ],
+  tcpSteps: [
+    'The server creates a <strong>TCP</strong> socket (<code>SOCK_STREAM</code>), binds it to port 12000 and calls <code>listen</code>. That is the <strong>welcoming socket</strong>: the "door" new clients knock on.',
+    'It stays <strong>blocked in <code>accept()</code></strong>, waiting for some client to want to connect.',
+    'The client creates its socket and calls <strong><code>connect</code></strong>: that triggers the <strong>three-way handshake</strong> against the <strong>welcoming socket</strong>. TCP does it, in the operating system: the application never even sees the SYNs.',
+    '👉 <strong>The key point</strong>: <code>accept()</code> returns a <strong>NEW socket, the connectionSocket</strong>, dedicated <strong>only to this client</strong>. The welcoming socket is still there, free for the next one. The server now has <strong>two sockets</strong> (Fig. 2.28).',
+    'The client calls <code>send</code> — and notice it <strong>does NOT set a destination address</strong> (compare it with UDP’s <code>sendto</code>). The connection is already established: the bytes simply go into the "pipe".',
+    'The server reads from the <strong>connectionSocket</strong> (not the welcoming one), turns it into uppercase and sends it back through the same socket. The data travels as a <strong>byte stream</strong>, reliable and in order.',
+    'Each one closes its socket, and the server goes back to <code>accept()</code>. <strong>Another client</strong> arrives → another handshake → <strong>another connectionSocket</strong>. They all use local port 12000, but TCP tells them apart by the <strong>4-tuple</strong> (source and destination IP and port).',
+  ],
+  udpDone:
+    '<strong>UDP</strong>: a single socket on the server for everyone, connectionless. Each <code>sendto</code> carries the destination address and <code>recvfrom</code> returns the sender’s. Now look at <strong>TCP</strong> to see the difference.',
+  tcpDone:
+    '<strong>TCP</strong>: the server has a <strong>welcoming socket</strong> (to accept new clients) and a <strong>connectionSocket per client</strong>, created by <code>accept()</code>. <code>connect</code> triggers the handshake, and after that <code>send</code>/<code>recv</code> carry no address: the connection already has it.',
+  idle: 'Press ▶ Play. Go through TCP and then UDP: the differences are in which sockets exist and in whether each send carries the destination address or not.',
+};
+
 @Component({
   selector: 'app-socket-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -168,8 +237,8 @@ const POS: Record<Anchor, { x: number; y: number }> = {
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔌 Sockets: UDP vs TCP con el código del libro (§2.7)</div>
-          <div class="caption">La línea de código que se ejecuta, y qué pasa con los sockets en ese momento.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
@@ -178,7 +247,7 @@ const POS: Record<Anchor, { x: number; y: number }> = {
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -193,8 +262,8 @@ const POS: Record<Anchor, { x: number; y: number }> = {
         <svg viewBox="0 0 420 232" preserveAspectRatio="xMidYMid meet">
           <ellipse cx="100" cy="132" rx="70" ry="96" class="proc" />
           <ellipse cx="322" cy="132" rx="78" ry="96" class="proc" />
-          <text x="100" y="22" class="pname">proceso cliente</text>
-          <text x="322" y="22" class="pname">proceso servidor</text>
+          <text x="100" y="22" class="pname">{{ t().client }}</text>
+          <text x="322" y="22" class="pname">{{ t().server }}</text>
 
           @if (on('hs')) {
             <line [attr.x1]="pos.c.x + 14" [attr.y1]="pos.c.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" />
@@ -221,7 +290,7 @@ const POS: Record<Anchor, { x: number; y: number }> = {
           @for (p of pkts(); track $index) {
             <g [attr.transform]="'translate(' + p.x + ',' + p.y + ')'">
               <rect x="-62" y="-9" width="124" height="18" rx="5" class="pk" [attr.stroke]="p.color" />
-              <text y="4" class="pkt" [attr.fill]="p.color">{{ p.text }}</text>
+              <text y="4" class="pkt" [attr.fill]="p.color">{{ word(p.text) }}</text>
             </g>
           }
         </svg>
@@ -243,10 +312,10 @@ const POS: Record<Anchor, { x: number; y: number }> = {
       </div>
 
       <div class="tbl">
-        <div class="thead">🗂 Sockets abiertos en el servidor</div>
-        <div class="tr th"><span>socket</span><span>local</span><span>remoto</span><span>estado</span></div>
+        <div class="thead">{{ t().table }}</div>
+        <div class="tr th">@for (c of t().cols; track c) {<span>{{ c }}</span>}</div>
         @for (r of cur().table; track $index) {
-          <div class="tr"><span class="tn">{{ r[0] }}</span><span>{{ r[1] }}</span><span>{{ r[2] }}</span><span class="ts">{{ r[3] }}</span></div>
+          <div class="tr"><span class="tn">{{ r[0] }}</span><span>{{ r[1] }}</span><span>{{ word(r[2]) }}</span><span class="ts">{{ word(r[3]) }}</span></div>
         }
       </div>
 
@@ -330,6 +399,12 @@ const POS: Record<Anchor, { x: number; y: number }> = {
   `,
 })
 export class SocketDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
+
+  word(s: string): string {
+    return this.t().words[s] ?? s;
+  }
   readonly mode = signal<Mode>('tcp');
   readonly steps = computed<Step[]>(() => (this.mode() === 'udp' ? UDP : TCP));
   readonly cCode = computed(() => (this.mode() === 'udp' ? UDP_C : TCP_C));
@@ -366,7 +441,7 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
   readonly anchors = computed(() => {
     const labels: Record<Anchor, [string, string]> = {
       c: ['clientSocket', ':51515'],
-      c2: ['otro cliente', ':60001'],
+      c2: [this.t().otherClient, ':60001'],
       srv: ['serverSocket', ':12000'],
       w: ['welcoming', ':12000 LISTEN'],
       s1: ['connection', '↔ :51515'],
@@ -397,14 +472,12 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'udp'
-        ? '<strong>UDP</strong>: un solo socket en el servidor para todos, sin conexión. Cada <code>sendto</code> lleva la dirección destino y <code>recvfrom</code> devuelve la del remitente. Mirá ahora <strong>TCP</strong> para ver la diferencia.'
-        : '<strong>TCP</strong>: el servidor tiene un <strong>welcoming socket</strong> (para aceptar clientes nuevos) y un <strong>connectionSocket por cliente</strong>, creado por <code>accept()</code>. <code>connect</code> dispara el handshake, y después <code>send</code>/<code>recv</code> no llevan dirección: la conexión ya la tiene.';
-    }
+    const t = this.t();
+    const udp = this.mode() === 'udp';
+    if (this.finished()) return udp ? t.udpDone : t.tcpDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Recorré TCP y después UDP: las diferencias están en qué sockets existen y en si cada envío lleva o no la dirección destino.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (udp ? t.udpSteps : t.tcpSteps)[i];
   });
 
   private ease(t: number): number {

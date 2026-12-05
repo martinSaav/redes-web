@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { I18n } from '../../i18n';
+import { Icon } from '../kit/icon';
 
 export interface Question {
   sec: string;
@@ -831,19 +832,23 @@ const QUESTIONS: Question[] = [
 ];
 
 const ES = {
-  title: '🎯 Modo Quiz: autoevaluación tipo oral',
+  title: 'Modo Quiz: autoevaluación tipo oral',
   caption: 'Filtrá por sección o rendí todas. Cada pregunta trae la trampa explicada.',
   score: 'Aciertos:',
   all: 'Todas',
   empty: 'No hay preguntas para esa sección.',
-  retry: '↺ Reintentar',
+  retry: 'Reintentar',
   progress: (i: number, n: number) => `Pregunta ${i} de ${n}`,
   right: '¡Correcto!',
   almost: 'Casi…',
-  result: 'Ver resultado →',
-  next: 'Siguiente →',
+  result: 'Ver resultado',
+  next: 'Siguiente',
+  correct: 'CORRECTA',
+  yours: 'TU RESPUESTA',
   /** visible label of each section (the `sec` key is the same in both languages) */
   secs: {} as Record<string, string>,
+  /** result chip, by score band */
+  bands: { ready: 'LISTO PARA EL ORAL', good: 'MUY BIEN', almost: 'CASI', review: 'A REPASAR' },
   msgs: {
     ready: '¡Listo para el oral! Dominás las trampas.',
     good: 'Muy bien. Repasá las que fallaste y vas de una.',
@@ -853,17 +858,19 @@ const ES = {
 };
 
 const EN: typeof ES = {
-  title: '🎯 Quiz mode: oral-exam style self-assessment',
+  title: 'Quiz mode: oral-exam style self-assessment',
   caption: 'Filter by section or take them all. Every question comes with the pitfall explained.',
   score: 'Correct:',
   all: 'All',
   empty: 'There are no questions for that section.',
-  retry: '↺ Try again',
+  retry: 'Try again',
   progress: (i, n) => `Question ${i} of ${n}`,
   right: 'Correct!',
   almost: 'Not quite…',
-  result: 'See result →',
-  next: 'Next →',
+  result: 'See result',
+  next: 'Next',
+  correct: 'CORRECT',
+  yours: 'YOUR ANSWER',
   secs: {
     Fundamentos: 'Fundamentals',
     Aplicación: 'Application',
@@ -874,6 +881,7 @@ const EN: typeof ES = {
     Inalámbrica: 'Wireless',
     Seguridad: 'Security',
   },
+  bands: { ready: 'READY FOR THE ORAL', good: 'VERY GOOD', almost: 'ALMOST', review: 'REVIEW' },
   msgs: {
     ready: 'Ready for the oral exam! You’ve mastered the pitfalls.',
     good: 'Very good. Go over the ones you missed and you’re all set.',
@@ -894,6 +902,7 @@ function shuffled(n: number): number[] {
 
 @Component({
   selector: 'app-quiz-detail',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -906,9 +915,9 @@ function shuffled(n: number): number[] {
       </div>
 
       <div class="filters">
-        <button class="fchip" [class.on]="filter() === 'all'" (click)="setFilter('all')">{{ t().all }} ({{ total }})</button>
+        <button type="button" class="fchip" [class.on]="filter() === 'all'" (click)="setFilter('all')">{{ t().all }} ({{ total }})</button>
         @for (s of sections; track s) {
-          <button class="fchip" [class.on]="filter() === s" (click)="setFilter(s)">{{ secLabel(s) }}</button>
+          <button type="button" class="fchip" [class.on]="filter() === s" (click)="setFilter(s)">{{ secLabel(s) }}</button>
         }
       </div>
 
@@ -916,10 +925,10 @@ function shuffled(n: number): number[] {
         <div class="empty">{{ t().empty }}</div>
       } @else if (finished()) {
         <div class="result">
-          <div class="rbig">{{ resultEmoji() }}</div>
+          <span [class]="'chip ' + resultChip().cls">{{ resultChip().text }}</span>
           <div class="rscore">{{ score() }} / {{ pool().length }}</div>
           <div class="rmsg">{{ resultMsg() }}</div>
-          <button class="restart" (click)="restart()">{{ t().retry }}</button>
+          <button type="button" class="btn" (click)="restart()"><app-icon name="reset" /> {{ t().retry }}</button>
         </div>
       } @else {
         <div class="progress">
@@ -932,7 +941,7 @@ function shuffled(n: number): number[] {
           <div class="qtext">{{ current().q }}</div>
           <div class="opts">
             @for (o of current().options; track $index; let i = $index) {
-              <button class="opt"
+              <button type="button" class="opt"
                       [class.correct]="answered() && i === current().correct"
                       [class.wrong]="answered() && i === selected() && i !== current().correct"
                       [class.locked]="answered()"
@@ -940,8 +949,8 @@ function shuffled(n: number): number[] {
                       (click)="answer(i)">
                 <span class="oletter">{{ letters[i] }}</span>
                 <span class="otext">{{ o }}</span>
-                @if (answered() && i === current().correct) { <span class="omark ok">✔</span> }
-                @if (answered() && i === selected() && i !== current().correct) { <span class="omark no">✗</span> }
+                @if (answered() && i === current().correct) { <span class="chip ok">{{ t().correct }}</span> }
+                @if (answered() && i === selected() && i !== current().correct) { <span class="chip dead">{{ t().yours }}</span> }
               </button>
             }
           </div>
@@ -952,8 +961,8 @@ function shuffled(n: number): number[] {
               {{ current().explain }}
             </div>
             <div class="qactions">
-              <button class="nextb" (click)="next()">
-                {{ idx() === pool().length - 1 ? t().result : t().next }}
+              <button type="button" class="btn primary" (click)="next()">
+                {{ idx() === pool().length - 1 ? t().result : t().next }} <app-icon name="next" />
               </button>
             </div>
           }
@@ -962,58 +971,47 @@ function shuffled(n: number): number[] {
     </div>
   `,
   styles: `
-    .anim { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 18px 0; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
-    .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; }
     .score { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 12px; font-size: 0.85rem; color: var(--text-dim); white-space: nowrap; }
-    .score b { color: #7ee787; font-size: 1.05rem; }
+    .score b { color: var(--text); font-size: 1.05rem; }
 
     .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .fchip { background: var(--panel-2); color: var(--text-dim); border: 1px solid var(--border); border-radius: 16px; padding: 5px 12px; cursor: pointer; font-size: 0.78rem; transition: all 0.15s; }
-    .fchip:hover { color: var(--text); border-color: #4a5878; }
-    .fchip.on { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 700; }
+    .fchip:hover { color: var(--text); border-color: var(--st-idle-line); }
+    .fchip.on { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 700; }
 
     .empty { color: var(--text-dim); font-style: italic; padding: 20px; text-align: center; }
 
     .progress { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-    .pbar { flex: 1; min-width: 120px; height: 8px; background: #10151f; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
-    .pfill { height: 100%; background: linear-gradient(90deg, #1f6feb, #58a6ff); transition: width 0.3s; }
+    .pbar { flex: 1; min-width: 120px; height: 8px; background: var(--w-stage); border-radius: 4px; overflow: hidden; border: 1px solid var(--w-line); }
+    .pfill { height: 100%; background: var(--st-act); transition: width 0.3s; }
     .pnum { font-size: 0.78rem; color: var(--text-dim); white-space: nowrap; }
-    .psec { font-size: 0.72rem; color: #ffd54f; border: 1px solid #d2992244; border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
+    .psec { font-size: 0.72rem; color: var(--text-dim); border: 1px solid var(--st-idle-line); border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
 
-    .qcard { background: #10151f; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    .qtext { font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 16px; line-height: 1.4; }
+    .qcard { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 12px; padding: 18px; }
+    .qtext { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 16px; line-height: 1.4; }
     .opts { display: flex; flex-direction: column; gap: 8px; }
     .opt {
       display: flex; align-items: center; gap: 12px; text-align: left;
       background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px;
       padding: 12px 14px; cursor: pointer; color: var(--text); font-size: 0.92rem; transition: all 0.15s; width: 100%;
     }
-    .opt:hover:not(.locked) { border-color: #1f6feb; background: #232b3e; }
+    .opt:hover:not(.locked) { border-color: var(--text); background: var(--w-card); }
     .opt.locked { cursor: default; }
-    .opt.correct { border-color: #2ea043; background: rgba(46,160,67,0.12); }
-    .opt.wrong { border-color: #ef5350; background: rgba(239,83,80,0.12); }
-    .oletter { flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px; background: #0b0f19; border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; color: var(--text-dim); }
-    .opt.correct .oletter { background: #2ea043; color: #fff; border-color: #2ea043; }
-    .opt.wrong .oletter { background: #ef5350; color: #fff; border-color: #ef5350; }
+    .opt.correct { border-color: var(--st-ok); background: var(--st-ok-bg); }
+    .opt.wrong { border-color: var(--st-dead); background: var(--st-dead-bg); }
+    .oletter { flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px; background: var(--w-stage); border: 1px solid var(--w-line); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; color: var(--text-dim); }
+    .opt.correct .oletter { background: var(--st-ok); color: #0b1220; border-color: var(--st-ok); }
+    .opt.wrong .oletter { background: var(--st-dead); color: var(--text); border-color: var(--st-dead); }
     .otext { flex: 1; line-height: 1.4; }
-    .omark { flex-shrink: 0; font-weight: 900; font-size: 1.1rem; }
-    .omark.ok { color: #7ee787; } .omark.no { color: #ef9a9a; }
 
-    .explain { margin-top: 14px; background: rgba(239,83,80,0.08); border-left: 3px solid #ef5350; border-radius: 0 8px 8px 0; padding: 11px 14px; font-size: 0.88rem; line-height: 1.55; color: var(--text); }
-    .explain.good { background: rgba(46,160,67,0.1); border-left-color: #2ea043; }
-    .explain b { color: #fff; margin-right: 4px; }
+    .explain { margin-top: 14px; background: var(--st-dead-bg); border-left: 3px solid var(--st-dead); border-radius: 0 8px 8px 0; padding: 11px 14px; font-size: 0.88rem; line-height: 1.55; color: var(--text); }
+    .explain.good { background: var(--st-ok-bg); border-left-color: var(--st-ok); }
+    .explain b { color: var(--text); margin-right: 4px; }
     .qactions { display: flex; justify-content: flex-end; margin-top: 14px; }
-    .nextb { background: #1f6feb; border: none; color: #fff; font-weight: 700; border-radius: 10px; padding: 10px 20px; cursor: pointer; font-size: 0.92rem; }
-    .nextb:hover { background: #388bfd; }
 
     .result { text-align: center; padding: 30px 16px; }
-    .rbig { font-size: 3.4rem; line-height: 1; }
-    .rscore { font-size: 2rem; font-weight: 800; color: #ffd54f; margin: 8px 0 4px; font-family: Consolas, monospace; }
+    .rscore { font-size: 2rem; font-weight: 800; color: var(--text); margin: 8px 0 4px; font-family: Consolas, monospace; }
     .rmsg { color: var(--text-dim); font-size: 0.95rem; margin-bottom: 20px; }
-    .restart { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); font-weight: 700; border-radius: 10px; padding: 10px 22px; cursor: pointer; font-size: 0.92rem; }
-    .restart:hover { border-color: #1f6feb; background: #232b3e; }
   `,
 })
 export class QuizDetail {
@@ -1102,9 +1100,11 @@ export class QuizDetail {
     this.shuffleTick.update((n) => n + 1);
   }
 
-  resultEmoji(): string {
+  resultChip(): { cls: string; text: string } {
     const r = this.score() / this.pool().length;
-    return r >= 0.9 ? '🏆' : r >= 0.7 ? '🎉' : r >= 0.5 ? '👍' : '📚';
+    const b = this.t().bands;
+    if (r >= 0.7) return { cls: 'ok', text: r >= 0.9 ? b.ready : b.good };
+    return r >= 0.5 ? { cls: 'want', text: b.almost } : { cls: 'dead', text: b.review };
   }
   resultMsg(): string {
     const r = this.score() / this.pool().length;

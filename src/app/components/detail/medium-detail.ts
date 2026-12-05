@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* El medio inalámbrico es hostil: atenuación con la distancia, SNR→BER,
    modulación adaptativa (más lejos = modulación más robusta y lenta) y multipath. */
@@ -40,6 +42,49 @@ const STEPS: MedStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '📉 El canal inalámbrico: atenuación, SNR, BER y multipath',
+  caption: 'Por qué más lejos = menos tasa y más errores — y qué es el multipath.',
+  obstacle: '🧱 obstáculo',
+  distance: '← distancia →',
+  snr: 'SNR (señal / ruido)',
+  modulation: 'Modulación',
+  rate: 'Tasa',
+  ber: 'BER (prob. error/bit)',
+  received: 'bits recibidos',
+  noErrors: 'sin errores ✔',
+  bitErrors: (n: number) => n + ' bit(s) con error → retransmisión',
+  echo: 'eco ⟿',
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Resumen del canal hostil</strong>: la SNR manda. Más distancia/obstáculos → menos SNR → el emisor baja a modulación más robusta (menos tasa) y aun así sube la BER. Sumale <strong>multipath</strong> e <strong>interferencia</strong> de otras fuentes y tenés un medio impredecible: por eso WiFi <strong>evita (CA) + ACK</strong> en vez de detectar colisiones (CD).',
+  idle: 'Presioná ▶ Play: alejá el receptor del AP y mirá la SNR caer, la modulación bajar y aparecer los errores de bit.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📉 The wireless channel: attenuation, SNR, BER and multipath',
+  caption: 'Why farther away = lower rate and more errors — and what multipath is.',
+  obstacle: '🧱 obstacle',
+  distance: '← distance →',
+  snr: 'SNR (signal / noise)',
+  modulation: 'Modulation',
+  rate: 'Rate',
+  ber: 'BER (bit error prob.)',
+  received: 'received bits',
+  noErrors: 'no errors ✔',
+  bitErrors: (n) => n + ' bit(s) in error → retransmission',
+  echo: 'echo ⟿',
+  steps: [
+    'Close to the AP the signal arrives <strong>strong</strong>: <strong>high SNR</strong> (signal ≫ noise). With so much margin, the sender uses a <strong>dense</strong> modulation (64-QAM, many bits per symbol) → <strong>maximum rate</strong> and almost zero errors.',
+    'We move away: the signal <strong>attenuates</strong> with distance and obstacles → <strong>the SNR drops</strong>. WiFi does <strong>adaptive modulation</strong>: it steps down to 16-QAM (fewer bits/symbol) so it doesn’t fill up with errors. Lower rate, but robust.',
+    'At the edge of coverage, low SNR: it falls back to the <strong>most robust and slowest</strong> modulation (BPSK, 1 bit/symbol). Even so, <strong>bit errors show up</strong> (the red ones). This is the central trade-off: <strong>rate ↔ distance/power ↔ BER</strong>.',
+    '<strong>Multipath</strong>: the signal bounces off obstacles and arrives over <strong>several paths with different delays</strong>. The copies <strong>overlap out of phase</strong> (inter-symbol interference) → the BER gets worse even if you don’t move any farther. For all these reasons, wireless <strong>can’t use CSMA/CD</strong>: the channel is unpredictable and your own signal drowns out the other one.',
+  ],
+  done: '<strong>The hostile channel in a nutshell</strong>: SNR rules. More distance/obstacles → less SNR → the sender steps down to a more robust modulation (lower rate) and the BER still goes up. Add <strong>multipath</strong> and <strong>interference</strong> from other sources and you get an unpredictable medium: that’s why WiFi <strong>avoids (CA) + ACKs</strong> instead of detecting collisions (CD).',
+  idle: 'Press ▶ Play: move the receiver away from the AP and watch the SNR fall, the modulation step down and bit errors appear.',
+};
+
 @Component({
   selector: 'app-medium-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,13 +92,13 @@ const STEPS: MedStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📉 El canal inalámbrico: atenuación, SNR, BER y multipath</div>
-          <div class="caption">Por qué más lejos = menos tasa y más errores — y qué es el multipath.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -77,7 +122,7 @@ const STEPS: MedStep[] = [
           </svg>
 
           @if (multipath()) {
-            <div class="wall" [style.left.%]="wall.x" [style.top.%]="wall.y">🧱 obstáculo</div>
+            <div class="wall" [style.left.%]="wall.x" [style.top.%]="wall.y">{{ t().obstacle }}</div>
           }
 
           <div class="node ap" [style.left.%]="ap.x" [style.top.%]="ap.y">
@@ -94,28 +139,28 @@ const STEPS: MedStep[] = [
             </div>
           }
 
-          <div class="distlbl" [style.left.%]="(ap.x + rxX()) / 2">← distancia →</div>
+          <div class="distlbl" [style.left.%]="(ap.x + rxX()) / 2">{{ t().distance }}</div>
         </div>
 
         <div class="side">
           <div class="meter">
-            <div class="mlabel"><span>SNR (señal / ruido)</span><b>{{ cur().snrDb }}</b></div>
+            <div class="mlabel"><span>{{ t().snr }}</span><b>{{ cur().snrDb }}</b></div>
             <div class="bar"><div class="fill" [style.width.%]="cur().snr" [style.background]="snrColor()"></div></div>
           </div>
           <div class="kv">
-            <div class="k">Modulación</div><div class="v">{{ cur().mod }}</div>
-            <div class="k">Tasa</div><div class="v hot">{{ cur().rate }}</div>
-            <div class="k">BER (prob. error/bit)</div><div class="v" [class.bad]="cur().err.length > 0">{{ cur().ber }}</div>
+            <div class="k">{{ t().modulation }}</div><div class="v">{{ cur().mod }}</div>
+            <div class="k">{{ t().rate }}</div><div class="v hot">{{ cur().rate }}</div>
+            <div class="k">{{ t().ber }}</div><div class="v" [class.bad]="cur().err.length > 0">{{ cur().ber }}</div>
           </div>
           <div class="stream">
-            <div class="slabel">bits recibidos</div>
+            <div class="slabel">{{ t().received }}</div>
             <div class="bits">
               @for (b of bits; track $index; let i = $index) {
                 <span class="bit" [class.err]="cur().err.includes(i)">{{ b }}</span>
               }
             </div>
             <div class="snote" [class.bad]="cur().err.length > 0">
-              {{ cur().err.length === 0 ? 'sin errores ✔' : cur().err.length + ' bit(s) con error → retransmisión' }}
+              {{ cur().err.length === 0 ? t().noErrors : t().bitErrors(cur().err.length) }}
             </div>
           </div>
         </div>
@@ -196,6 +241,8 @@ const STEPS: MedStep[] = [
   `,
 })
 export class MediumDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly ap = AP;
   readonly wall = WALL;
@@ -262,19 +309,18 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
         const t = (pe - 0.5) / 0.5;
         ex = WALL.x + (rx - WALL.x) * t; ey = WALL.y + (AP.y - WALL.y) * t;
       }
-      out.push({ x: ex, y: ey, text: 'eco ⟿', color: '#ab47bc', echo: true });
+      out.push({ x: ex, y: ey, text: this.t().echo, color: '#ab47bc', echo: true });
       void total;
     }
     return out;
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Resumen del canal hostil</strong>: la SNR manda. Más distancia/obstáculos → menos SNR → el emisor baja a modulación más robusta (menos tasa) y aun así sube la BER. Sumale <strong>multipath</strong> e <strong>interferencia</strong> de otras fuentes y tenés un medio impredecible: por eso WiFi <strong>evita (CA) + ACK</strong> en vez de detectar colisiones (CD).';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: alejá el receptor del AP y mirá la SNR caer, la modulación bajar y aparecer los errores de bit.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

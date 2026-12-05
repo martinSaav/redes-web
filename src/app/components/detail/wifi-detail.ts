@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -68,6 +70,58 @@ const STEPS: WifiStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '📶 Terminal oculto: la colisión invisible y el arreglo RTS/CTS',
+  caption: 'Los círculos de cobertura muestran POR QUÉ A y C no se escuchan — y por qué WiFi evita (CA) en vez de detectar (CD).',
+  rangeA: 'alcance de A',
+  rangeC: 'alcance de C',
+  gap: '← A y C no se solapan →',
+  terminal: 'Terminal',
+  wantsTx: 'quiere transmitir',
+  hearsBoth: 'los escucha a AMBOS',
+  hidden: 'oculto para A',
+  navOn: '🤫 NAV activo: en silencio',
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>CSMA/CA completo</strong>: escuchar (DIFS) + backoff aleatorio + ACK explícito + RTS/CTS opcional contra el terminal oculto. Y el detalle de la trama 802.11: lleva <strong>4 direcciones MAC</strong> — necesita identificar también al AP para el relay hacia la LAN cableada.',
+  idle: 'Presioná ▶ Play. Primero vas a ver la colisión que nadie detecta; después, cómo RTS/CTS la evita.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📶 Hidden terminal: the invisible collision and the RTS/CTS fix',
+  caption: 'The coverage circles show WHY A and C can’t hear each other — and why WiFi avoids (CA) instead of detecting (CD).',
+  rangeA: 'A’s range',
+  rangeC: 'C’s range',
+  gap: '← A and C don’t overlap →',
+  terminal: 'Terminal',
+  wantsTx: 'wants to transmit',
+  hearsBoth: 'hears BOTH of them',
+  hidden: 'hidden from A',
+  navOn: '🤫 NAV on: keeping quiet',
+  words: {
+    'DATA de A': 'DATA from A',
+    'DATA de C': 'DATA from C',
+    '💥 COLISIÓN': '💥 COLLISION',
+    '⏳ sin ACK → reintento': '⏳ no ACK → retry',
+    'CTS (¡C también lo oye!)': 'CTS (C hears it too!)',
+    'DATA 📦 (canal reservado)': 'DATA 📦 (channel reserved)',
+  },
+  steps: [
+    'Look at the <strong>coverage circles</strong>: A and C reach the AP, but they <strong>DON’T hear each other</strong> (their circles don’t touch). That is the <strong>hidden terminal</strong> — and it’s a recipe for disaster.',
+    'A listens to the channel: idle ✔. C listens to the channel: idle ✔ (it can’t hear A!). Both transmit <strong>at the same time</strong>…',
+    '💥 <strong>They collide AT the AP</strong>: the signals overlap and both frames are lost. Worse: <strong>neither of them detected it</strong> — in wireless your own (very strong) signal drowns out the other one, and you can’t even hear the hidden terminal. That’s why <strong>CSMA/CD is NOT possible</strong>.',
+    'How do they find out it failed? From the <strong>missing ACK</strong>: in 802.11 every frame received correctly is confirmed with an explicit layer-2 ACK. It didn’t arrive → they assume a collision → <strong>random backoff</strong> and retry. Now, the elegant solution:',
+    'A asks for the channel with an <strong>RTS</strong>: a very short frame that says "I want to transmit for X time". If the RTS collides, little is lost.',
+    'The AP answers with a <strong>CTS</strong> (Clear To Send)… and since the AP DOES reach everyone, <strong>C hears it too</strong>: it learns the channel is reserved even though it never heard A.',
+    'A transmits calmly. C has its <strong>NAV</strong> (Network Allocation Vector) on: "channel busy until such time" → it <strong>keeps quiet</strong> even though its carrier sense says "idle".',
+    'Frame received correctly → <strong>explicit ACK</strong>. A full cycle with no collision. The cost of RTS/CTS is overhead: that’s why it is <strong>optional</strong> and used for large frames.',
+  ],
+  done: '<strong>The full CSMA/CA</strong>: listen (DIFS) + random backoff + explicit ACK + optional RTS/CTS against the hidden terminal. And the detail of the 802.11 frame: it carries <strong>4 MAC addresses</strong> — it also needs to identify the AP for the relay to the wired LAN.',
+  idle: 'Press ▶ Play. First you’ll see the collision nobody detects; then, how RTS/CTS avoids it.',
+};
+
 @Component({
   selector: 'app-wifi-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,13 +129,13 @@ const STEPS: WifiStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📶 Terminal oculto: la colisión invisible y el arreglo RTS/CTS</div>
-          <div class="caption">Los círculos de cobertura muestran POR QUÉ A y C no se escuchan — y por qué WiFi evita (CA) en vez de detectar (CD).</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -99,20 +153,20 @@ const STEPS: WifiStep[] = [
           <ellipse [attr.cx]="c.x" [attr.cy]="c.y" rx="27" ry="42" class="range rc" />
           <ellipse [attr.cx]="ap.x" [attr.cy]="ap.y" rx="30" ry="46" class="range rap" />
         </svg>
-        <div class="rlabel la">alcance de A</div>
-        <div class="rlabel lc">alcance de C</div>
-        <div class="gap">← A y C no se solapan →</div>
+        <div class="rlabel la">{{ t().rangeA }}</div>
+        <div class="rlabel lc">{{ t().rangeC }}</div>
+        <div class="gap">{{ t().gap }}</div>
 
         <div class="node an" [class.nav]="false" [class.active]="activeN(a)" [style.left.%]="a.x" [style.top.%]="a.y">
-          <strong>📱 Terminal A</strong><small>quiere transmitir</small>
+          <strong>📱 {{ t().terminal }} A</strong><small>{{ t().wantsTx }}</small>
         </div>
         <div class="node apn" [class.boom]="boom()" [class.active]="activeN(ap)" [style.left.%]="ap.x" [style.top.%]="ap.y">
-          <strong>📡 Access Point</strong><small>los escucha a AMBOS</small>
+          <strong>📡 Access Point</strong><small>{{ t().hearsBoth }}</small>
         </div>
         <div class="node cn" [class.active]="activeN(c)" [style.left.%]="c.x" [style.top.%]="c.y">
-          <strong>📱 Terminal C</strong><small>oculto para A</small>
+          <strong>📱 {{ t().terminal }} C</strong><small>{{ t().hidden }}</small>
           @if (nav()) {
-            <span class="navbadge">🤫 NAV activo: en silencio</span>
+            <span class="navbadge">{{ t().navOn }}</span>
           }
         </div>
 
@@ -206,6 +260,8 @@ const STEPS: WifiStep[] = [
   `,
 })
 export class WifiDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly a = A;
   readonly ap = AP;
@@ -226,7 +282,7 @@ export class WifiDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return [];
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
-      text: c.text,
+      text: this.t().words[c.text] ?? c.text,
       color: c.color ?? '#ffd54f',
       x: c.from.x + (c.to.x - c.from.x) * p,
       y: c.from.y + (c.to.y - c.from.y) * p,
@@ -254,12 +310,11 @@ export class WifiDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>CSMA/CA completo</strong>: escuchar (DIFS) + backoff aleatorio + ACK explícito + RTS/CTS opcional contra el terminal oculto. Y el detalle de la trama 802.11: lleva <strong>4 direcciones MAC</strong> — necesita identificar también al AP para el relay hacia la LAN cableada.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Primero vas a ver la colisión que nadie detecta; después, cómo RTS/CTS la evita.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

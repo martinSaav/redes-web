@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Redes celulares 4G/LTE: arquitectura all-IP (eNodeB, MME, S-GW, PDN-GW, HSS)
    con separación control/datos; y handover entre estaciones base sin cortar. */
@@ -73,6 +75,58 @@ const HANDOVER: CStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '📶 Redes celulares 4G/LTE: arquitectura y handover',
+  caption: 'El núcleo all-IP (control vs datos) y cómo la conexión salta de celda sin cortarse.',
+  archBtn: 'Arquitectura',
+  ctrlPlane: 'plano de control',
+  dataPlane: 'plano de datos',
+  anchor: 'ancla de datos',
+  cell: 'celda',
+  subs: { ue: 'tu celular', enb: 'estación base', mme: 'control', hss: 'suscriptores', sgw: 'ancla datos', pgw: 'gateway IP', net: '' } as Record<NId, string>,
+  words: {} as Record<string, string>,
+  archSteps: ARCH.map((s) => s.msg),
+  hoSteps: HANDOVER.map((s) => s.msg),
+  archDone: '<strong>Núcleo LTE (EPC)</strong>: eNodeB (radio) + MME/HSS (control) + S-GW/PDN-GW (datos) → todo IP. Separar control de datos es lo que permite escalar y evolucionar a 5G. Probá la vista <strong>Handover</strong>.',
+  hoDone: '<strong>Handover sin corte</strong>: la clave es preparar la celda destino ANTES de soltar la origen, y que el S-GW (ancla) reenganche el camino de datos. Por eso podés ver un video en el subte cambiando de antena sin que se corte.',
+  idle: 'Presioná ▶ Play. En "Arquitectura" seguí el control (MME/HSS) vs los datos (S-GW/PDN-GW); en "Handover", el celular saltando de celda.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📶 4G/LTE cellular networks: architecture and handover',
+  caption: 'The all-IP core (control vs data) and how the connection hops between cells without dropping.',
+  archBtn: 'Architecture',
+  ctrlPlane: 'control plane',
+  dataPlane: 'data plane',
+  anchor: 'data anchor',
+  cell: 'cell',
+  subs: { ue: 'your phone', enb: 'base station', mme: 'control', hss: 'subscribers', sgw: 'data anchor', pgw: 'IP gateway', net: '' },
+  words: {
+    'attach / auth': 'attach / auth',
+    verifica: 'verifies',
+    '📦 datos': '📦 data',
+    '📦 datos (sin cortar)': '📦 data (no drop)',
+  },
+  archSteps: [
+    'The <strong>UE</strong> (your phone) connects over the radio to the <strong>eNodeB</strong>: the LTE base station. It is the only wireless stretch; from there on it is a wired IP network.',
+    '<strong>Control plane</strong> (purple): the <strong>MME</strong> authenticates the UE by querying the <strong>HSS</strong> (the subscriber database), and sets up the <em>bearers</em> (tunnels) for the session. The MME does NOT touch the user’s data.',
+    '<strong>Data plane</strong> (light blue): the user’s packets go eNodeB → <strong>S-GW</strong> (local anchor, survives handovers) → <strong>PDN-GW</strong> (the edge towards the Internet, assigns the IP and acts as gateway) → Internet.',
+    '<strong>LTE is all-IP</strong> and separates <strong>control</strong> (MME/HSS) from <strong>data</strong> (S-GW/PDN-GW) — the same idea as SDN. 5G takes this further (a microservice-based core, <em>network slicing</em>) for more capacity and lower latency.',
+  ],
+  hoSteps: [
+    'The <strong>UE</strong> is in <strong>cell A</strong>, connected to <strong>eNodeB-A</strong>, receiving data. And it is <strong>moving</strong> towards cell B (a car, the subway…).',
+    'As it moves on, <strong>A’s signal weakens</strong> and <strong>B’s gets stronger</strong>. The UE <strong>measures</strong> both and reports to eNodeB-A: "I’m seeing B better".',
+    '<strong>eNodeB-A decides on the handover</strong> and coordinates with <strong>eNodeB-B</strong> (it hands over the UE’s context). The new cell is prepared BEFORE letting go of the old one → no drop.',
+    'The <strong>S-GW switches the data path</strong> over to eNodeB-B (that’s why it is the "anchor": it doesn’t change even when the base station does). The UE is now in <strong>cell B</strong>.',
+    '<strong>Handover complete</strong>: the session stays alive, the user didn’t even notice. This continuity is what sets the cellular network apart from WiFi (where re-associating with another AP usually drops the connection).',
+  ],
+  archDone: '<strong>The LTE core (EPC)</strong>: eNodeB (radio) + MME/HSS (control) + S-GW/PDN-GW (data) → all IP. Separating control from data is what lets it scale and evolve into 5G. Try the <strong>Handover</strong> view.',
+  hoDone: '<strong>Seamless handover</strong>: the key is preparing the target cell BEFORE letting go of the source one, and having the S-GW (the anchor) switch the data path. That’s why you can watch a video on the subway while switching antennas without it cutting out.',
+  idle: 'Press ▶ Play. In "Architecture", follow control (MME/HSS) vs data (S-GW/PDN-GW); in "Handover", the phone hopping between cells.',
+};
+
 @Component({
   selector: 'app-cellular-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,17 +134,17 @@ const HANDOVER: CStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📶 Redes celulares 4G/LTE: arquitectura y handover</div>
-          <div class="caption">El núcleo all-IP (control vs datos) y cómo la conexión salta de celda sin cortarse.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'arch'" (click)="setMode('arch')">Arquitectura</button>
+            <button [class.on]="mode() === 'arch'" (click)="setMode('arch')">{{ t().archBtn }}</button>
             <button [class.on]="mode() === 'ho'" (click)="setMode('ho')">Handover</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -103,8 +157,8 @@ const HANDOVER: CStep[] = [
 
       <div class="canvas">
         @if (mode() === 'arch') {
-          <div class="planelbl ctrl">plano de control</div>
-          <div class="planelbl data">plano de datos</div>
+          <div class="planelbl ctrl">{{ t().ctrlPlane }}</div>
+          <div class="planelbl data">{{ t().dataPlane }}</div>
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (l of alinks; track l[0] + l[1]) {
               <line [attr.x1]="apos[l[0]].x" [attr.y1]="apos[l[0]].y" [attr.x2]="apos[l[1]].x" [attr.y2]="apos[l[1]].y" class="wire" />
@@ -126,9 +180,9 @@ const HANDOVER: CStep[] = [
             <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="hoIndex() >= 3" />
             <line [attr.x1]="hpos.enbA.x" [attr.y1]="hpos.enbA.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
           </svg>
-          <div class="node a-sgw" [class.hi]="isHi('sgw')" [style.left.%]="hpos.sgw.x" [style.top.%]="hpos.sgw.y"><strong>S-GW</strong><small>ancla de datos</small></div>
-          <div class="node a-enb" [class.hi]="isHi('enbA')" [style.left.%]="hpos.enbA.x" [style.top.%]="hpos.enbA.y"><strong>📡 eNodeB-A</strong><small>celda A</small></div>
-          <div class="node a-enb" [class.hi]="isHi('enbB')" [style.left.%]="hpos.enbB.x" [style.top.%]="hpos.enbB.y"><strong>📡 eNodeB-B</strong><small>celda B</small></div>
+          <div class="node a-sgw" [class.hi]="isHi('sgw')" [style.left.%]="hpos.sgw.x" [style.top.%]="hpos.sgw.y"><strong>S-GW</strong><small>{{ t().anchor }}</small></div>
+          <div class="node a-enb" [class.hi]="isHi('enbA')" [style.left.%]="hpos.enbA.x" [style.top.%]="hpos.enbA.y"><strong>📡 eNodeB-A</strong><small>{{ t().cell }} A</small></div>
+          <div class="node a-enb" [class.hi]="isHi('enbB')" [style.left.%]="hpos.enbB.x" [style.top.%]="hpos.enbB.y"><strong>📡 eNodeB-B</strong><small>{{ t().cell }} B</small></div>
           <div class="node a-ue" [style.left.%]="ueX()" [style.top.%]="hpos.ueStart.y"><strong>📱 UE</strong></div>
           @for (p of pkts(); track $index) {
             <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
@@ -206,6 +260,8 @@ const HANDOVER: CStep[] = [
   `,
 })
 export class CellularDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'arch' | 'ho'>('arch');
   readonly steps = computed<CStep[]>(() => (this.mode() === 'arch' ? ARCH : HANDOVER));
   readonly apos = APOS;
@@ -233,7 +289,7 @@ export class CellularDetail extends SteppedAnim implements OnDestroy {
     return ({ ue: '📱 UE', enb: '📡 eNodeB', mme: 'MME', hss: 'HSS', sgw: 'S-GW', pgw: 'PDN-GW', net: '🌐 Internet' } as Record<NId, string>)[n] ?? n;
   }
   sub(n: NId): string {
-    return ({ ue: 'tu celular', enb: 'estación base', mme: 'control', hss: 'suscriptores', sgw: 'ancla datos', pgw: 'gateway IP', net: '' } as Record<NId, string>)[n] ?? '';
+    return this.t().subs[n] ?? '';
   }
 
   hoIndex(): number {
@@ -266,7 +322,7 @@ export class CellularDetail extends SteppedAnim implements OnDestroy {
     const POSMAP = this.mode() === 'arch' ? APOS : this.hoPosWithUe();
     return st.pkts.map((k) => {
       const a = POSMAP[k.from]; const b = POSMAP[k.to];
-      return { text: k.text, color: k.color ?? '#ffd54f', x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
+      return { text: this.t().words[k.text] ?? k.text, color: k.color ?? '#ffd54f', x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
     });
   });
 
@@ -275,14 +331,12 @@ export class CellularDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'arch'
-        ? '<strong>Núcleo LTE (EPC)</strong>: eNodeB (radio) + MME/HSS (control) + S-GW/PDN-GW (datos) → todo IP. Separar control de datos es lo que permite escalar y evolucionar a 5G. Probá la vista <strong>Handover</strong>.'
-        : '<strong>Handover sin corte</strong>: la clave es preparar la celda destino ANTES de soltar la origen, y que el S-GW (ancla) reenganche el camino de datos. Por eso podés ver un video en el subte cambiando de antena sin que se corte.';
-    }
+    const t = this.t();
+    const arch = this.mode() === 'arch';
+    if (this.finished()) return arch ? t.archDone : t.hoDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. En "Arquitectura" seguí el control (MME/HSS) vs los datos (S-GW/PDN-GW); en "Handover", el celular saltando de celda.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (arch ? t.archSteps : t.hoSteps)[i];
   });
 
   private ease(t: number): number {

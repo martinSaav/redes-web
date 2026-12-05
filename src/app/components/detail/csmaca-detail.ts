@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* CSMA/CA con tiempos (Kurose cap. 7): DIFS, backoff aleatorio que se CONGELA
    con el canal ocupado (≠ Ethernet), SIFS más corto que DIFS → el ACK tiene prioridad. */
@@ -57,6 +59,72 @@ const STEPS: CStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '⏱ CSMA/CA en el tiempo: DIFS, backoff congelado y SIFS',
+  caption: 'Por qué el backoff NO se reinicia (≠ Ethernet) y por qué el ACK siempre gana la carrera.',
+  timeline: 'línea de tiempo del canal →',
+  backoffOfB: 'backoff de B:',
+  pressPlay: '(presioná Play)',
+  keys: ['canal ocupado (otro transmite)', 'DIFS (espera obligatoria)', 'slot de backoff (cuenta atrás)', 'contador congelado', 'B transmite'],
+  cdHead: 'CD · cable',
+  caHead: 'CA · aire',
+  cmpRows: [
+    ['¿detecta la colisión?', 'Sí, y <b>aborta</b>', 'No puede → la <b>evita</b>'],
+    ['¿ACK de capa 2?', 'No hace falta', '<b>Sí, obligatorio</b>'],
+    ['backoff si el canal se ocupa', 'se <b>reinicia</b>', 'se <b>congela</b> y retoma'],
+    ['espera antes de transmitir', 'transmite apenas libre', '<b>DIFS + backoff</b> igual'],
+  ],
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Ciclo CSMA/CA completo</strong>: escuchar → DIFS → backoff aleatorio (que <strong>se congela</strong> si el canal se ocupa) → transmitir → SIFS → ACK. Si el <strong>ACK no llega</strong>, se asume colisión: se <strong>duplica la ventana</strong> de backoff (exponencial) y se reintenta. Todo esto existe porque en el aire <strong>no se puede detectar la colisión</strong>.',
+  idle: 'Presioná ▶ Play: seguí la línea de tiempo del canal y mirá el contador de backoff de B congelarse cuando otro transmite.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '⏱ CSMA/CA over time: DIFS, frozen backoff and SIFS',
+  caption: 'Why the backoff does NOT restart (≠ Ethernet) and why the ACK always wins the race.',
+  timeline: 'channel timeline →',
+  backoffOfB: 'B’s backoff:',
+  pressPlay: '(press Play)',
+  keys: ['channel busy (someone else transmits)', 'DIFS (mandatory wait)', 'backoff slot (countdown)', 'frozen counter', 'B transmits'],
+  cdHead: 'CD · cable',
+  caHead: 'CA · air',
+  cmpRows: [
+    ['does it detect the collision?', 'Yes, and it <b>aborts</b>', 'It can’t → it <b>avoids</b> it'],
+    ['layer-2 ACK?', 'Not needed', '<b>Yes, mandatory</b>'],
+    ['backoff if the channel gets busy', 'it <b>restarts</b>', 'it <b>freezes</b> and resumes'],
+    ['wait before transmitting', 'transmits as soon as idle', '<b>DIFS + backoff</b> anyway'],
+  ],
+  words: {
+    'A transmitiendo': 'A transmitting',
+    'C transmite → contador CONGELADO en 2': 'C transmits → counter FROZEN at 2',
+    'C transmite → congelado': 'C transmits → frozen',
+    'B TRANSMITE su trama': 'B TRANSMITS its frame',
+    'B TRANSMITE': 'B TRANSMITS',
+    'canal OCUPADO': 'channel BUSY',
+    'esperando DIFS': 'waiting for DIFS',
+    'contando…': 'counting…',
+    '❄ CONGELADO en 2': '❄ FROZEN at 2',
+    'retoma desde 2': 'resumes from 2',
+    '¡0! → transmite': '0! → transmits',
+    'ACK recibido ✔': 'ACK received ✔',
+    'sin arrancar': 'not started',
+  },
+  steps: [
+    'Station <strong>A</strong> is transmitting. <strong>B</strong> wants to transmit, listens to the channel (<em>carrier sense</em>) and finds it <strong>busy</strong> → it <strong>doesn’t interrupt</strong>, it waits for it to finish.',
+    'A is done. But B <strong>doesn’t transmit right away</strong>: first it waits for a <strong>DIFS</strong> (Distributed Inter-Frame Space) with the channel idle. It is the "courtesy time" before anyone can compete for the channel.',
+    'After the DIFS, B <strong>still doesn’t transmit</strong>: it picks a <strong>random backoff</strong> (5 slots here) and <strong>decrements it by 1</strong> as long as the channel stays idle. <strong>This randomness is the heart of "CA"</strong>: if two were waiting, they’ll pick different numbers and <strong>won’t collide</strong>.',
+    '👉 <strong>The detail they ask about most</strong>: <strong>another station (C)</strong> shows up and takes the channel. B’s counter is <strong>NOT reset</strong>: it <strong>FREEZES</strong> at the value it had reached (2). In Ethernet (CSMA/CD) a new draw is made; here <strong>the time already waited is kept</strong>.',
+    'C is done → <strong>DIFS</strong> again, and B <strong>resumes counting from where it left off</strong> (2 → 1), not from 5. This gives it <strong>fairness</strong>: whoever has already waited a long time has an edge over a newcomer.',
+    'The counter reaches <strong>0</strong> → <strong>B transmits</strong>. Note: since it can’t detect collisions, it transmits the <strong>whole</strong> frame without knowing yet whether it arrived correctly.',
+    'The receiver waits a <strong>SIFS</strong> —<strong>shorter than the DIFS</strong>— and sends the <strong>ACK</strong>. That detail is intentional: since SIFS &lt; DIFS, <strong>the ACK goes out before anyone else can start</strong> → the ACK has <strong>priority</strong> and nobody steps on it.',
+  ],
+  done: '<strong>The full CSMA/CA cycle</strong>: listen → DIFS → random backoff (which <strong>freezes</strong> if the channel gets busy) → transmit → SIFS → ACK. If the <strong>ACK doesn’t arrive</strong>, a collision is assumed: the backoff window is <strong>doubled</strong> (exponential) and it retries. All this exists because in the air <strong>the collision can’t be detected</strong>.',
+  idle: 'Press ▶ Play: follow the channel timeline and watch B’s backoff counter freeze when someone else transmits.',
+};
+
 @Component({
   selector: 'app-csmaca-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,13 +132,13 @@ const STEPS: CStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">⏱ CSMA/CA en el tiempo: DIFS, backoff congelado y SIFS</div>
-          <div class="caption">Por qué el backoff NO se reinicia (≠ Ethernet) y por qué el ACK siempre gana la carrera.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -83,9 +151,9 @@ const STEPS: CStep[] = [
 
       <div class="tlwrap">
         <div class="tlhead">
-          <span>línea de tiempo del canal →</span>
+          <span>{{ t().timeline }}</span>
           <span class="cnt" [class]="'k-' + cur().stateKind">
-            backoff de B: <b>{{ cur().cnt === null ? '—' : cur().cnt }}</b> · {{ cur().state }}
+            {{ t().backoffOfB }} <b>{{ cur().cnt === null ? '—' : cur().cnt }}</b> · {{ word(cur().state) }}
           </span>
         </div>
         <div class="timeline">
@@ -94,18 +162,18 @@ const STEPS: CStep[] = [
               @if (s.kind === 'slot') {
                 <span class="slotn">{{ s.cnt }}</span>
               } @else {
-                <span class="seglbl">{{ s.label }}</span>
+                <span class="seglbl">{{ word(s.label) }}</span>
               }
             </div>
           }
-          @if (cur().segs.length === 0) { <div class="empty">(presioná Play)</div> }
+          @if (cur().segs.length === 0) { <div class="empty">{{ t().pressPlay }}</div> }
         </div>
         <div class="tlkey">
-          <span class="ky"><i class="sw s-busy"></i> canal ocupado (otro transmite)</span>
-          <span class="ky"><i class="sw s-difs"></i> DIFS (espera obligatoria)</span>
-          <span class="ky"><i class="sw s-slot"></i> slot de backoff (cuenta atrás)</span>
-          <span class="ky"><i class="sw s-frozen"></i> contador congelado</span>
-          <span class="ky"><i class="sw s-tx"></i> B transmite</span>
+          <span class="ky"><i class="sw s-busy"></i> {{ t().keys[0] }}</span>
+          <span class="ky"><i class="sw s-difs"></i> {{ t().keys[1] }}</span>
+          <span class="ky"><i class="sw s-slot"></i> {{ t().keys[2] }}</span>
+          <span class="ky"><i class="sw s-frozen"></i> {{ t().keys[3] }}</span>
+          <span class="ky"><i class="sw s-tx"></i> {{ t().keys[4] }}</span>
           <span class="ky"><i class="sw s-sifs"></i> SIFS</span>
           <span class="ky"><i class="sw s-ack"></i> ACK</span>
         </div>
@@ -123,11 +191,10 @@ const STEPS: CStep[] = [
 
       <div class="cmp">
         <div class="chead">⚔ CSMA/<b class="cd">CD</b> (Ethernet) vs CSMA/<b class="ca">CA</b> (WiFi)</div>
-        <div class="crow ch"><span></span><span class="cd">CD · cable</span><span class="ca">CA · aire</span></div>
-        <div class="crow"><span class="cq">¿detecta la colisión?</span><span>Sí, y <b>aborta</b></span><span>No puede → la <b>evita</b></span></div>
-        <div class="crow"><span class="cq">¿ACK de capa 2?</span><span>No hace falta</span><span><b>Sí, obligatorio</b></span></div>
-        <div class="crow"><span class="cq">backoff si el canal se ocupa</span><span>se <b>reinicia</b></span><span>se <b>congela</b> y retoma</span></div>
-        <div class="crow"><span class="cq">espera antes de transmitir</span><span>transmite apenas libre</span><span><b>DIFS + backoff</b> igual</span></div>
+        <div class="crow ch"><span></span><span class="cd">{{ t().cdHead }}</span><span class="ca">{{ t().caHead }}</span></div>
+        @for (r of t().cmpRows; track $index) {
+          <div class="crow"><span class="cq">{{ r[0] }}</span><span [innerHTML]="r[1]"></span><span [innerHTML]="r[2]"></span></div>
+        }
       </div>
 
       <div class="dots">
@@ -192,7 +259,7 @@ const STEPS: CStep[] = [
     .crow:not(.ch) { background: #161d2b; border: 1px solid #232b3e; margin-bottom: 3px; color: var(--text); }
     .crow.ch { font-weight: 700; font-size: 0.6rem; text-transform: uppercase; }
     .crow .cd { color: #ffb74d; } .crow .ca { color: #7ee787; }
-    .cq { color: var(--text-dim); } .crow b { color: #fff; }
+    .cq { color: var(--text-dim); } .crow ::ng-deep b { color: #fff; }
 
     .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
     .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
@@ -204,6 +271,8 @@ const STEPS: CStep[] = [
   `,
 })
 export class CsmacaDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
 
   protected stepCount(): number {
@@ -218,17 +287,20 @@ export class CsmacaDetail extends SteppedAnim implements OnDestroy {
 
   readonly cur = computed<CStep>(() => {
     const i = this.index();
-    if (i < 0) return { segs: [], cnt: null, state: 'sin arrancar', stateKind: 'wait', msg: '' };
+    if (i < 0) return { segs: [], cnt: null, state: 'sin arrancar', stateKind: 'wait', msg: '' } as CStep;
     return STEPS[Math.min(i, STEPS.length - 1)];
   });
 
+  word(s: string): string {
+    return this.t().words[s] ?? s;
+  }
+
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Ciclo CSMA/CA completo</strong>: escuchar → DIFS → backoff aleatorio (que <strong>se congela</strong> si el canal se ocupa) → transmitir → SIFS → ACK. Si el <strong>ACK no llega</strong>, se asume colisión: se <strong>duplica la ventana</strong> de backoff (exponencial) y se reintenta. Todo esto existe porque en el aire <strong>no se puede detectar la colisión</strong>.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: seguí la línea de tiempo del canal y mirá el contador de backoff de B congelarse cuando otro transmite.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   ngOnDestroy(): void {

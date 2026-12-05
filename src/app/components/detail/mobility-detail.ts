@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Gestión de la movilidad (Kurose cap. 7): indirect routing (triángulo) vs direct routing.
    Corresponsal ↔ Home Agent (red hogar) ↔ Foreign Agent + COA (red visitada) ↔ Móvil. */
@@ -65,6 +67,73 @@ const DIRECT: MStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🗺 Movilidad: indirect routing (triángulo) vs direct routing',
+  caption: 'Cómo le llegan los paquetes a un dispositivo que se fue de su red hogar.',
+  indirectBtn: 'Indirect (triángulo)',
+  home: '🏠 red hogar',
+  foreign: '✈ red foránea (visitada)',
+  triangle: '△ TRIÁNGULO',
+  asym: 'ida ≠ vuelta',
+  corr: 'Corresponsal',
+  corrSub: 'te escribe',
+  haSub: 'intercepta + tunelea',
+  faSub: 'COA · entrega local',
+  mobile: 'Móvil',
+  mobileSub: 'de visita',
+  legend: ['= IP permanente del móvil', '= IP temporal en la red visitada', 'intercepta y tunelea', 'entrega en la red foránea'],
+  words: {} as Record<string, string>,
+  indirectSteps: INDIRECT.map((s) => s.msg),
+  directSteps: DIRECT.map((s) => s.msg),
+  indirectDone: '<strong>Indirect routing</strong>: todo entra por el Home Agent, que tunelea a la COA. Simple y transparente para el corresponsal, pero la ida da la vuelta por el hogar → <strong>triángulo</strong> ineficiente. Probá la vista <strong>Direct</strong>.',
+  directDone: '<strong>Direct routing</strong>: el corresponsal pide la COA una vez y manda directo → sin triángulo, camino óptimo. A cambio: más complejo y hay que manejar el <strong>handoff</strong> si el móvil se muda. <strong>Mobile IP</strong> estandariza agentes, registro de la COA y tunneling.',
+  idle: 'Presioná ▶ Play: seguí cómo un paquete llega a un móvil que dejó su red hogar. Comparás las dos estrategias con el toggle.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🗺 Mobility: indirect routing (triangle) vs direct routing',
+  caption: 'How packets reach a device that has left its home network.',
+  indirectBtn: 'Indirect (triangle)',
+  home: '🏠 home network',
+  foreign: '✈ foreign (visited) network',
+  triangle: '△ TRIANGLE',
+  asym: 'there ≠ back',
+  corr: 'Correspondent',
+  corrSub: 'writes to you',
+  haSub: 'intercepts + tunnels',
+  faSub: 'COA · local delivery',
+  mobile: 'Mobile',
+  mobileSub: 'visiting',
+  legend: ['= the mobile’s permanent IP', '= temporary IP in the visited network', 'intercepts and tunnels', 'delivers in the foreign network'],
+  words: {
+    'datos → home address': 'data → home address',
+    '📦 encapsulado': '📦 encapsulated',
+    entrega: 'delivery',
+    'respuesta DIRECTA': 'DIRECT reply',
+    '¿cuál es la COA?': 'what is the COA?',
+    '📦 datos DIRECTO a la COA': '📦 data DIRECTLY to the COA',
+  },
+  indirectSteps: [
+    'The <strong>mobile</strong> has left its <strong>home network</strong> and is now visiting a <strong>foreign network</strong>. There it got a <strong>COA</strong> (care-of address: a temporary IP) and <strong>registered it with its Home Agent</strong>. Its permanent <strong>home address</strong> does NOT change.',
+    '1. The <strong>correspondent</strong> writes to the mobile’s <strong>permanent address</strong> (it doesn’t know it moved). Normal Internet routing takes the packet to the <strong>home network</strong>.',
+    '2. The <strong>Home Agent</strong> <strong>intercepts</strong> it, <strong>encapsulates</strong> it (IP inside IP) and <strong>tunnels</strong> it to the <strong>COA</strong> in the foreign network.',
+    '3. The <strong>Foreign Agent</strong> decapsulates it and delivers the packet to the <strong>mobile</strong>. The correspondent never noticed the detour.',
+    '4. The mobile’s <strong>reply</strong> goes <strong>straight</strong> to the correspondent. There via home, back direct: an <strong>asymmetric</strong> route = the <strong>triangle routing problem</strong>. Simple, but inefficient.',
+  ],
+  directSteps: [
+    'Same scenario: the mobile is in a foreign network with its <strong>COA</strong> registered with the Home Agent. The idea now: avoid the triangle.',
+    '1. In <strong>direct routing</strong>, the correspondent (or its agent) asks the Home Agent <strong>just once</strong> for the mobile’s <strong>current COA</strong>.',
+    '2. The Home Agent replies with the COA. Now the correspondent <strong>knows where</strong> the mobile really is.',
+    '3. It sends the data <strong>straight</strong> to the foreign network, <strong>without going through home</strong>. No triangle → optimal path.',
+    '4. Delivery to the mobile. <strong>Efficient</strong>, but <strong>more complex</strong>: you have to handle what happens if the mobile <strong>moves again</strong> (handoff) while the correspondent is using a stale COA.',
+  ],
+  indirectDone: '<strong>Indirect routing</strong>: everything comes in through the Home Agent, which tunnels to the COA. Simple and transparent for the correspondent, but the outbound trip detours through home → an inefficient <strong>triangle</strong>. Try the <strong>Direct</strong> view.',
+  directDone: '<strong>Direct routing</strong>: the correspondent asks for the COA once and sends directly → no triangle, optimal path. In exchange: more complex, and the <strong>handoff</strong> has to be handled if the mobile moves. <strong>Mobile IP</strong> standardizes the agents, COA registration and tunneling.',
+  idle: 'Press ▶ Play: follow how a packet reaches a mobile that left its home network. Compare the two strategies with the toggle.',
+};
+
 @Component({
   selector: 'app-mobility-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,17 +141,17 @@ const DIRECT: MStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🗺 Movilidad: indirect routing (triángulo) vs direct routing</div>
-          <div class="caption">Cómo le llegan los paquetes a un dispositivo que se fue de su red hogar.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'indirect'" (click)="setMode('indirect')">Indirect (triángulo)</button>
+            <button [class.on]="mode() === 'indirect'" (click)="setMode('indirect')">{{ t().indirectBtn }}</button>
             <button [class.on]="mode() === 'direct'" (click)="setMode('direct')">Direct</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -94,8 +163,8 @@ const DIRECT: MStep[] = [
       </div>
 
       <div class="canvas">
-        <div class="netbox home"><span>🏠 red hogar</span></div>
-        <div class="netbox foreign"><span>✈ red foránea (visitada)</span></div>
+        <div class="netbox home"><span>{{ t().home }}</span></div>
+        <div class="netbox foreign"><span>{{ t().foreign }}</span></div>
 
         <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
           @for (l of wires; track l[0] + l[1]) {
@@ -105,20 +174,20 @@ const DIRECT: MStep[] = [
         </svg>
 
         @if (triangleOn()) {
-          <div class="trilbl" [style.left.%]="41" [style.top.%]="52">△ TRIÁNGULO<br><small>ida ≠ vuelta</small></div>
+          <div class="trilbl" [style.left.%]="41" [style.top.%]="52">{{ t().triangle }}<br><small>{{ t().asym }}</small></div>
         }
 
         <div class="node corr" [class.active]="activeN('corr')" [style.left.%]="pos.corr.x" [style.top.%]="pos.corr.y">
-          <strong>💻 Corresponsal</strong><small>te escribe</small>
+          <strong>💻 {{ t().corr }}</strong><small>{{ t().corrSub }}</small>
         </div>
         <div class="node ha" [class.active]="activeN('ha')" [style.left.%]="pos.ha.x" [style.top.%]="pos.ha.y">
-          <strong>🏠 Home Agent</strong><small>intercepta + tunelea</small>
+          <strong>🏠 Home Agent</strong><small>{{ t().haSub }}</small>
         </div>
         <div class="node fa" [class.active]="activeN('fa')" [style.left.%]="pos.fa.x" [style.top.%]="pos.fa.y">
-          <strong>📡 Foreign Agent</strong><small>COA · entrega local</small>
+          <strong>📡 Foreign Agent</strong><small>{{ t().faSub }}</small>
         </div>
         <div class="node mob" [class.active]="activeN('mob')" [style.left.%]="pos.mob.x" [style.top.%]="pos.mob.y">
-          <strong>📱 Móvil</strong><small>de visita</small>
+          <strong>📱 {{ t().mobile }}</strong><small>{{ t().mobileSub }}</small>
         </div>
 
         @for (card of cards(); track $index) {
@@ -130,10 +199,10 @@ const DIRECT: MStep[] = [
       </div>
 
       <div class="legend">
-        <span class="lg"><b>home address</b> = IP permanente del móvil</span>
-        <span class="lg"><b>COA</b> = IP temporal en la red visitada</span>
-        <span class="lg"><b>Home Agent</b> intercepta y tunelea</span>
-        <span class="lg"><b>Foreign Agent</b> entrega en la red foránea</span>
+        <span class="lg"><b>home address</b> {{ t().legend[0] }}</span>
+        <span class="lg"><b>COA</b> {{ t().legend[1] }}</span>
+        <span class="lg"><b>Home Agent</b> {{ t().legend[2] }}</span>
+        <span class="lg"><b>Foreign Agent</b> {{ t().legend[3] }}</span>
       </div>
 
       <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
@@ -210,6 +279,8 @@ const DIRECT: MStep[] = [
   `,
 })
 export class MobilityDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'indirect' | 'direct'>('indirect');
   readonly steps = computed<MStep[]>(() => (this.mode() === 'indirect' ? INDIRECT : DIRECT));
   readonly pos = POS;
@@ -236,7 +307,7 @@ export class MobilityDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return [] as { text: string; color: string; tunnel: boolean; x: number; y: number }[];
     const p = this.ease(this.progress());
     return this.steps()[i].cards.map((c) => ({
-      text: c.text,
+      text: this.t().words[c.text] ?? c.text,
       color: c.color ?? '#ffd54f',
       tunnel: !!c.tunnel,
       x: POS[c.from].x + (POS[c.to].x - POS[c.from].x) * p,
@@ -263,14 +334,12 @@ export class MobilityDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'indirect'
-        ? '<strong>Indirect routing</strong>: todo entra por el Home Agent, que tunelea a la COA. Simple y transparente para el corresponsal, pero la ida da la vuelta por el hogar → <strong>triángulo</strong> ineficiente. Probá la vista <strong>Direct</strong>.'
-        : '<strong>Direct routing</strong>: el corresponsal pide la COA una vez y manda directo → sin triángulo, camino óptimo. A cambio: más complejo y hay que manejar el <strong>handoff</strong> si el móvil se muda. <strong>Mobile IP</strong> estandariza agentes, registro de la COA y tunneling.';
-    }
+    const t = this.t();
+    const indirect = this.mode() === 'indirect';
+    if (this.finished()) return indirect ? t.indirectDone : t.directDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: seguí cómo un paquete llega a un móvil que dejó su red hogar. Comparás las dos estrategias con el toggle.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (indirect ? t.indirectSteps : t.directSteps)[i];
   });
 
   private ease(t: number): number {

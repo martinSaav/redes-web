@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Asociación 802.11 (Kurose cap. 7): scanning PASIVO (beacons) vs ACTIVO (probe request/response),
    luego association request/response y DHCP. Dos APs en canales distintos. */
@@ -86,6 +88,72 @@ const ACTIVE: AStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '📶 Asociación 802.11: cómo tu host entra a la red',
+  caption: 'Scanning pasivo (escuchar beacons) vs activo (preguntar) → asociación → DHCP.',
+  passiveBtn: 'Pasivo (beacons)',
+  activeBtn: 'Activo (probe)',
+  channel: 'canal',
+  associated: 'asociado ✔',
+  noIp: 'sin IP',
+  onLan: 'en la LAN',
+  foundHead: '📋 APs detectados por el host',
+  scanning: '(escaneando…)',
+  strong: '▮▮▮▮ fuerte',
+  weak: '▮▮ débil',
+  pickNote: 'Elige por <b>potencia de señal</b>; el criterio lo define el SO, no el estándar.',
+  terms: '🔑 Términos',
+  termDefs: ['nombre de la red', 'el AP + sus hosts asociados', 'anuncio periódico del AP', '1/6/11 no se solapan en 2.4 GHz'],
+  words: {} as Record<string, string>,
+  passiveSteps: PASSIVE.map((s) => s.msg),
+  activeSteps: ACTIVE.map((s) => s.msg),
+  passiveDone: '<strong>Pasivo</strong>: el host solo escucha beacons — no gasta transmisión, pero <strong>tarda más</strong> (hay que esperar el beacon de cada canal). Probá el <strong>Activo</strong> para ver la diferencia.',
+  activeDone: '<strong>Activo vs pasivo</strong>: activo = el host <strong>manda probe requests</strong> y los APs contestan → descubrimiento <strong>rápido</strong>, a costa de batería y de ocupar el canal. Pasivo = solo escucha beacons → <strong>lento pero silencioso</strong>. La asociación y el DHCP son iguales en ambos.',
+  idle: 'Presioná ▶ Play: mirá cómo el host descubre los APs, elige uno, se asocia y recién ahí pide IP por DHCP.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '📶 802.11 association: how your host joins the network',
+  caption: 'Passive scanning (listening to beacons) vs active (asking) → association → DHCP.',
+  passiveBtn: 'Passive (beacons)',
+  activeBtn: 'Active (probe)',
+  channel: 'channel',
+  associated: 'associated ✔',
+  noIp: 'no IP',
+  onLan: 'on the LAN',
+  foundHead: '📋 APs detected by the host',
+  scanning: '(scanning…)',
+  strong: '▮▮▮▮ strong',
+  weak: '▮▮ weak',
+  pickNote: 'It picks by <b>signal strength</b>; the criterion is set by the OS, not the standard.',
+  terms: '🔑 Terms',
+  termDefs: ['the network name', 'the AP + its associated hosts', 'the AP’s periodic announcement', '1/6/11 don’t overlap in 2.4 GHz'],
+  words: { 'DHCP Discover →': 'DHCP Discover →' },
+  passiveSteps: [
+    '<strong>Infrastructure</strong> mode: hosts connect to an <strong>AP</strong> (the AP + its hosts = a <strong>BSS</strong>). Each AP has an <strong>SSID</strong> (the network name) and operates on a <strong>channel</strong>. Here there are two APs, on channels <strong>1</strong> and <strong>6</strong> (they don’t overlap).',
+    '<strong>PASSIVE scanning</strong>: the APs periodically send <strong>beacons</strong> on their channel, announcing their SSID and their MAC. The host <strong>only listens</strong>, without transmitting anything.',
+    'The beacon from the <strong>other AP</strong> arrives too. The host builds a <strong>list of available APs</strong> with the signal strength it receives from each one.',
+    'The host <strong>chooses</strong>: normally the one with the <strong>strongest signal</strong> (RSSI). Here <strong>AP-1</strong> wins, since it is closer. (The criterion is decided by the operating system, not by the standard.)',
+    'It sends an <strong>Association Request</strong> to the chosen AP. (If the network is secured, <strong>authentication</strong> goes before/after — WPA2/WPA3, which is in the Security section.)',
+    'The AP replies with an <strong>Association Response</strong>. From here on the host is <strong>associated</strong>: the AP will relay its frames to/from the wired LAN.',
+    'Associated now (layer 2), it is still missing <strong>layer 3</strong>: it runs <strong>DHCP</strong> through the AP to get an <strong>IP, mask, gateway and DNS</strong>.',
+    '<strong>Ready to browse</strong>: associated at layer 2 + an IP at layer 3. The full sequence: <strong>scanning → (authentication) → association → DHCP</strong>.',
+  ],
+  activeSteps: [
+    'Same scene, but now the host <strong>doesn’t want to wait</strong> for the beacons to arrive (each one can take ~100 ms, and you have to listen channel by channel).',
+    '<strong>ACTIVE scanning</strong>: the host <strong>transmits</strong> a <strong>Probe Request</strong> itself (broadcast) asking "which APs are around here?". That’s the key difference from passive: here the host speaks first.',
+    'The APs that hear it answer with a <strong>Probe Response</strong>. The host builds the list <strong>much faster</strong> than by waiting for beacons. The cost: it drains battery and occupies the channel.',
+    'It chooses just like before: the one with the <strong>best signal</strong> → <strong>AP-1</strong>.',
+    'From here on it is <strong>identical to passive</strong>: an <strong>Association Request</strong> to the chosen AP.',
+    '<strong>Association Response</strong> → associated. Then <strong>DHCP</strong> for the IP, same as in passive.',
+  ],
+  passiveDone: '<strong>Passive</strong>: the host only listens to beacons — it spends nothing on transmitting, but it <strong>takes longer</strong> (it has to wait for each channel’s beacon). Try <strong>Active</strong> to see the difference.',
+  activeDone: '<strong>Active vs passive</strong>: active = the host <strong>sends probe requests</strong> and the APs answer → <strong>fast</strong> discovery, at the cost of battery and channel time. Passive = it only listens to beacons → <strong>slow but silent</strong>. Association and DHCP are the same in both.',
+  idle: 'Press ▶ Play: watch how the host discovers the APs, picks one, associates and only then asks for an IP via DHCP.',
+};
+
 @Component({
   selector: 'app-assoc-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,17 +161,17 @@ const ACTIVE: AStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">📶 Asociación 802.11: cómo tu host entra a la red</div>
-          <div class="caption">Scanning pasivo (escuchar beacons) vs activo (preguntar) → asociación → DHCP.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'passive'" (click)="setMode('passive')">Pasivo (beacons)</button>
-            <button [class.on]="mode() === 'active'" (click)="setMode('active')">Activo (probe)</button>
+            <button [class.on]="mode() === 'passive'" (click)="setMode('passive')">{{ t().passiveBtn }}</button>
+            <button [class.on]="mode() === 'active'" (click)="setMode('active')">{{ t().activeBtn }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -124,18 +192,18 @@ const ACTIVE: AStep[] = [
           </svg>
 
           <div class="node ap" [class.chosen]="chosen() === 'ap1'" [style.left.%]="pos.ap1.x" [style.top.%]="pos.ap1.y">
-            <strong>📡 AP-1</strong><small>SSID: FIUBA · canal 1</small>
-            @if (chosen() === 'ap1' && assocOn()) { <span class="badge">asociado ✔</span> }
+            <strong>📡 AP-1</strong><small>SSID: FIUBA · {{ t().channel }} 1</small>
+            @if (chosen() === 'ap1' && assocOn()) { <span class="badge">{{ t().associated }}</span> }
           </div>
           <div class="node ap alt" [class.chosen]="chosen() === 'ap6'" [style.left.%]="pos.ap6.x" [style.top.%]="pos.ap6.y">
-            <strong>📡 AP-6</strong><small>SSID: FIUBA · canal 6</small>
+            <strong>📡 AP-6</strong><small>SSID: FIUBA · {{ t().channel }} 6</small>
           </div>
           <div class="node host" [style.left.%]="pos.host.x" [style.top.%]="pos.host.y">
             <strong>💻 Host</strong>
-            @if (ipOn()) { <span class="badge ip">IP ✔</span> } @else { <small>sin IP</small> }
+            @if (ipOn()) { <span class="badge ip">IP ✔</span> } @else { <small>{{ t().noIp }}</small> }
           </div>
           <div class="node srv" [style.left.%]="pos.dhcp.x" [style.top.%]="pos.dhcp.y">
-            <strong>🖧 DHCP</strong><small>en la LAN</small>
+            <strong>🖧 DHCP</strong><small>{{ t().onLan }}</small>
           </div>
 
           @for (m of msgs(); track $index) {
@@ -145,25 +213,25 @@ const ACTIVE: AStep[] = [
 
         <div class="side">
           <div class="panel">
-            <div class="phead">📋 APs detectados por el host</div>
+            <div class="phead">{{ t().foundHead }}</div>
             @if (found().length === 0) {
-              <div class="empty">(escaneando…)</div>
+              <div class="empty">{{ t().scanning }}</div>
             }
             @for (a of found(); track a) {
               <div class="aprow" [class.win]="chosen() === a">
                 <span class="an">{{ a === 'ap1' ? 'AP-1' : 'AP-6' }}</span>
-                <span class="ach">canal {{ a === 'ap1' ? 1 : 6 }}</span>
-                <span class="asig">{{ a === 'ap1' ? '▮▮▮▮ fuerte' : '▮▮ débil' }}</span>
+                <span class="ach">{{ t().channel }} {{ a === 'ap1' ? 1 : 6 }}</span>
+                <span class="asig">{{ a === 'ap1' ? t().strong : t().weak }}</span>
               </div>
             }
-            <div class="pnote">Elige por <b>potencia de señal</b>; el criterio lo define el SO, no el estándar.</div>
+            <div class="pnote" [innerHTML]="t().pickNote"></div>
           </div>
           <div class="panel">
-            <div class="phead alt">🔑 Términos</div>
-            <div class="tline"><b>SSID</b> nombre de la red</div>
-            <div class="tline"><b>BSS</b> el AP + sus hosts asociados</div>
-            <div class="tline"><b>beacon</b> anuncio periódico del AP</div>
-            <div class="tline"><b>canal</b> 1/6/11 no se solapan en 2.4 GHz</div>
+            <div class="phead alt">{{ t().terms }}</div>
+            <div class="tline"><b>SSID</b> {{ t().termDefs[0] }}</div>
+            <div class="tline"><b>BSS</b> {{ t().termDefs[1] }}</div>
+            <div class="tline"><b>beacon</b> {{ t().termDefs[2] }}</div>
+            <div class="tline"><b>{{ t().channel }}</b> {{ t().termDefs[3] }}</div>
           </div>
         </div>
       </div>
@@ -227,7 +295,7 @@ const ACTIVE: AStep[] = [
     .aprow.win { border-color: #ffd54f; background: #2b2a1a; box-shadow: 0 0 8px rgba(255,213,79,0.25); }
     .an { color: #fff; font-weight: 800; } .ach { color: #8b95b5; } .asig { color: #7ee787; text-align: right; }
     .empty { color: #5c6a8e; font-style: italic; font-size: 0.7rem; padding: 4px; }
-    .pnote { margin-top: 6px; padding-top: 6px; border-top: 1px solid #232b3e; font-size: 0.6rem; color: var(--text-dim); line-height: 1.4; } .pnote b { color: #cfe3ff; }
+    .pnote { margin-top: 6px; padding-top: 6px; border-top: 1px solid #232b3e; font-size: 0.6rem; color: var(--text-dim); line-height: 1.4; } .pnote ::ng-deep b { color: #cfe3ff; }
     .tline { font-size: 0.64rem; color: var(--text-dim); line-height: 1.6; } .tline b { color: #cfe3ff; font-family: Consolas, monospace; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
@@ -245,6 +313,8 @@ const ACTIVE: AStep[] = [
   `,
 })
 export class AssocDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'passive' | 'active'>('passive');
   readonly steps = computed<AStep[]>(() => (this.mode() === 'passive' ? PASSIVE : ACTIVE));
   readonly pos = POS;
@@ -299,7 +369,7 @@ export class AssocDetail extends SteppedAnim implements OnDestroy {
     const st = this.steps()[i];
     const p = this.ease(this.progress());
     return st.msgs.map((m) => ({
-      text: m.text,
+      text: this.t().words[m.text] ?? m.text,
       color: m.color ?? '#ffd54f',
       x: POS[m.from].x + (POS[m.to].x - POS[m.from].x) * p,
       y: POS[m.from].y + (POS[m.to].y - POS[m.from].y) * p,
@@ -307,14 +377,12 @@ export class AssocDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'passive'
-        ? '<strong>Pasivo</strong>: el host solo escucha beacons — no gasta transmisión, pero <strong>tarda más</strong> (hay que esperar el beacon de cada canal). Probá el <strong>Activo</strong> para ver la diferencia.'
-        : '<strong>Activo vs pasivo</strong>: activo = el host <strong>manda probe requests</strong> y los APs contestan → descubrimiento <strong>rápido</strong>, a costa de batería y de ocupar el canal. Pasivo = solo escucha beacons → <strong>lento pero silencioso</strong>. La asociación y el DHCP son iguales en ambos.';
-    }
+    const t = this.t();
+    const passive = this.mode() === 'passive';
+    if (this.finished()) return passive ? t.passiveDone : t.activeDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: mirá cómo el host descubre los APs, elige uno, se asocia y recién ahí pide IP por DHCP.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (passive ? t.passiveSteps : t.activeSteps)[i];
   });
 
   private ease(t: number): number {

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* La trama 802.11 y sus direcciones (Kurose cap. 7): por qué necesita 3 direcciones
    (4 en ad hoc) mientras que Ethernet solo usa 2. Escenario H1 ↔ AP ↔ R1. */
@@ -84,6 +86,73 @@ const DOWN: FStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🏷 La trama 802.11: por qué necesita 3 direcciones (y no 2)',
+  caption: 'El AP como puente entre el aire y el cable — la pregunta clásica de oral.',
+  upBtn: 'Subida H1→R1',
+  downBtn: 'Bajada R1→H1',
+  format: 'Formato de la trama 802.11',
+  bytes: '(bytes de cada campo)',
+  fnote: '<b>Address 4</b> se usa <b>solo en modo ad hoc</b> (sin AP, entre APs de un sistema de distribución). En modo infraestructura —el normal— van <b>3 direcciones</b>.',
+  air: '📡 aire · 802.11',
+  cable: '🔌 cable · Ethernet',
+  wifiHost: 'host WiFi',
+  l2Bridge: 'puente L2',
+  mh: ['campo', 'qué guarda', 'para qué sirve'],
+  rows: [
+    ['MAC del <b>receptor inmediato</b> por radio', 'quién debe agarrar la trama ahora'],
+    ['MAC del <b>transmisor</b> por radio', 'a quién mandarle el <b>ACK</b>'],
+    ['MAC de la <b>otra punta</b> (router/host del otro lado)', 'el <b>puente</b> aire ↔ cable'],
+    ['solo <b>ad hoc</b> / entre APs', 'redes sin infraestructura'],
+  ],
+  upSteps: UP.map((s) => s.msg),
+  downSteps: DOWN.map((s) => s.msg),
+  upDone: '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque el enlace es punto a punto lógico; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong> — hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.',
+  downDone: '<strong>En la bajada</strong> el addr2 pasa a ser el <strong>AP</strong> (es quien transmite por radio) y el addr3 sigue siendo <strong>R1</strong>, el origen real. Sin addr3, H1 creería que todo viene del AP. Esa es la función del tercer campo: <strong>preservar la punta del otro lado del puente</strong>.',
+  idle: 'Presioná ▶ Play: mirá qué MAC va en cada dirección y cómo el AP traduce entre 802.11 (3 direcciones) y Ethernet (2).',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🏷 The 802.11 frame: why it needs 3 addresses (and not 2)',
+  caption: 'The AP as a bridge between the air and the cable — the classic oral exam question.',
+  upBtn: 'Uplink H1→R1',
+  downBtn: 'Downlink R1→H1',
+  format: '802.11 frame format',
+  bytes: '(bytes per field)',
+  fnote: '<b>Address 4</b> is used <b>only in ad hoc mode</b> (no AP, between the APs of a distribution system). In infrastructure mode —the normal one— there are <b>3 addresses</b>.',
+  air: '📡 air · 802.11',
+  cable: '🔌 cable · Ethernet',
+  wifiHost: 'WiFi host',
+  l2Bridge: 'L2 bridge',
+  mh: ['field', 'what it holds', 'what it’s for'],
+  rows: [
+    ['MAC of the <b>immediate receiver</b> over the radio', 'who must pick up the frame now'],
+    ['MAC of the <b>transmitter</b> over the radio', 'who to send the <b>ACK</b> to'],
+    ['MAC of the <b>other end</b> (router/host on the other side)', 'the air ↔ cable <b>bridge</b>'],
+    ['<b>ad hoc</b> only / between APs', 'networks without infrastructure'],
+  ],
+  upSteps: [
+    'Classic scenario: <strong>H1</strong> (a WiFi host) sends a packet to <strong>R1</strong> (the router’s interface on the wired LAN), going through the <strong>AP</strong>. The oral exam question: <strong>why does the 802.11 frame have 3 addresses when Ethernet uses 2?</strong>',
+    'H1 builds the <strong>802.11</strong> frame. <strong>Address 1 = the AP’s MAC</strong>: it is the <strong>immediate receiver</strong> over the air, the one that has to <em>pick up</em> this frame now.',
+    '<strong>Address 2 = H1’s MAC</strong>: the <strong>transmitter</strong>. The AP needs it to know who to send the layer-2 <strong>ACK</strong> to (remember: in WiFi every frame is acknowledged).',
+    '👉 <strong>Address 3 = R1’s MAC</strong>: the <strong>final destination on the other side of the AP</strong>. <strong>This is the one Ethernet doesn’t need</strong>: without it, the AP would receive the frame and <strong>wouldn’t know who to forward it to</strong> on the wired LAN.',
+    'The <strong>802.11 frame travels through the air</strong> to the AP, with its three addresses on board.',
+    'The <strong>AP acts as a bridge</strong>: it takes out the payload and builds an <strong>Ethernet</strong> frame with only <strong>2 addresses</strong> — destination <strong>R1</strong> (taken from Address 3) and source <strong>H1</strong> (from Address 2). The AP <strong>disappears</strong> from the header: it is transparent at layer 3.',
+    'The Ethernet frame reaches <strong>R1</strong>. The moral: the <strong>3rd address is the glue</strong> between the wireless and the wired network — it lets the AP be a <strong>layer-2 bridge</strong> without the ends noticing.',
+  ],
+  downSteps: [
+    'Now the other way round: <strong>R1 → H1</strong>. R1 sends an ordinary <strong>Ethernet</strong> frame: destination <strong>H1</strong>, source <strong>R1</strong>. Only <strong>2 addresses</strong>; R1 doesn’t even know H1 is wireless.',
+    'The Ethernet frame reaches the <strong>AP</strong> over the cable.',
+    'The AP turns it into <strong>802.11</strong>: <strong>Address 1 = H1</strong> (the receiver over the air), <strong>Address 2 = AP</strong> (now <em>the AP</em> is the one transmitting over the radio), <strong>Address 3 = R1</strong> (where it originally came from).',
+    'It reaches <strong>H1</strong>. Thanks to <strong>Address 3</strong>, H1 knows the packet <strong>came from R1</strong> and not from the AP. Without that third address, the real source would be lost along the way.',
+  ],
+  upDone: '<strong>The short answer</strong>: Ethernet uses 2 addresses because the link is logically point-to-point; 802.11 needs a <strong>third</strong> one because the AP is a <strong>bridge</strong> — you have to say <em>who picks up the frame over the air</em> (addr1) and also <em>who it is for on the other side</em> (addr3). Try the <strong>Downlink</strong> view.',
+  downDone: '<strong>On the downlink</strong> addr2 becomes the <strong>AP</strong> (it’s the one transmitting over the radio) and addr3 is still <strong>R1</strong>, the real source. Without addr3, H1 would think everything comes from the AP. That is the job of the third field: <strong>preserving the end on the other side of the bridge</strong>.',
+  idle: 'Press ▶ Play: watch which MAC goes in each address and how the AP translates between 802.11 (3 addresses) and Ethernet (2).',
+};
+
 @Component({
   selector: 'app-frame80211-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,17 +160,17 @@ const DOWN: FStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🏷 La trama 802.11: por qué necesita 3 direcciones (y no 2)</div>
-          <div class="caption">El AP como puente entre el aire y el cable — la pregunta clásica de oral.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'up'" (click)="setMode('up')">Subida H1→R1</button>
-            <button [class.on]="mode() === 'down'" (click)="setMode('down')">Bajada R1→H1</button>
+            <button [class.on]="mode() === 'up'" (click)="setMode('up')">{{ t().upBtn }}</button>
+            <button [class.on]="mode() === 'down'" (click)="setMode('down')">{{ t().downBtn }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -113,7 +182,7 @@ const DOWN: FStep[] = [
       </div>
 
       <div class="framewrap">
-        <div class="fwhead">Formato de la trama 802.11 <span>(bytes de cada campo)</span></div>
+        <div class="fwhead">{{ t().format }} <span>{{ t().bytes }}</span></div>
         <div class="fields">
           @for (f of fields; track f.name) {
             <div class="fld" [class]="'f-' + f.kind" [class.hi]="isHi(f.name)" [class.opt]="f.name === 'Address 4'">
@@ -122,9 +191,7 @@ const DOWN: FStep[] = [
             </div>
           }
         </div>
-        <div class="fnote">
-          <b>Address 4</b> se usa <b>solo en modo ad hoc</b> (sin AP, entre APs de un sistema de distribución). En modo infraestructura —el normal— van <b>3 direcciones</b>.
-        </div>
+        <div class="fnote" [innerHTML]="t().fnote"></div>
       </div>
 
       <div class="canvas">
@@ -132,11 +199,11 @@ const DOWN: FStep[] = [
           <line x1="16" y1="55" x2="50" y2="55" class="wire air" />
           <line x1="50" y1="55" x2="86" y2="55" class="wire cable" />
         </svg>
-        <div class="medlbl air" >📡 aire · 802.11</div>
-        <div class="medlbl cable">🔌 cable · Ethernet</div>
+        <div class="medlbl air" >{{ t().air }}</div>
+        <div class="medlbl cable">{{ t().cable }}</div>
 
-        <div class="node h1" [class.at]="atNode('h1')"><strong>💻 H1</strong><small>host WiFi</small></div>
-        <div class="node ap" [class.at]="atNode('ap')"><strong>📡 AP</strong><small>puente L2</small></div>
+        <div class="node h1" [class.at]="atNode('h1')"><strong>💻 H1</strong><small>{{ t().wifiHost }}</small></div>
+        <div class="node ap" [class.at]="atNode('ap')"><strong>📡 AP</strong><small>{{ t().l2Bridge }}</small></div>
         <div class="node r1" [class.at]="atNode('r1')"><strong>🔀 R1</strong><small>router (LAN)</small></div>
 
         @if (frame(); as fr) {
@@ -155,11 +222,12 @@ const DOWN: FStep[] = [
       </div>
 
       <div class="meaning">
-        <div class="mrow mh"><span>campo</span><span>qué guarda</span><span>para qué sirve</span></div>
-        <div class="mrow" [class.on]="isHi('Address 1')"><span class="mf">Address 1</span><span class="mv">MAC del <b>receptor inmediato</b> por radio</span><span>quién debe agarrar la trama ahora</span></div>
-        <div class="mrow" [class.on]="isHi('Address 2')"><span class="mf">Address 2</span><span class="mv">MAC del <b>transmisor</b> por radio</span><span>a quién mandarle el <b>ACK</b></span></div>
-        <div class="mrow" [class.on]="isHi('Address 3')"><span class="mf">Address 3</span><span class="mv">MAC de la <b>otra punta</b> (router/host del otro lado)</span><span>el <b>puente</b> aire ↔ cable</span></div>
-        <div class="mrow dim"><span class="mf">Address 4</span><span class="mv">solo <b>ad hoc</b> / entre APs</span><span>redes sin infraestructura</span></div>
+        <div class="mrow mh"><span>{{ t().mh[0] }}</span><span>{{ t().mh[1] }}</span><span>{{ t().mh[2] }}</span></div>
+        @for (r of t().rows; track $index; let i = $index) {
+          <div class="mrow" [class.on]="isHi('Address ' + (i + 1))" [class.dim]="i === 3">
+            <span class="mf">Address {{ i + 1 }}</span><span class="mv" [innerHTML]="r[0]"></span><span [innerHTML]="r[1]"></span>
+          </div>
+        }
       </div>
 
       <div class="status" [class.done]="finished()" [class.idle]="index() < 0">
@@ -206,7 +274,7 @@ const DOWN: FStep[] = [
     .fld.opt { border-style: dashed; opacity: 0.6; }
     .fld.hi { border-color: #ffd54f; box-shadow: 0 0 14px rgba(255,213,79,0.4); background: #2b2a1a; }
     .fld.hi .fn { color: #ffe082; } .fld.hi .fb { color: #ffd54f; }
-    .fnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.64rem; color: var(--text-dim); line-height: 1.45; } .fnote b { color: #cfe3ff; }
+    .fnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.64rem; color: var(--text-dim); line-height: 1.45; } .fnote ::ng-deep b { color: #cfe3ff; }
 
     .canvas { position: relative; min-height: 150px; background: radial-gradient(ellipse at 50% 50%, #202a40 0%, #171e2e 80%); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -236,7 +304,7 @@ const DOWN: FStep[] = [
     .mrow.on { border-color: #ffd54f; background: #221f14; }
     .mrow.dim { opacity: 0.55; }
     .mf { font-family: Consolas, monospace; font-weight: 800; color: #cfe3ff; }
-    .mrow b { color: #fff; } .mrow .mv { color: var(--text); }
+    .mrow ::ng-deep b { color: #fff; } .mrow .mv { color: var(--text); }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -253,6 +321,8 @@ const DOWN: FStep[] = [
   `,
 })
 export class Frame80211Detail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly mode = signal<'up' | 'down'>('up');
   readonly steps = computed<FStep[]>(() => (this.mode() === 'up' ? UP : DOWN));
   readonly fields = FIELDS;
@@ -313,14 +383,12 @@ export class Frame80211Detail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.mode() === 'up'
-        ? '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque el enlace es punto a punto lógico; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong> — hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.'
-        : '<strong>En la bajada</strong> el addr2 pasa a ser el <strong>AP</strong> (es quien transmite por radio) y el addr3 sigue siendo <strong>R1</strong>, el origen real. Sin addr3, H1 creería que todo viene del AP. Esa es la función del tercer campo: <strong>preservar la punta del otro lado del puente</strong>.';
-    }
+    const t = this.t();
+    const up = this.mode() === 'up';
+    if (this.finished()) return up ? t.upDone : t.downDone;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: mirá qué MAC va en cada dirección y cómo el AP traduce entre 802.11 (3 direcciones) y Ethernet (2).';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return (up ? t.upSteps : t.downSteps)[i];
   });
 
   private ease(t: number): number {

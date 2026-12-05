@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 type CastId = 'unicast' | 'broadcast' | 'multicast' | 'anycast';
 
@@ -65,6 +67,64 @@ const MODES: Record<CastId, CastMode> = {
 
 const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🎯 Unicast · Broadcast · Multicast · Anycast',
+  caption: 'La misma red, 4 formas de direccionar: a uno, a todos, a un grupo, o al más cercano.',
+  shared: 'compartida',
+  sender: '📤 emisor',
+  net: '☁ red',
+  cmp: '📋 Comparación',
+  who: {
+    unicast: 'a UN host específico',
+    broadcast: 'a TODOS los de la subred',
+    multicast: 'a los suscriptos al GRUPO',
+    anycast: 'al MÁS CERCANO con esa IP',
+  } as Record<CastId, string>,
+  cmpFoot: '<b>anycast</b> vive en la capa de red (BGP lo lleva al más cercano); <b>broadcast/multicast</b> también tienen su versión de <b>capa 2</b> (MAC).',
+  inGroup: '∈ grupo',
+  nearest: 'más cercano ✔',
+  sameIp: 'misma IP',
+  receives: 'recibe ✔',
+  intro: Object.fromEntries(ORDER.map((m) => [m, MODES[m].intro])) as Record<CastId, string>,
+  send: Object.fromEntries(ORDER.map((m) => [m, MODES[m].send])) as Record<CastId, string>,
+  idle: 'Elegí un modo arriba y presioná ▶ Play. Fijate a cuántos hosts (y a cuáles) le llega el paquete en cada caso.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🎯 Unicast · Broadcast · Multicast · Anycast',
+  caption: 'The same network, 4 ways of addressing: to one, to all, to a group, or to the nearest.',
+  shared: 'shared',
+  sender: '📤 sender',
+  net: '☁ network',
+  cmp: '📋 Comparison',
+  who: {
+    unicast: 'to ONE specific host',
+    broadcast: 'to EVERYONE on the subnet',
+    multicast: 'to the GROUP’s subscribers',
+    anycast: 'to the NEAREST one with that IP',
+  },
+  cmpFoot: '<b>anycast</b> lives in the network layer (BGP takes it to the nearest); <b>broadcast/multicast</b> also have a <b>layer 2</b> (MAC) version.',
+  inGroup: '∈ group',
+  nearest: 'nearest ✔',
+  sameIp: 'same IP',
+  receives: 'receives ✔',
+  intro: {
+    unicast: '<strong>Unicast (1 → 1)</strong>: the destination address identifies <strong>ONE specific host</strong>. It is 99% of traffic (a TCP connection, an HTTP request). Each packet has a single receiver.',
+    broadcast: '<strong>Broadcast (1 → all)</strong>: a special address that means "<strong>EVERYONE on the subnet</strong>". E.g. the DHCP DISCOVER, or an ARP query (MAC FF:FF:FF:FF:FF:FF). It does not leave the local broadcast domain.',
+    multicast: '<strong>Multicast (1 → group)</strong>: the address identifies a <strong>GROUP</strong> (224.0.0.0/4 in IPv4, FF00::/8 in IPv6). Only hosts that <strong>subscribed</strong> to the group receive it (IGMP). Ideal for streaming/IPTV to many at once.',
+    anycast: '<strong>Anycast (1 → the nearest)</strong>: <strong>SEVERAL hosts share the SAME address</strong>. The network (via BGP) delivers to the <strong>nearest one</strong>. That is how the <strong>DNS root servers</strong> (13 IPs, hundreds of replicas) and CDNs work.',
+  },
+  send: {
+    unicast: 'The packet is routed to <strong>that single host</strong> (H3). The others never even notice. Simple and direct.',
+    broadcast: 'The packet reaches <strong>EVERY</strong> host on the subnet — whether they want it or not. That is why it does not scale: a router does NOT forward broadcast (it isolates them). <strong>IPv6 removed it</strong>: it uses well-targeted multicast instead.',
+    multicast: 'The packet reaches <strong>only the group’s subscribers</strong> (purple). The sender sends ONE copy and the network replicates it toward the members — much more efficient than N unicasts.',
+    anycast: 'Although 3 replicas have the same IP, the packet goes to the <strong>NEAREST</strong> one (H2). The other replicas share the address but do not receive THIS packet — they serve the clients close to them.',
+  },
+  idle: 'Pick a mode above and press ▶ Play. Notice how many hosts (and which ones) the packet reaches in each case.',
+};
+
 @Component({
   selector: 'app-cast-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,8 +132,8 @@ const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🎯 Unicast · Broadcast · Multicast · Anycast</div>
-          <div class="caption">La misma red, 4 formas de direccionar: a uno, a todos, a un grupo, o al más cercano.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
@@ -83,7 +143,7 @@ const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -110,16 +170,16 @@ const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
 
           <!-- dirección destino que viaja del source a la nube -->
           @if (dstCard(); as c) {
-            <div class="dstcard" [style.left.%]="c.x" [style.top.%]="c.y">dst: {{ modes[mode()].dst }}</div>
+            <div class="dstcard" [style.left.%]="c.x" [style.top.%]="c.y">dst: {{ modes[mode()].dst.replace('compartida', t().shared) }}</div>
           }
 
           <!-- source -->
           <div class="node src" [style.left.%]="src.x" [style.top.%]="src.y">
-            <strong>📤 emisor</strong>
+            <strong>{{ t().sender }}</strong>
           </div>
           <!-- nube / red -->
           <div class="node cloud" [style.left.%]="cloud.x" [style.top.%]="cloud.y">
-            <strong>☁ red</strong><small>routers</small>
+            <strong>{{ t().net }}</strong><small>routers</small>
           </div>
 
           <!-- dots de los beams -->
@@ -136,24 +196,22 @@ const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
                  [class.dim]="isDim(h.i)"
                  [style.left.%]="h.pos.x" [style.top.%]="h.pos.y">
               <strong>H{{ h.i }}</strong>
-              @if (tag(h.i); as t) { <span class="htag" [class]="t.cls">{{ t.txt }}</span> }
+              @if (tag(h.i); as tg) { <span class="htag" [class]="tg.cls">{{ tg.txt }}</span> }
             </div>
           }
         </div>
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">📋 Comparación</div>
+            <div class="thead">{{ t().cmp }}</div>
             @for (r of rows; track r.id) {
               <div class="trow" [class.on]="mode() === r.id">
                 <span class="tt">{{ r.label }}</span>
-                <span class="td">{{ r.who }}</span>
+                <span class="td">{{ t().who[r.id] }}</span>
                 <span class="tv">{{ r.ipv6 }}</span>
               </div>
             }
-            <div class="tfoot">
-              <b>anycast</b> vive en la capa de red (BGP lo lleva al más cercano); <b>broadcast/multicast</b> también tienen su versión de <b>capa 2</b> (MAC).
-            </div>
+            <div class="tfoot" [innerHTML]="t().cmpFoot"></div>
           </div>
         </div>
       </div>
@@ -237,7 +295,7 @@ const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
     .td { font-size: 0.66rem; color: #8b95b5; line-height: 1.3; }
     .tv { font-size: 0.72rem; text-align: center; }
     .tfoot { margin-top: auto; padding-top: 8px; font-size: 0.62rem; color: #8b95b5; line-height: 1.5; }
-    .tfoot b { color: #cfe3ff; }
+    .tfoot ::ng-deep b { color: #cfe3ff; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -254,6 +312,8 @@ const ORDER: CastId[] = ['unicast', 'broadcast', 'multicast', 'anycast'];
   `,
 })
 export class CastDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly src = SRC;
   readonly cloud = CLOUD;
   readonly hosts = HOSTS;
@@ -264,10 +324,10 @@ export class CastDetail extends SteppedAnim implements OnDestroy {
   readonly steps = computed(() => [0, 1]); // [intro, envío]
 
   readonly rows = [
-    { id: 'unicast' as CastId, label: 'Unicast', who: 'a UN host específico', ipv6: '✔' },
-    { id: 'broadcast' as CastId, label: 'Broadcast', who: 'a TODOS los de la subred', ipv6: '✖' },
-    { id: 'multicast' as CastId, label: 'Multicast', who: 'a los suscriptos al GRUPO', ipv6: '✔' },
-    { id: 'anycast' as CastId, label: 'Anycast', who: 'al MÁS CERCANO con esa IP', ipv6: '✔' },
+    { id: 'unicast' as CastId, label: 'Unicast', ipv6: '✔' },
+    { id: 'broadcast' as CastId, label: 'Broadcast', ipv6: '✖' },
+    { id: 'multicast' as CastId, label: 'Multicast', ipv6: '✔' },
+    { id: 'anycast' as CastId, label: 'Anycast', ipv6: '✔' },
   ];
 
   protected stepCount(): number {
@@ -317,13 +377,14 @@ export class CastDetail extends SteppedAnim implements OnDestroy {
 
   tag(i: number): { txt: string; cls: string } | null {
     const c = this.cfg();
-    if (c.id === 'multicast' && this.isMember(i)) return { txt: '∈ grupo', cls: 'grp' };
+    const t = this.t();
+    if (c.id === 'multicast' && this.isMember(i)) return { txt: t.inGroup, cls: 'grp' };
     if (c.id === 'anycast' && this.isReplica(i)) {
       return i === c.nearest && this.arrived()
-        ? { txt: 'más cercano ✔', cls: 'recv' }
-        : { txt: 'misma IP', cls: 'rep' };
+        ? { txt: t.nearest, cls: 'recv' }
+        : { txt: t.sameIp, cls: 'rep' };
     }
-    if (this.isRecipient(i) && this.arrived()) return { txt: 'recibe ✔', cls: 'recv' };
+    if (this.isRecipient(i) && this.arrived()) return { txt: t.receives, cls: 'recv' };
     return null;
   }
 
@@ -353,12 +414,12 @@ export class CastDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return this.cfg().send;
-    }
+    const t = this.t();
+    const m = this.mode();
+    if (this.finished()) return t.send[m];
     const i = this.index();
-    if (i < 0) return 'Elegí un modo arriba y presioná ▶ Play. Fijate a cuántos hosts (y a cuáles) le llega el paquete en cada caso.';
-    return i === 0 ? this.cfg().intro : this.cfg().send;
+    if (i < 0) return t.idle;
+    return i === 0 ? t.intro[m] : t.send[m];
   });
 
   private ease(t: number): number {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { injectText } from '../../i18n';
 
 interface Parsed {
   ok: boolean;
@@ -8,8 +9,10 @@ interface Parsed {
   d: number;
   prefix: number;
   netInt: number; // dirección de red base (host bits en 0)
-  err?: string;
+  err?: ParseError;
 }
+
+type ParseError = 'format' | 'octet' | 'prefix';
 
 interface SubnetRow {
   idx: number;
@@ -28,6 +31,64 @@ interface Bit {
   gap: boolean; // punto separador tras el bit (fin de octeto)
 }
 
+const ES = {
+  title: '🧮 Subnetting interactivo: pedís N subredes, se pintan los bits',
+  caption: 'Cuántos bits “pedís prestados” a la parte de host, y cómo queda cada subred.',
+  base: 'Red base (CIDR)',
+  wanted: 'Subredes que necesito',
+  errs: {
+    format: 'Formato inválido. Usá algo como 192.168.1.0/24',
+    octet: 'Cada octeto debe estar entre 0 y 255.',
+    prefix: 'El prefijo base debe estar entre /1 y /30.',
+  } as Record<ParseError, string>,
+  tooMany: (want: number, prefix: number, newPrefix: number) =>
+    `No entran ${want} subredes en un /${prefix}: harían falta /${newPrefix} (más de 32 bits).`,
+  borrowed: (n: number) => `🔑 <b>${n}</b> bit${n === 1 ? '' : 's'} prestado${n === 1 ? '' : 's'}`,
+  subnets: (n: number, b: number) => `🧩 <b>${n}</b> subredes (2<sup>${b}</sup>)`,
+  hosts: (n: number) => `💻 <b>${n}</b> hosts útiles c/u`,
+  block: (n: number) => `bloque de ${n} direcciones`,
+  bitsOf: 'Bits de la subred',
+  net: 'red',
+  bc: 'broadcast',
+  legNet: (n: number) => `red original (${n} bits)`,
+  legSub: (n: number) => `subred (${n} prestados)`,
+  legHost: (n: number) => `host (${n} bits)`,
+  note: 'La <b>dirección de red</b> = host bits todos en <b>0</b>; el <b>broadcast</b> = host bits todos en <b>1</b>. Esos 2 no se asignan a máquinas → por eso “−2” en los hosts útiles.',
+  subnetsOf: 'Subredes de',
+  cols: ['#', 'red / CIDR', 'rango de hosts', 'broadcast'],
+  more: (n: number) => `… y ${n} subredes más (mismo patrón)`,
+  tip: '🎯 Para el oral: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta con la máscara más larga (la más específica).',
+};
+
+const EN: typeof ES = {
+  title: '🧮 Interactive subnetting: ask for N subnets, the bits light up',
+  caption: 'How many bits you “borrow” from the host part, and what each subnet looks like.',
+  base: 'Base network (CIDR)',
+  wanted: 'Subnets I need',
+  errs: {
+    format: 'Invalid format. Use something like 192.168.1.0/24',
+    octet: 'Each octet must be between 0 and 255.',
+    prefix: 'The base prefix must be between /1 and /30.',
+  },
+  tooMany: (want, prefix, newPrefix) =>
+    `${want} subnets don’t fit in a /${prefix}: you would need a /${newPrefix} (more than 32 bits).`,
+  borrowed: (n) => `🔑 <b>${n}</b> bit${n === 1 ? '' : 's'} borrowed`,
+  subnets: (n, b) => `🧩 <b>${n}</b> subnets (2<sup>${b}</sup>)`,
+  hosts: (n) => `💻 <b>${n}</b> usable hosts each`,
+  block: (n) => `block of ${n} addresses`,
+  bitsOf: 'Bits of subnet',
+  net: 'network',
+  bc: 'broadcast',
+  legNet: (n) => `original network (${n} bits)`,
+  legSub: (n) => `subnet (${n} borrowed)`,
+  legHost: (n) => `host (${n} bits)`,
+  note: 'The <b>network address</b> = host bits all <b>0</b>; the <b>broadcast</b> = host bits all <b>1</b>. Those 2 are not assigned to machines → hence the “−2” in usable hosts.',
+  subnetsOf: 'Subnets of',
+  cols: ['#', 'network / CIDR', 'host range', 'broadcast'],
+  more: (n) => `… and ${n} more subnets (same pattern)`,
+  tip: '🎯 For the oral exam: subnetting is <b>stealing bits from the host to create hierarchy</b>. Each borrowed bit <b>doubles</b> the number of subnets and <b>halves</b> the hosts. The router uses <b>Longest Prefix Match</b>: the route with the longest mask (the most specific one) wins.',
+};
+
 @Component({
   selector: 'app-subnet-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,14 +96,14 @@ interface Bit {
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🧮 Subnetting interactivo: pedís N subredes, se pintan los bits</div>
-          <div class="caption">Cuántos bits “pedís prestados” a la parte de host, y cómo queda cada subred.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
       </div>
 
       <div class="ctlbar">
         <label class="fld">
-          <span>Red base (CIDR)</span>
+          <span>{{ t().base }}</span>
           <input class="ipin" [value]="baseInput()" (input)="onBase($event)" spellcheck="false" />
         </label>
         <div class="presets">
@@ -51,7 +112,7 @@ interface Bit {
           }
         </div>
         <label class="fld">
-          <span>Subredes que necesito</span>
+          <span>{{ t().wanted }}</span>
           <div class="stepper">
             <button class="sbtn" (click)="bump(-1)">−</button>
             <span class="snum">{{ wanted() }}</span>
@@ -62,24 +123,24 @@ interface Bit {
 
       @if (parsed(); as base) {
         @if (!base.ok) {
-          <div class="badge err">⚠️ {{ base.err }}</div>
+          <div class="badge err">⚠️ {{ t().errs[base.err!] }}</div>
         } @else if (calc(); as c) {
           @if (!c.valid) {
-            <div class="badge err">⚠️ {{ c.msg }}</div>
+            <div class="badge err">⚠️ {{ t().tooMany(c.want, c.prefix, c.newPrefix) }}</div>
           } @else {
             <div class="summary">
               <div class="pill">/{{ base.prefix }} → <b>/{{ c.newPrefix }}</b></div>
-              <div class="pill">🔑 <b>{{ c.borrowed }}</b> bit{{ c.borrowed === 1 ? '' : 's' }} prestado{{ c.borrowed === 1 ? '' : 's' }}</div>
-              <div class="pill">🧩 <b>{{ c.count }}</b> subredes (2<sup>{{ c.borrowed }}</sup>)</div>
-              <div class="pill">💻 <b>{{ c.hosts >= 0 ? c.hosts : 0 }}</b> hosts útiles c/u</div>
-              <div class="pill dim">bloque de {{ c.block }} direcciones</div>
+              <div class="pill" [innerHTML]="t().borrowed(c.borrowed)"></div>
+              <div class="pill" [innerHTML]="t().subnets(c.count, c.borrowed)"></div>
+              <div class="pill" [innerHTML]="t().hosts(c.hosts >= 0 ? c.hosts : 0)"></div>
+              <div class="pill dim">{{ t().block(c.block) }}</div>
             </div>
 
             <div class="board">
               <div class="bitpanel">
-                <div class="bphead">Bits de la subred <b>#{{ sel() }}</b> ({{ selRow(c)?.cidr }})</div>
+                <div class="bphead">{{ t().bitsOf }} <b>#{{ sel() }}</b> ({{ selRow(c)?.cidr }})</div>
                 <div class="bitrow">
-                  <span class="blab">red</span>
+                  <span class="blab">{{ t().net }}</span>
                   <div class="bits">
                     @for (bit of netBits(base, c); track $index) {
                       <span class="bit" [class]="bit.region" [class.gap]="bit.gap">{{ bit.v }}</span>
@@ -87,7 +148,7 @@ interface Bit {
                   </div>
                 </div>
                 <div class="bitrow">
-                  <span class="blab">broadcast</span>
+                  <span class="blab">{{ t().bc }}</span>
                   <div class="bits">
                     @for (bit of bcBits(base, c); track $index) {
                       <span class="bit" [class]="bit.region" [class.gap]="bit.gap">{{ bit.v }}</span>
@@ -95,19 +156,16 @@ interface Bit {
                   </div>
                 </div>
                 <div class="legend">
-                  <span><i class="sw net"></i> red original ({{ base.prefix }} bits)</span>
-                  <span><i class="sw sub"></i> subred ({{ c.borrowed }} prestados)</span>
-                  <span><i class="sw host"></i> host ({{ 32 - c.newPrefix }} bits)</span>
+                  <span><i class="sw net"></i> {{ t().legNet(base.prefix) }}</span>
+                  <span><i class="sw sub"></i> {{ t().legSub(c.borrowed) }}</span>
+                  <span><i class="sw host"></i> {{ t().legHost(32 - c.newPrefix) }}</span>
                 </div>
-                <div class="note">
-                  La <b>dirección de red</b> = host bits todos en <b>0</b>; el <b>broadcast</b> = host bits todos en <b>1</b>.
-                  Esos 2 no se asignan a máquinas → por eso “−2” en los hosts útiles.
-                </div>
+                <div class="note" [innerHTML]="t().note"></div>
               </div>
 
               <div class="tblpanel">
-                <div class="tphead">Subredes de {{ base.a }}.{{ base.b }}.{{ base.c }}.{{ base.d }}/{{ base.prefix }}</div>
-                <div class="srow th"><span>#</span><span>red / CIDR</span><span>rango de hosts</span><span>broadcast</span></div>
+                <div class="tphead">{{ t().subnetsOf }} {{ base.a }}.{{ base.b }}.{{ base.c }}.{{ base.d }}/{{ base.prefix }}</div>
+                <div class="srow th">@for (h of t().cols; track h) {<span>{{ h }}</span>}</div>
                 @for (r of visibleRows(c); track r.idx) {
                   <div class="srow" [class.sel]="r.idx === sel()" (click)="sel.set(r.idx)">
                     <span class="si">{{ r.idx }}</span>
@@ -117,16 +175,12 @@ interface Bit {
                   </div>
                 }
                 @if (c.count > visibleRows(c).length) {
-                  <div class="more">… y {{ c.count - visibleRows(c).length }} subredes más (mismo patrón)</div>
+                  <div class="more">{{ t().more(c.count - visibleRows(c).length) }}</div>
                 }
               </div>
             </div>
 
-            <div class="tip">
-              🎯 Para el oral: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la
-              cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta
-              con la máscara más larga (la más específica).
-            </div>
+            <div class="tip" [innerHTML]="t().tip"></div>
           }
         }
       }
@@ -156,7 +210,7 @@ interface Bit {
 
     .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .pill { background: #10151f; border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 0.85rem; color: var(--text); }
-    .pill b { color: #ffd54f; } .pill sup { font-size: 0.6em; } .pill.dim { color: var(--text-dim); }
+    .pill ::ng-deep b { color: #ffd54f; } .pill ::ng-deep sup { font-size: 0.6em; } .pill.dim { color: var(--text-dim); }
 
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
     .bitpanel { flex: 1; min-width: 300px; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
@@ -176,7 +230,7 @@ interface Bit {
     .sw { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
     .sw.net { background: #14335c; } .sw.sub { background: #4a3a12; } .sw.host { background: #232b3e; }
     .note { font-size: 0.72rem; color: #8b95b5; line-height: 1.55; border-top: 1px solid #232b3e; padding-top: 8px; }
-    .note b { color: #cfe3ff; }
+    .note ::ng-deep b { color: #cfe3ff; }
 
     .tblpanel { width: 380px; flex-shrink: 0; background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .tphead { font-size: 0.82rem; color: #7ee787; font-weight: 700; margin-bottom: 8px; }
@@ -192,7 +246,7 @@ interface Bit {
     .more { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 6px; }
 
     .tip { margin-top: 14px; background: rgba(88,166,255,0.08); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
-    .tip b { color: #fff; }
+    .tip ::ng-deep b { color: #fff; }
 
     @media (max-width: 760px) {
       .tblpanel { width: 100%; }
@@ -200,6 +254,7 @@ interface Bit {
   `,
 })
 export class SubnetDetail {
+  readonly t = injectText(ES, EN);
   readonly presets = ['192.168.1.0/24', '10.0.0.0/8', '172.16.0.0/16', '200.5.3.0/26'];
 
   readonly baseInput = signal('192.168.1.0/24');
@@ -230,7 +285,9 @@ export class SubnetDetail {
     if (newPrefix > 32) {
       return {
         valid: false,
-        msg: `No entran ${want} subredes en un /${base.prefix}: harían falta /${newPrefix} (más de 32 bits).`,
+        want,
+        prefix: base.prefix,
+        newPrefix,
       } as const;
     }
     const hostBits = 32 - newPrefix;
@@ -289,13 +346,13 @@ export class SubnetDetail {
   }
 
   private parse(txt: string): Parsed {
-    const bad = (err: string): Parsed => ({ ok: false, a: 0, b: 0, c: 0, d: 0, prefix: 0, netInt: 0, err });
+    const bad = (err: ParseError): Parsed => ({ ok: false, a: 0, b: 0, c: 0, d: 0, prefix: 0, netInt: 0, err });
     const m = txt.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
-    if (!m) return bad('Formato inválido. Usá algo como 192.168.1.0/24');
+    if (!m) return bad('format');
     const oct = [+m[1], +m[2], +m[3], +m[4]];
-    if (oct.some((o) => o > 255)) return bad('Cada octeto debe estar entre 0 y 255.');
+    if (oct.some((o) => o > 255)) return bad('octet');
     const prefix = +m[5];
-    if (prefix < 1 || prefix > 30) return bad('El prefijo base debe estar entre /1 y /30.');
+    if (prefix < 1 || prefix > 30) return bad('prefix');
     const ipInt = ((oct[0] * 256 + oct[1]) * 256 + oct[2]) * 256 + oct[3];
     const hostBits = 32 - prefix;
     const netInt = Math.floor(ipInt / Math.pow(2, hostBits)) * Math.pow(2, hostBits);

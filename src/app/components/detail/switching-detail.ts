@@ -274,7 +274,7 @@ const EN: typeof ES = {
     .calc { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 12px; height: 100%; display: flex; flex-direction: column; }
     .chead { font-weight: 700; font-size: 0.82rem; color: #ffd54f; margin-bottom: 8px; }
     .cline { font-size: 0.76rem; color: var(--text); line-height: 1.5; margin-bottom: 10px; }
-    .cline b { color: #79c0ff; }
+    .cline ::ng-deep b { color: #79c0ff; }
     .ccmp { display: flex; gap: 8px; }
     .cc { flex: 1; background: #1a2132; border: 1px solid #2d3750; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 3px; text-align: center; opacity: 0.55; transition: opacity 0.3s, border-color 0.3s; }
     .cc.on { opacity: 1; border-color: #7c3aed; }
@@ -284,7 +284,7 @@ const EN: typeof ES = {
     .ccv small { font-size: 0.5rem; color: #5c6a8e; }
     .ccn { font-size: 0.58rem; color: #5c6a8e; line-height: 1.35; }
     .cnote { margin-top: auto; padding-top: 10px; font-size: 0.68rem; color: #8b95b5; line-height: 1.5; }
-    .cnote b { color: #7ee787; }
+    .cnote ::ng-deep b { color: #7ee787; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }

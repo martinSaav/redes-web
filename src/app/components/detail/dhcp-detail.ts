@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -72,6 +74,60 @@ const CFG_ROWS: CfgRow[] = [
   { k: 'lease', v: '24 h (renovable)' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔌 DHCP en detalle: DORA + la config que se completa sola',
+  caption: 'Plug and play: de "no sé ni quién soy" a totalmente configurado, en 4 mensajes.',
+  client: '💻 Cliente',
+  server: '🗄 Servidor DHCP',
+  serverSub: 'a menudo, el propio router',
+  other: '💻 Otro host',
+  otherSub: 'también escucha el broadcast',
+  cfg: '📝 Config del cliente',
+  cfgFoot: 'antes de vencer el lease, renueva con un REQUEST directo · en redes grandes: relay agent',
+  offered: '(ofrecido)',
+  noIp: 'sin IP (0.0.0.0)',
+  /** card texts and config labels that change with the language (Spanish is the key) */
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>DORA</strong>: Discover, Offer, Request, Ack — todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones — por eso los servers usan IP fija o DNS dinámico.',
+  idle: 'Presioná ▶ Play y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔌 DHCP in detail: DORA + the config that fills itself in',
+  caption: 'Plug and play: from "I don’t even know who I am" to fully configured, in 4 messages.',
+  client: '💻 Client',
+  server: '🗄 DHCP server',
+  serverSub: 'often, the router itself',
+  other: '💻 Another host',
+  otherSub: 'also hears the broadcast',
+  cfg: '📝 Client config',
+  cfgFoot: 'before the lease expires, it renews with a direct REQUEST · in large networks: relay agent',
+  offered: '(offered)',
+  noIp: 'no IP (0.0.0.0)',
+  words: {
+    '❓ src 0.0.0.0 — sin identidad': '❓ src 0.0.0.0 — no identity',
+    '🤷 no soy servidor DHCP': '🤷 I’m not a DHCP server',
+    'REQUEST · "quiero 192.168.1.10"': 'REQUEST · "I want 192.168.1.10"',
+    'ACK ✔ — configuración confirmada': 'ACK ✔ — configuration confirmed',
+    máscara: 'mask',
+    'DNS local': 'local DNS',
+    '24 h (renovable)': '24 h (renewable)',
+  },
+  steps: [
+    'The client just connected: <strong>it has no IP</strong> (look at its panel: all empty). It can only speak in <strong>broadcast</strong> — and that is what it does.',
+    '1. <strong>DISCOVER</strong>: UDP 68→67, source IP 0.0.0.0, destination 255.255.255.255, MAC FF:FF:FF:FF:FF:FF + a <strong>transaction ID</strong> to match replies. It reaches EVERYONE on the LAN.',
+    'The other host receives it (it was a broadcast), sees it is not a DHCP server and <strong>drops</strong> it. The server, on the other hand, prepares an offer…',
+    '2. <strong>OFFER</strong>: an IP with its <strong>lease</strong> (a loan for a limited time) + mask + gateway + DNS. Look at the panel: these are <strong>offered</strong> values, not confirmed yet. There could be SEVERAL servers making offers.',
+    '3. <strong>REQUEST</strong>, also in broadcast: the client picks ONE offer and formally requests it — and along the way the other DHCP servers learn they were not chosen and release their offers.',
+    '4. <strong>ACK</strong>: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
+  ],
+  done: '<strong>DORA</strong>: Discover, Offer, Request, Ack — all over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions — that is why servers use a fixed IP or dynamic DNS.',
+  idle: 'Press ▶ Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
+};
+
 @Component({
   selector: 'app-dhcp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,13 +135,13 @@ const CFG_ROWS: CfgRow[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔌 DHCP en detalle: DORA + la config que se completa sola</div>
-          <div class="caption">Plug and play: de "no sé ni quién soy" a totalmente configurado, en 4 mensajes.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -104,32 +160,32 @@ const CFG_ROWS: CfgRow[] = [
           </svg>
 
           <div class="node clin" [class.active]="active(cli)" [style.left.%]="cli.x" [style.top.%]="cli.y">
-            <strong>💻 Cliente</strong><small>{{ cliSub() }}</small>
+            <strong>{{ t().client }}</strong><small>{{ cliSub() }}</small>
           </div>
           <div class="node srvn" [class.active]="active(srv)" [style.left.%]="srv.x" [style.top.%]="srv.y">
-            <strong>🗄 Servidor DHCP</strong><small>a menudo, el propio router</small>
+            <strong>{{ t().server }}</strong><small>{{ t().serverSub }}</small>
           </div>
           <div class="node otron" [class.active]="active(otro)" [style.left.%]="otro.x" [style.top.%]="otro.y">
-            <strong>💻 Otro host</strong><small>también escucha el broadcast</small>
+            <strong>{{ t().other }}</strong><small>{{ t().otherSub }}</small>
           </div>
 
           @for (c of cards(); track $index) {
             <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color" [style.box-shadow]="'0 0 14px ' + c.color + '55'">
-              {{ c.text }}
+              {{ t().words[c.text] ?? c.text }}
             </div>
           }
         </div>
 
         <div class="table">
-          <div class="thead">📝 Config del cliente</div>
+          <div class="thead">{{ t().cfg }}</div>
           @for (r of cfgRows(); track r.k) {
             <div class="trow" [class.flash]="r.flash" [class.offered]="r.offered">
-              <span class="k">{{ r.k }}</span>
+              <span class="k">{{ t().words[r.k] ?? r.k }}</span>
               <span class="v">{{ r.v }}</span>
             </div>
           }
-          <div class="tfoot">antes de vencer el lease, renueva con un REQUEST directo · en redes grandes: relay agent</div>
+          <div class="tfoot">{{ t().cfgFoot }}</div>
         </div>
       </div>
 
@@ -221,6 +277,8 @@ const CFG_ROWS: CfgRow[] = [
   `,
 })
 export class DhcpDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly cli = CLI;
   readonly srv = SRV;
@@ -261,17 +319,18 @@ export class DhcpDetail extends SteppedAnim implements OnDestroy {
 
   readonly cfgRows = computed(() => {
     const st = this.cfgState();
+    const t = this.t();
     const i = this.index();
     const justConfirmed = !this.finished() && i >= 0 && STEPS[i].cfg === 'confirmed' && this.progress() >= 1;
     return CFG_ROWS.map((r) => ({
       k: r.k,
-      v: st === 'none' ? '—' : st === 'offered' ? r.v + ' (ofrecido)' : r.v,
+      v: st === 'none' ? '—' : (t.words[r.v] ?? r.v) + (st === 'offered' ? ' ' + t.offered : ''),
       offered: st === 'offered',
       flash: justConfirmed,
     }));
   });
 
-  readonly cliSub = computed(() => (this.cfgState() === 'confirmed' ? '192.168.1.10 ✔' : 'sin IP (0.0.0.0)'));
+  readonly cliSub = computed(() => (this.cfgState() === 'confirmed' ? '192.168.1.10 ✔' : this.t().noIp));
 
   active(p: Pos): boolean {
     const i = this.index();
@@ -282,12 +341,11 @@ export class DhcpDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>DORA</strong>: Discover, Offer, Request, Ack — todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones — por eso los servers usan IP fija o DNS dinámico.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

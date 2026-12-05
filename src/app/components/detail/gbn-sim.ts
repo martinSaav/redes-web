@@ -244,7 +244,7 @@ type Text = typeof ES;
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .title { font-weight: 700; font-size: 1.02rem; color: #fff; }
     .caption { color: var(--text-dim); font-size: 0.85rem; margin-top: 2px; max-width: 460px; }
-    .caption strong { color: #ffd54f; }
+    .caption ::ng-deep strong { color: #ffd54f; }
     .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .mode { display: flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
     .mode button { background: transparent; color: var(--text-dim); border: none; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-weight: 700; font-size: 0.88rem; }

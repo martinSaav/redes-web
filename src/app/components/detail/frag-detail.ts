@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -59,6 +61,68 @@ const FRAG_ROWS = [
   { n: 'frag 3', bytes: '1.040 B', id: '777', off: '370', mf: '0' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '✂️ Fragmentación IP: 4.000 bytes contra un MTU de 1.500',
+  caption: 'Identifier + offset + flag MF — y la regla de oro: reensambla SOLO el destino.',
+  mtu1: 'MTU 4.000 ✔',
+  mtu2: 'MTU 1.500 ⚠',
+  src: '💻 Origen',
+  srcSub: 'datagrama 4.000 B',
+  r1Sub: 'acá se fragmenta',
+  dst: '🖥 Destino',
+  dstSub: 'único que reensambla',
+  reassembled: '🧩 reensamblado ✔',
+  table: '✂️ Fragmentos (en R1)',
+  thousands: '.',
+  tableEmpty: '(todavía viaja entero)',
+  tableFoot:
+    'offset en unidades de <strong>8 bytes</strong> (1480 ÷ 8 = 185) · si falta UN fragmento, se descarta TODO (y TCP repone) · <strong>IPv6 no fragmenta en routers</strong>: ICMPv6 "Packet Too Big" → el origen ajusta (Path MTU Discovery)',
+  texts: STEPS.map((s) => s.text),
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Reensamblado completo en el destino.</strong> Los 3 campos que lo hacen posible: <strong>identifier</strong> (mismo datagrama), <strong>offset</strong> (posición, en unidades de 8 bytes) y <strong>MF</strong> (¿viene más?). Si un fragmento se pierde, se descarta el datagrama ENTERO — y TCP lo repone completo. <strong>IPv6 eliminó la fragmentación en routers</strong>: el origen ajusta con Path MTU Discovery.',
+  idle: 'Presioná ▶ Play: un datagrama de 4.000 bytes se topa con un enlace de MTU 1.500 — mirá la tabla de fragmentos que arma R1.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '✂️ IP fragmentation: 4,000 bytes against an MTU of 1,500',
+  caption: 'Identifier + offset + MF flag — and the golden rule: ONLY the destination reassembles.',
+  mtu1: 'MTU 4,000 ✔',
+  mtu2: 'MTU 1,500 ⚠',
+  src: '💻 Source',
+  srcSub: '4,000 B datagram',
+  r1Sub: 'fragments here',
+  dst: '🖥 Destination',
+  dstSub: 'the only one that reassembles',
+  reassembled: '🧩 reassembled ✔',
+  table: '✂️ Fragments (at R1)',
+  thousands: ',',
+  tableEmpty: '(still traveling whole)',
+  tableFoot:
+    'offset in units of <strong>8 bytes</strong> (1480 ÷ 8 = 185) · if ONE fragment is missing, EVERYTHING is discarded (and TCP resends it) · <strong>IPv6 does not fragment at routers</strong>: ICMPv6 "Packet Too Big" → the source adjusts (Path MTU Discovery)',
+  texts: [
+    '📦 datagram · 4,000 B · id=777',
+    '📦 4,000 B',
+    '✂️ fragmenting…',
+    'frag 1 · offset 0 · MF=1',
+    'frag 2 · offset 185 · MF=1',
+    'frag 3 · offset 370 · MF=0',
+    '🧩 reassembling…',
+  ],
+  steps: [
+    'The source builds a <strong>4,000-byte</strong> datagram (20 of header + 3,980 of data), with <strong>identifier = 777</strong>. The first link can carry it (MTU 4,000)…',
+    'It travels whole up to R1. But the <strong>NEXT link is Ethernet: MTU 1,500</strong> — the datagram does not fit.',
+    'R1 <strong>FRAGMENTS</strong> it into 3 datagrams (table →): all with the <strong>same identifier 777</strong>, each with its <strong>offset</strong> (position of its data, in units of 8 bytes: 1480/8 = 185) and the <strong>MF</strong> (more fragments) flag set to 1 — except the last one.',
+    'Fragment 1: bytes 0–1479, offset 0, MF=1 ("more to come"). Each fragment is a <strong>complete IP datagram</strong> with its own header.',
+    'Fragment 2: bytes 1480–2959, offset 185 (× 8 = byte 1480), MF=1. Fragments can travel over <strong>different paths</strong> and arrive out of order.',
+    'Fragment 3 (last): offset 370, <strong>MF=0</strong> ("this is the end"). With offset + MF + length, the destination knows exactly how to put it back together.',
+    '<strong>Reassembly happens ONLY at the destination host</strong> — never at intermediate routers (don’t burden the core with state and work: complexity at the edges). It gathers the 3 by identifier=777, sorts them by offset… ✔',
+  ],
+  done: '<strong>Reassembly complete at the destination.</strong> The 3 fields that make it possible: <strong>identifier</strong> (same datagram), <strong>offset</strong> (position, in units of 8 bytes) and <strong>MF</strong> (more coming?). If a fragment is lost, the WHOLE datagram is discarded — and TCP resends it in full. <strong>IPv6 removed fragmentation at routers</strong>: the source adjusts with Path MTU Discovery.',
+  idle: 'Press ▶ Play: a 4,000-byte datagram runs into a link with an MTU of 1,500 — watch the fragment table R1 builds.',
+};
+
 @Component({
   selector: 'app-frag-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,13 +130,13 @@ const FRAG_ROWS = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">✂️ Fragmentación IP: 4.000 bytes contra un MTU de 1.500</div>
-          <div class="caption">Identifier + offset + flag MF — y la regla de oro: reensambla SOLO el destino.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -90,19 +154,19 @@ const FRAG_ROWS = [
             <line [attr.x1]="r1.x" [attr.y1]="r1.y" [attr.x2]="dst.x" [attr.y2]="dst.y" />
           </svg>
 
-          <div class="linklabel" style="left: 26%; top: 34%">MTU 4.000 ✔</div>
-          <div class="linklabel warn" style="left: 64%; top: 34%">MTU 1.500 ⚠</div>
+          <div class="linklabel" style="left: 26%; top: 34%">{{ t().mtu1 }}</div>
+          <div class="linklabel warn" style="left: 64%; top: 34%">{{ t().mtu2 }}</div>
 
           <div class="node srcn" [class.active]="activeN(src)" [style.left.%]="src.x" [style.top.%]="src.y">
-            <strong>💻 Origen</strong><small>datagrama 4.000 B</small>
+            <strong>{{ t().src }}</strong><small>{{ t().srcSub }}</small>
           </div>
           <div class="node rn" [class.active]="activeN(r1)" [style.left.%]="r1.x" [style.top.%]="r1.y">
-            <strong>🧭 R1</strong><small>acá se fragmenta</small>
+            <strong>🧭 R1</strong><small>{{ t().r1Sub }}</small>
           </div>
           <div class="node dstn" [class.reok]="reassembled()" [class.active]="activeN(dst)" [style.left.%]="dst.x" [style.top.%]="dst.y">
-            <strong>🖥 Destino</strong><small>único que reensambla</small>
+            <strong>{{ t().dst }}</strong><small>{{ t().dstSub }}</small>
             @if (reassembled()) {
-              <span class="okbadge">🧩 reensamblado ✔</span>
+              <span class="okbadge">{{ t().reassembled }}</span>
             }
           </div>
 
@@ -115,12 +179,12 @@ const FRAG_ROWS = [
         </div>
 
         <div class="table">
-          <div class="thead">✂️ Fragmentos (en R1)</div>
+          <div class="thead">{{ t().table }}</div>
           <div class="trow th"><span></span><span>bytes</span><span>id</span><span>offset</span><span>MF</span><span></span></div>
           @for (r of fragRows(); track r.n) {
             <div class="trow" [class.flash]="r.flash">
               <span class="fn">{{ r.n }}</span>
-              <span>{{ r.bytes }}</span>
+              <span>{{ r.bytes.replace('.', t().thousands) }}</span>
               <span class="id">{{ r.id }}</span>
               <span class="off">{{ r.off }}</span>
               <span class="mf">{{ r.mf }}</span>
@@ -128,12 +192,9 @@ const FRAG_ROWS = [
             </div>
           }
           @if (fragRows().length === 0) {
-            <div class="tempty">(todavía viaja entero)</div>
+            <div class="tempty">{{ t().tableEmpty }}</div>
           }
-          <div class="tfoot">
-            offset en unidades de <strong>8 bytes</strong> (1480 ÷ 8 = 185) · si falta UN fragmento, se descarta TODO (y TCP repone) ·
-            <strong>IPv6 no fragmenta en routers</strong>: ICMPv6 "Packet Too Big" → el origen ajusta (Path MTU Discovery)
-          </div>
+          <div class="tfoot" [innerHTML]="t().tableFoot"></div>
         </div>
       </div>
 
@@ -215,7 +276,7 @@ const FRAG_ROWS = [
     .ok { color: #7ee787; font-weight: 900; }
     .tempty { color: #5c6a8e; font-size: 0.72rem; font-style: italic; padding: 8px; }
     .tfoot { margin-top: auto; color: #5c6a8e; font-size: 0.6rem; padding-top: 8px; line-height: 1.55; }
-    .tfoot strong { color: #8b95b5; }
+    .tfoot ::ng-deep strong { color: #8b95b5; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -235,6 +296,8 @@ const FRAG_ROWS = [
   `,
 })
 export class FragDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly src = SRC;
   readonly r1 = R1;
@@ -256,7 +319,7 @@ export class FragDetail extends SteppedAnim implements OnDestroy {
     const s = STEPS[i];
     const p = this.ease(this.progress());
     return {
-      text: s.text,
+      text: this.t().texts[i],
       color: s.color ?? '#ffd54f',
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
@@ -295,12 +358,11 @@ export class FragDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Reensamblado completo en el destino.</strong> Los 3 campos que lo hacen posible: <strong>identifier</strong> (mismo datagrama), <strong>offset</strong> (posición, en unidades de 8 bytes) y <strong>MF</strong> (¿viene más?). Si un fragmento se pierde, se descarta el datagrama ENTERO — y TCP lo repone completo. <strong>IPv6 eliminó la fragmentación en routers</strong>: el origen ajusta con Path MTU Discovery.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: un datagrama de 4.000 bytes se topa con un enlace de MTU 1.500 — mirá la tabla de fragmentos que arma R1.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

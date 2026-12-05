@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 interface Pos {
   x: number;
@@ -81,6 +83,56 @@ const TABLE_ROWS = [
   { priv: '192.168.0.11 : 3345', pub: '200.1.2.3 : 5002' },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔀 NAT en detalle: headers reescritos + tabla de traducción viva',
+  caption: 'Seguí los campos src/dst del datagrama: lo viejo se tacha, lo nuevo aparece en verde.',
+  private: 'red privada 192.168.0.0/24',
+  natSub: 'pública: 200.1.2.3',
+  server: 'Servidor',
+  table: '📋 Tabla NAT',
+  cols: ['privado', 'público'],
+  tableEmpty: '(vacía — todavía no salió nada)',
+  /** packet card titles (Spanish is the key) */
+  words: {} as Record<string, string>,
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).',
+  idle: 'Presioná ▶ Play — y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔀 NAT in detail: rewritten headers + a live translation table',
+  caption: 'Follow the src/dst fields of the datagram: the old value is struck through, the new one appears in green.',
+  private: 'private network 192.168.0.0/24',
+  natSub: 'public: 200.1.2.3',
+  server: 'Server',
+  table: '📋 NAT table',
+  cols: ['private', 'public'],
+  tableEmpty: '(empty — nothing has gone out yet)',
+  words: {
+    'datagrama · host 1': 'datagram · host 1',
+    'datagrama · host 2': 'datagram · host 2',
+    'respuesta del server': 'server reply',
+  },
+  steps: [
+    'The private host builds the datagram: source = its private IP <strong>192.168.0.10</strong> + ephemeral port <strong>3345</strong>. That address does NOT route on the Internet (the 192.168/16 range).',
+    'It travels to its default gateway: the <strong>NAT router</strong>.',
+    'The NAT <strong>rewrites the SOURCE</strong> → 200.1.2.3:<strong>5001</strong> and writes the row into its translation table (look at the table →). It also recomputes the IP and TCP/UDP checksums.',
+    'It goes out to the Internet with the public IP. The server <strong>has no way of knowing</strong> there is a whole private network behind it.',
+    'The server replies by swapping the pairs: destination = <strong>200.1.2.3:5001</strong> (the only face it knows).',
+    'The reply comes back and knocks on the NAT router’s door.',
+    'The NAT looks up port <strong>5001</strong> in its table (highlighted row) and <strong>rewrites the DESTINATION</strong> back to the private pair.',
+    'It delivers to the right host. For host 1, the NAT was <strong>completely invisible</strong>.',
+    'Now <strong>host 2</strong> opens a connection using the <strong>SAME private port 3345</strong>! How does the NAT avoid mixing up the replies for the two?',
+    'Host 2’s datagram reaches the NAT…',
+    'The NAT assigns it a <strong>DIFFERENT public port: 5002</strong>. The 16-bit port is THE key to disambiguate: ~64K simultaneous connections with ONE public IP.',
+    'Both connections share the public IP 200.1.2.3 but with different ports: the table resolves all the return traffic.',
+  ],
+  done: '<strong>That is NAT</strong>: the whole private network multiplexed over one public IP using ports. Exam drawbacks: it breaks the <strong>end-to-end</strong> model (nobody can start a connection inwards without port forwarding) and it <strong>"violates" layering</strong> (a network device manipulating transport ports).',
+  idle: 'Press ▶ Play — and keep an eye on the src/dst fields of the card and the table on the right.',
+};
+
 @Component({
   selector: 'app-nat-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,13 +140,13 @@ const TABLE_ROWS = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔀 NAT en detalle: headers reescritos + tabla de traducción viva</div>
-          <div class="caption">Seguí los campos src/dst del datagrama: lo viejo se tacha, lo nuevo aparece en verde.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -108,7 +160,7 @@ const TABLE_ROWS = [
       <div class="board">
         <div class="canvas">
           <!-- zona privada / pública -->
-          <div class="zone private">red privada 192.168.0.0/24</div>
+          <div class="zone private">{{ t().private }}</div>
           <div class="zone public">Internet</div>
           <div class="divider"></div>
 
@@ -120,16 +172,16 @@ const TABLE_ROWS = [
             <strong>Host 2</strong><small>192.168.0.11</small>
           </div>
           <div class="node natbox" [class.active]="nodeActive(natPos)" [style.left.%]="natPos.x" [style.top.%]="natPos.y">
-            <strong>Router NAT</strong><small>pública: 200.1.2.3</small>
+            <strong>Router NAT</strong><small>{{ t().natSub }}</small>
           </div>
           <div class="node srv" [class.active]="nodeActive(srvPos)" [style.left.%]="srvPos.x" [style.top.%]="srvPos.y">
-            <strong>Servidor</strong><small>128.119.40.186</small>
+            <strong>{{ t().server }}</strong><small>128.119.40.186</small>
           </div>
 
           <!-- tarjeta del paquete -->
           @if (card(); as c) {
             <div class="packet" [class.back]="c.back" [style.left.%]="c.x" [style.top.%]="c.y">
-              <div class="ptitle">{{ c.title }}</div>
+              <div class="ptitle">{{ t().words[c.title] ?? c.title }}</div>
               <div class="pfield">
                 <span class="k">src</span>
                 @if (c.srcOld && showRewrite()) {
@@ -154,10 +206,10 @@ const TABLE_ROWS = [
 
         <!-- tabla NAT -->
         <div class="table">
-          <div class="thead">📋 Tabla NAT</div>
+          <div class="thead">{{ t().table }}</div>
           <div class="trow th">
-            <span>privado</span>
-            <span>público</span>
+            <span>{{ t().cols[0] }}</span>
+            <span>{{ t().cols[1] }}</span>
           </div>
           @for (r of tableRows(); track $index) {
             <div class="trow" [class.flash]="r.flash">
@@ -166,7 +218,7 @@ const TABLE_ROWS = [
             </div>
           }
           @if (tableRows().length === 0) {
-            <div class="tempty">(vacía — todavía no salió nada)</div>
+            <div class="tempty">{{ t().tableEmpty }}</div>
           }
         </div>
       </div>
@@ -269,6 +321,8 @@ const TABLE_ROWS = [
   `,
 })
 export class NatDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly host1 = HOST1;
   readonly host2 = HOST2;
@@ -324,12 +378,11 @@ export class NatDetail extends SteppedAnim implements OnDestroy {
   }
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play — y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

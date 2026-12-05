@@ -302,9 +302,9 @@ const EN: typeof ES = {
 
     .cheat { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
     .ch { font-size: 0.64rem; color: #8b95b5; line-height: 1.4; padding-left: 8px; border-left: 3px solid #2d3750; }
-    .ch b { font-weight: 700; }
-    .ch.ss { border-color: #2ea043; } .ch.ss b { color: #7ee787; }
-    .ch.ca { border-color: #1f6feb; } .ch.ca b { color: #79c0ff; }
+    .ch ::ng-deep b { font-weight: 700; }
+    .ch.ss { border-color: #2ea043; } .ch.ss ::ng-deep b { color: #7ee787; }
+    .ch.ca { border-color: #1f6feb; } .ch.ca ::ng-deep b { color: #79c0ff; }
     .ch.cut { border-color: #a78bfa; color: #b8a3e0; }
 
     .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 0.8rem; color: var(--text-dim); }

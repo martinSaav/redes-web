@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 /* Las tres implementaciones del switching fabric (Kurose 4.2.2):
    por memoria (1ª gen), por bus (2ª gen) y por crossbar / red de interconexión (3ª gen). */
@@ -112,6 +114,95 @@ const XBAR: FStep[] = [
   },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔀 El switching fabric: memoria, bus y crossbar',
+  caption: 'Las tres generaciones y el cuello de botella de cada una.',
+  modes: ['1· Memoria', '2· Bus', '3· Crossbar'],
+  cpu: '🖥 CPU + memoria',
+  cpuSub: 'del sistema',
+  sysBus: 'bus del sistema<br><b>×2 por paquete</b>',
+  sharedBus: 'bus compartido<br><b>1 paquete a la vez</b>',
+  grid: 'matriz de 2N buses · los puntos son los <b>cruces</b>',
+  inPort: 'E',
+  outPort: 'S',
+  cmpHead: '📊 Las tres generaciones',
+  cmpCols: ['fabric', 'cómo mueve el paquete', 'cuello de botella'],
+  cmpRows: [
+    ['Memoria', 'el <b>procesador</b> lo copia a RAM y de RAM a la salida', 'cruza el bus <b>2 veces</b> → tasa ≤ <b>B/2</b>; sin paralelismo'],
+    ['Bus', 'entrada → salida <b>directo</b>, sin el procesador', 'bus <b>compartido</b>: 1 paquete a la vez'],
+    ['Crossbar', 'matriz de <b>2N buses</b> con puntos de cruce', 'paralelo · <b>no bloqueante</b> salvo misma salida'],
+  ],
+  cmpNote: 'Para escalar más: se <b>parte el paquete en celdas de longitud fija</b> (conmutar celdas fijas es más rápido) o se ponen <b>varios fabrics en paralelo</b>.',
+  /** reasons a packet waits (Spanish is the key) */
+  words: {} as Record<string, string>,
+  steps: { mem: MEM.map((s) => s.msg), bus: BUS.map((s) => s.msg), xbar: XBAR.map((s) => s.msg) },
+  done: {
+    mem: '<strong>Por memoria</strong>: el paquete cruza el bus del sistema <strong>dos veces</strong> y todo pasa por un único procesador → tasa limitada a <strong>B/2</strong> y sin paralelismo. Pasá a <strong>2· Bus</strong>.',
+    bus: '<strong>Por bus</strong>: se elimina al procesador del camino (una sola pasada), pero el bus <strong>compartido</strong> deja pasar <strong>un paquete a la vez</strong> → la velocidad del bus es el techo del router. Pasá a <strong>3· Crossbar</strong>.',
+    xbar: '<strong>Crossbar</strong>: la matriz de 2N buses permite <strong>transferencias en paralelo</strong> → es <strong>no bloqueante</strong>, con la salvedad clave de que <strong>dos paquetes hacia la MISMA salida siguen compitiendo</strong> — y de ahí sale el <strong>HOL blocking</strong> cuando las colas quedan en la entrada.',
+  },
+  idle: 'Presioná ▶ Play. Recorré las tres generaciones en orden: cada una arregla el cuello de botella de la anterior.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔀 The switching fabric: memory, bus and crossbar',
+  caption: 'The three generations and the bottleneck of each one.',
+  modes: ['1· Memory', '2· Bus', '3· Crossbar'],
+  cpu: '🖥 CPU + system',
+  cpuSub: 'memory',
+  sysBus: 'system bus<br><b>×2 per packet</b>',
+  sharedBus: 'shared bus<br><b>1 packet at a time</b>',
+  grid: 'matrix of 2N buses · the dots are the <b>crosspoints</b>',
+  inPort: 'I',
+  outPort: 'O',
+  cmpHead: '📊 The three generations',
+  cmpCols: ['fabric', 'how it moves the packet', 'bottleneck'],
+  cmpRows: [
+    ['Memory', 'the <b>processor</b> copies it to RAM and from RAM to the output', 'crosses the bus <b>twice</b> → rate ≤ <b>B/2</b>; no parallelism'],
+    ['Bus', 'input → output <b>directly</b>, without the processor', '<b>shared</b> bus: 1 packet at a time'],
+    ['Crossbar', 'matrix of <b>2N buses</b> with crosspoints', 'parallel · <b>non-blocking</b> except for the same output'],
+  ],
+  cmpNote: 'To scale further: <b>split the packet into fixed-length cells</b> (switching fixed cells is faster) or put <b>several fabrics in parallel</b>.',
+  words: {
+    'el procesador está ocupado': 'the processor is busy',
+    'el bus está ocupado': 'the bus is busy',
+    'quiere la MISMA salida 2': 'wants the SAME output 2',
+    'bloqueado: salida ocupada': 'blocked: output busy',
+    '¡su salida está LIBRE pero no puede pasar!': 'its output is FREE but it can’t get through!',
+  },
+  steps: {
+    mem: [
+      '<strong>First-generation</strong> routers were, literally, <strong>computers with a CPU</strong>. The fabric "is" the <strong>system processor and memory</strong>: there is no dedicated hardware to move packets.',
+      '<strong>Step 1</strong>: a packet arrives at the input port. The <strong>processor copies it to system memory</strong> — the packet <strong>crosses the system bus</strong> (first pass).',
+      '<strong>Step 2</strong>: the processor looks up the table, decides the output port and <strong>copies the packet from memory to the output port</strong> — <strong>a second pass over the same bus</strong>.',
+      '👉 <strong>The bottleneck</strong>: each packet <strong>crosses the system bus TWICE</strong>. If the memory bandwidth is <strong>B</strong>, the total switching rate cannot exceed <strong>B/2</strong>.',
+      'On top of that, <strong>two transfers cannot happen at once</strong>: there is a single processor and a single memory. The second packet <strong>waits</strong>, even though its output is free.',
+    ],
+    bus: [
+      '<strong>Second generation</strong>: the processor is taken out of the path. Now the input port transfers the packet <strong>DIRECTLY</strong> to the output over a <strong>shared bus</strong>, <strong>without the routing processor stepping in</strong>.',
+      'The packet leaves the input, travels over the <strong>shared bus</strong> and goes straight to its output port. <strong>A single pass</strong> — quite a bit faster than via memory.',
+      '👉 <strong>But there is ONLY ONE bus and it is shared.</strong> A second packet arrives, from another input and to a <em>different</em> output… and even so it <strong>has to wait</strong>: the bus is already busy.',
+      'Only when the bus is released does the second one go through. Conclusion: <strong>only one packet at a time</strong> → <strong>the router’s speed is limited by the bus speed</strong>.',
+    ],
+    xbar: [
+      '<strong>Third generation</strong>: the <strong>interconnection network</strong> or <strong>crossbar</strong>. It is a <strong>matrix of 2N buses</strong> — N horizontal (one per input) and N vertical (one per output) — that meet at <strong>crosspoints</strong> the controller opens and closes.',
+      'A packet from <strong>input 1</strong> to <strong>output 2</strong>: it travels along its horizontal bus to column 2, there <strong>crosspoint (1,2) closes</strong> and it goes down the vertical bus to its output.',
+      '👉 <strong>And here is the advantage</strong>: <strong>at the same time</strong>, a packet from <strong>input 3</strong> can go to <strong>output 1</strong> using <strong>another crosspoint</strong>. Both advance <strong>IN PARALLEL</strong> without getting in each other’s way.',
+      'That is why the crossbar is called <strong>NON-BLOCKING</strong>: a packet is <strong>never</strong> blocked by another… <strong>as long as they go to DIFFERENT output ports</strong>.',
+      '⚠ <strong>The nuance exams ask about</strong>: "non-blocking" does <strong>NOT</strong> mean there are never conflicts. If <strong>two packets go to the SAME output</strong>, one of them <strong>has to wait anyway</strong> — there is only one vertical bus.',
+      'And when that conflict makes queues build up <strong>at the input</strong>, <strong>HOL blocking</strong> appears: the one in front waits for its busy output and <strong>blocks the ones behind</strong>, even though their output is free.',
+    ],
+  },
+  done: {
+    mem: '<strong>Via memory</strong>: the packet crosses the system bus <strong>twice</strong> and everything goes through a single processor → rate limited to <strong>B/2</strong> and no parallelism. Move on to <strong>2· Bus</strong>.',
+    bus: '<strong>Via a bus</strong>: the processor is removed from the path (a single pass), but the <strong>shared</strong> bus lets through <strong>one packet at a time</strong> → the bus speed is the router’s ceiling. Move on to <strong>3· Crossbar</strong>.',
+    xbar: '<strong>Crossbar</strong>: the matrix of 2N buses allows <strong>parallel transfers</strong> → it is <strong>non-blocking</strong>, with the key caveat that <strong>two packets to the SAME output still compete</strong> — and that is where <strong>HOL blocking</strong> comes from when queues stay at the input.',
+  },
+  idle: 'Press ▶ Play. Go through the three generations in order: each one fixes the bottleneck of the previous one.',
+};
+
 @Component({
   selector: 'app-fabric-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,18 +210,18 @@ const XBAR: FStep[] = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔀 El switching fabric: memoria, bus y crossbar</div>
-          <div class="caption">Las tres generaciones y el cuello de botella de cada una.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <div class="mode">
-            <button [class.on]="mode() === 'mem'" (click)="setMode('mem')">1· Memoria</button>
-            <button [class.on]="mode() === 'bus'" (click)="setMode('bus')">2· Bus</button>
-            <button [class.on]="mode() === 'xbar'" (click)="setMode('xbar')">3· Crossbar</button>
+            <button [class.on]="mode() === 'mem'" (click)="setMode('mem')">{{ t().modes[0] }}</button>
+            <button [class.on]="mode() === 'bus'" (click)="setMode('bus')">{{ t().modes[1] }}</button>
+            <button [class.on]="mode() === 'xbar'" (click)="setMode('xbar')">{{ t().modes[2] }}</button>
           </div>
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -174,21 +265,21 @@ const XBAR: FStep[] = [
         </svg>
 
         @if (mode() === 'mem') {
-          <div class="box cpu" [class.hi]="isHi('cpu')">🖥 CPU + memoria<small>del sistema</small></div>
-          <div class="buslbl" [class.hi]="isHi('bus1')">bus del sistema<br><b>×2 por paquete</b></div>
+          <div class="box cpu" [class.hi]="isHi('cpu')">{{ t().cpu }}<small>{{ t().cpuSub }}</small></div>
+          <div class="buslbl" [class.hi]="isHi('bus1')" [innerHTML]="t().sysBus"></div>
         }
         @if (mode() === 'bus') {
-          <div class="buslbl bus2" [class.hi]="isHi('bus2')">bus compartido<br><b>1 paquete a la vez</b></div>
+          <div class="buslbl bus2" [class.hi]="isHi('bus2')" [innerHTML]="t().sharedBus"></div>
         }
         @if (mode() === 'xbar') {
-          <div class="xlbl">matriz de 2N buses · los puntos son los <b>cruces</b></div>
+          <div class="xlbl" [innerHTML]="t().grid"></div>
         }
 
         @for (y of inY; track 'i' + $index; let i = $index) {
-          <div class="port in" [style.top.%]="y" [style.left.%]="xIn">E{{ i + 1 }}</div>
+          <div class="port in" [style.top.%]="y" [style.left.%]="xIn">{{ t().inPort }}{{ i + 1 }}</div>
         }
         @for (y of outY; track 'o' + $index; let i = $index) {
-          <div class="port out" [style.top.%]="y" [style.left.%]="xOut">S{{ i + 1 }}</div>
+          <div class="port out" [style.top.%]="y" [style.left.%]="xOut">{{ t().outPort }}{{ i + 1 }}</div>
         }
 
         @for (p of moving(); track p.id) {
@@ -198,7 +289,7 @@ const XBAR: FStep[] = [
         @for (w of waiting(); track w.id; let k = $index) {
           <div class="wait" [style.top.%]="inY[w.inp] + k * 9" [style.left.%]="xIn + 7">
             <span class="wp" [style.background]="w.color"></span>
-            <span class="wt">{{ w.why }}</span>
+            <span class="wt">{{ t().words[w.why] ?? w.why }}</span>
           </div>
         }
       </div>
@@ -214,21 +305,15 @@ const XBAR: FStep[] = [
       </div>
 
       <div class="cmp">
-        <div class="chead">📊 Las tres generaciones</div>
-        <div class="crow ch"><span>fabric</span><span>cómo mueve el paquete</span><span>cuello de botella</span></div>
-        <div class="crow" [class.on]="mode() === 'mem'">
-          <span class="cf">Memoria</span><span>el <b>procesador</b> lo copia a RAM y de RAM a la salida</span>
-          <span class="cb">cruza el bus <b>2 veces</b> → tasa ≤ <b>B/2</b>; sin paralelismo</span>
-        </div>
-        <div class="crow" [class.on]="mode() === 'bus'">
-          <span class="cf">Bus</span><span>entrada → salida <b>directo</b>, sin el procesador</span>
-          <span class="cb">bus <b>compartido</b>: 1 paquete a la vez</span>
-        </div>
-        <div class="crow" [class.on]="mode() === 'xbar'">
-          <span class="cf">Crossbar</span><span>matriz de <b>2N buses</b> con puntos de cruce</span>
-          <span class="cb g">paralelo · <b>no bloqueante</b> salvo misma salida</span>
-        </div>
-        <div class="hnote">Para escalar más: se <b>parte el paquete en celdas de longitud fija</b> (conmutar celdas fijas es más rápido) o se ponen <b>varios fabrics en paralelo</b>.</div>
+        <div class="chead">{{ t().cmpHead }}</div>
+        <div class="crow ch">@for (c of t().cmpCols; track c) {<span>{{ c }}</span>}</div>
+        @for (r of t().cmpRows; track $index; let i = $index) {
+          <div class="crow" [class.on]="mode() === modes[i]">
+            <span class="cf">{{ r[0] }}</span><span [innerHTML]="r[1]"></span>
+            <span class="cb" [class.g]="i === 2" [innerHTML]="r[2]"></span>
+          </div>
+        }
+        <div class="hnote" [innerHTML]="t().cmpNote"></div>
       </div>
 
       <div class="dots">
@@ -274,11 +359,11 @@ const XBAR: FStep[] = [
     .box.hi { border-color: #ffd54f; box-shadow: 0 0 16px rgba(255,213,79,0.5); }
 
     .buslbl { position: absolute; left: 53%; top: 38%; z-index: 2; font-size: 0.58rem; color: #67e8f9; line-height: 1.3; background: rgba(23,30,46,0.9); border: 1px solid #22d3ee55; border-radius: 6px; padding: 3px 7px; transition: border-color 0.3s, box-shadow 0.3s; }
-    .buslbl b { color: #22d3ee; }
+    .buslbl ::ng-deep b { color: #22d3ee; }
     .buslbl.bus2 { left: 50%; top: 58%; transform: translateX(-50%); text-align: center; }
     .buslbl.hi { border-color: #22d3ee; box-shadow: 0 0 12px rgba(34,211,238,0.35); }
     .xlbl { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; }
-    .xlbl b { color: #ffd54f; }
+    .xlbl ::ng-deep b { color: #ffd54f; }
 
     .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 5; width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid rgba(0,0,0,0.4); box-shadow: 0 0 10px rgba(255,255,255,0.35); }
 
@@ -300,8 +385,8 @@ const XBAR: FStep[] = [
     .crow:not(.ch) { background: #161d2b; border: 1px solid #232b3e; margin-bottom: 3px; opacity: 0.6; transition: opacity 0.3s, border-color 0.3s; }
     .crow.on { opacity: 1; border-color: #22d3ee88; background: #14212b; }
     .cf { font-weight: 800; color: #67e8f9; } .cb { color: #ef9a9a; } .cb.g { color: #7ee787; }
-    .crow b { color: #fff; }
-    .hnote { margin-top: 7px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.66rem; color: var(--text-dim); line-height: 1.5; } .hnote b { color: #cfe3ff; }
+    .crow ::ng-deep b { color: #fff; }
+    .hnote { margin-top: 7px; padding-top: 8px; border-top: 1px solid #232b3e; font-size: 0.66rem; color: var(--text-dim); line-height: 1.5; } .hnote ::ng-deep b { color: #cfe3ff; }
 
     .dots { display: flex; gap: 6px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
     .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel-2); cursor: pointer; padding: 0; transition: transform 0.15s; }
@@ -313,6 +398,9 @@ const XBAR: FStep[] = [
   `,
 })
 export class FabricDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
+  readonly modes: Mode[] = ['mem', 'bus', 'xbar'];
   readonly mode = signal<Mode>('mem');
   readonly steps = computed<FStep[]>(() =>
     this.mode() === 'mem' ? MEM : this.mode() === 'bus' ? BUS : XBAR,
@@ -410,19 +498,11 @@ export class FabricDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      const m = this.mode();
-      if (m === 'mem') {
-        return '<strong>Por memoria</strong>: el paquete cruza el bus del sistema <strong>dos veces</strong> y todo pasa por un único procesador → tasa limitada a <strong>B/2</strong> y sin paralelismo. Pasá a <strong>2· Bus</strong>.';
-      }
-      if (m === 'bus') {
-        return '<strong>Por bus</strong>: se elimina al procesador del camino (una sola pasada), pero el bus <strong>compartido</strong> deja pasar <strong>un paquete a la vez</strong> → la velocidad del bus es el techo del router. Pasá a <strong>3· Crossbar</strong>.';
-      }
-      return '<strong>Crossbar</strong>: la matriz de 2N buses permite <strong>transferencias en paralelo</strong> → es <strong>no bloqueante</strong>, con la salvedad clave de que <strong>dos paquetes hacia la MISMA salida siguen compitiendo</strong> — y de ahí sale el <strong>HOL blocking</strong> cuando las colas quedan en la entrada.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done[this.mode()];
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play. Recorré las tres generaciones en orden: cada una arregla el cuello de botella de la anterior.';
-    return this.steps()[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[this.mode()][i];
   });
 
   private ease(t: number): number {

@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angular/core';
 import { SteppedAnim } from './stepped';
+import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES, playLabel } from '../text';
 
 type Hl = 'term' | 'lookup' | 'fabric' | 'oqueue' | 'proc' | 'sched';
 
@@ -84,6 +86,74 @@ const PORT_ROWS = [
   { n: 2, cy: CY2 },
 ];
 
+const ES = {
+  ...COMMON_ES,
+  title: '🔧 Adentro de un router (arquitectura del Kurose, Fig. 4.4)',
+  caption: 'Puertos de entrada → switch fabric → puertos de salida, con el procesador de ruteo en el control plane.',
+  proc: '🧠 procesador de ruteo',
+  procSub: 'OSPF/BGP · o controlador SDN',
+  inPort: 'puerto de entrada',
+  outPort: 'puerto de salida',
+  term: ['term. de', 'línea'],
+  linkIn: ['enlace', '(desenc.)'],
+  lookup: ['lookup +', 'reenvío'],
+  queue: 'cola',
+  linkOut: ['enlace', '(encap.)'],
+  hol: '⛔ HOL: el 1 espera una salida ocupada y traba al 2',
+  table: '📋 Forwarding table (copiada en el puerto)',
+  cols: ['prefijo', 'salida'],
+  tableFoot: 'la escribe el <b>control plane</b>; la consulta el <b>data plane</b> en ns',
+  notesHead: '🧭 Dónde se arman las colas',
+  notes: [
+    '<b class="y">entrada</b> → HOL blocking (si el fabric es lento)',
+    '<b class="o">salida</b> → lo común: d_queue, drops',
+    '<b class="r">buffer lleno</b> → drop-tail / AQM (RED, CoDel)',
+    '<b class="g">scheduler</b> → FIFO · prioridad · RR · WFQ',
+  ],
+  steps: STEPS.map((s) => s.msg),
+  done: '<strong>El router en una frase</strong>: el <strong>data plane</strong> (entrada → fabric → salida) mueve paquetes en <strong>nanosegundos y en hardware</strong>; el <strong>control plane</strong> (procesador de ruteo, arriba de la línea) arma las tablas en <strong>segundos y en software</strong> — con OSPF/BGP distribuido, o con un controlador SDN que se las escribe desde afuera.',
+  idle: 'Presioná ▶ Play: un paquete entra por un puerto, se le hace lookup, cruza el fabric… y en el camino aparecen las colas, el descarte y el scheduling.',
+};
+
+const EN: typeof ES = {
+  ...COMMON_EN,
+  title: '🔧 Inside a router (Kurose’s architecture, Fig. 4.4)',
+  caption: 'Input ports → switch fabric → output ports, with the routing processor in the control plane.',
+  proc: '🧠 routing processor',
+  procSub: 'OSPF/BGP · or SDN controller',
+  inPort: 'input port',
+  outPort: 'output port',
+  term: ['line', 'term.'],
+  linkIn: ['link', '(decap.)'],
+  lookup: ['lookup +', 'forward'],
+  queue: 'queue',
+  linkOut: ['link', '(encap.)'],
+  hol: '⛔ HOL: 1 waits for a busy output and blocks 2',
+  table: '📋 Forwarding table (copied to the port)',
+  cols: ['prefix', 'output'],
+  tableFoot: 'the <b>control plane</b> writes it; the <b>data plane</b> looks it up in ns',
+  notesHead: '🧭 Where queues build up',
+  notes: [
+    '<b class="y">input</b> → HOL blocking (if the fabric is slow)',
+    '<b class="o">output</b> → the common case: d_queue, drops',
+    '<b class="r">buffer full</b> → drop-tail / AQM (RED, CoDel)',
+    '<b class="g">scheduler</b> → FIFO · priority · RR · WFQ',
+  ],
+  steps: [
+    'The book’s anatomy (Fig. 4.4): <strong>input ports</strong> (line termination → link → lookup), the <strong>switch fabric</strong> in the middle, <strong>output ports</strong> (queue → link → termination) and on top the <strong>routing processor</strong>. The dashed line separates the <strong>control plane (software)</strong> from the <strong>data plane (hardware)</strong>.',
+    'A packet arrives at <strong>input port 1</strong> (Fig. 4.5): the <strong>line termination</strong> recovers the bits from the physical medium and <strong>link processing</strong> validates and <strong>decapsulates</strong> the frame → the datagram is left. Destination: 138.16.5.9.',
+    '<strong>Lookup at the input port itself</strong>, against the local copy of the forwarding table: <code>138.16.0.0/16</code> and <code>138.16.5.0/24</code> match → the longest one wins (<strong>LPM</strong>) → output 1. In hardware (<strong>TCAM</strong>): ~1 cycle, at <em>line speed</em>.',
+    'It crosses the <strong>switch fabric</strong> to the chosen port. Three generations: via <strong>memory</strong> (up to RAM and back down), via a <strong>bus</strong> (one at a time) and via a <strong>crossbar</strong> (parallel transfers… as long as they don’t compete for the same output).',
+    'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the yellow one.',
+    '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the blue packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
+    'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (red, waiting for a busy output) <strong>blocks the one behind it</strong> (green), even though THAT one’s output is free.',
+    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail) ✖</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
+    '<strong>Scheduling</strong>: who goes first? <strong>FIFO</strong> · <strong>priority</strong> (risk: starvation) · <strong>round robin</strong> · <strong>WFQ</strong> (guarantees class i a fraction w<sub>i</sub>/Σw<sub>j</sub> of the link — the basis of QoS). The packet goes through the <strong>link (encapsulates)</strong> and the <strong>line termination</strong>, and out.',
+  ],
+  done: '<strong>The router in one sentence</strong>: the <strong>data plane</strong> (input → fabric → output) moves packets in <strong>nanoseconds and in hardware</strong>; the <strong>control plane</strong> (routing processor, above the line) builds the tables in <strong>seconds and in software</strong> — with distributed OSPF/BGP, or with an SDN controller that writes them from outside.',
+  idle: 'Press ▶ Play: a packet comes in through a port, gets looked up, crosses the fabric… and along the way queues, drops and scheduling show up.',
+};
+
 @Component({
   selector: 'app-router-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,13 +161,13 @@ const PORT_ROWS = [
     <div class="anim">
       <div class="head">
         <div class="titles">
-          <div class="title">🔧 Adentro de un router (arquitectura del Kurose, Fig. 4.4)</div>
-          <div class="caption">Puertos de entrada → switch fabric → puertos de salida, con el procesador de ruteo en el control plane.</div>
+          <div class="title">{{ t().title }}</div>
+          <div class="caption">{{ t().caption }}</div>
         </div>
         <div class="controls">
           <button class="ctl" (click)="prev()" [disabled]="index() < 0">⏮</button>
           <button class="ctl play" (click)="toggle()">
-            {{ playing() ? '⏸ Pausa' : finished() ? '↺ Repetir' : '▶ Play' }}
+            {{ playLabel(t(), playing(), finished()) }}
           </button>
           <button class="ctl" (click)="next()" [disabled]="finished()">⏭</button>
           <div class="speeds">
@@ -125,8 +195,8 @@ const PORT_ROWS = [
             <!-- procesador de ruteo -->
             <g [class.hot]="hot('proc')">
               <rect x="72" y="4" width="56" height="18" rx="4" class="proc" />
-              <text x="100" y="12" text-anchor="middle" class="proc-t">🧠 procesador de ruteo</text>
-              <text x="100" y="19" text-anchor="middle" class="proc-s">OSPF/BGP · o controlador SDN</text>
+              <text x="100" y="12" text-anchor="middle" class="proc-t">{{ t().proc }}</text>
+              <text x="100" y="19" text-anchor="middle" class="proc-s">{{ t().procSub }}</text>
             </g>
             @for (p of portRows; track 'c' + p.n) {
               <line x1="94" y1="22" x2="70" [attr.y2]="p.cy - 12" class="ctrlarrow" />
@@ -143,17 +213,17 @@ const PORT_ROWS = [
             @for (p of portRows; track 'in' + p.n) {
               <g>
                 <rect x="6" [attr.y]="p.cy - 11" width="78" height="22" rx="5" class="portframe" />
-                <text x="10" [attr.y]="p.cy - 14" class="portlab">puerto de entrada {{ p.n }}</text>
+                <text x="10" [attr.y]="p.cy - 14" class="portlab">{{ t().inPort }} {{ p.n }}</text>
                 <line x1="0" [attr.y1]="p.cy" x2="5" [attr.y2]="p.cy" class="flow" marker-end="url(#rarrow)" />
                 <rect x="9" [attr.y]="p.cy - 8" width="20" height="16" rx="2" class="cell" [class.hot]="hot('term') && p.n === 1" />
-                <text x="19" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">term. de</text>
-                <text x="19" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">línea</text>
+                <text x="19" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">{{ t().term[0] }}</text>
+                <text x="19" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">{{ t().term[1] }}</text>
                 <rect x="31" [attr.y]="p.cy - 8" width="20" height="16" rx="2" class="cell" [class.hot]="hot('term') && p.n === 1" />
-                <text x="41" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">enlace</text>
-                <text x="41" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">(desenc.)</text>
+                <text x="41" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">{{ t().linkIn[0] }}</text>
+                <text x="41" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">{{ t().linkIn[1] }}</text>
                 <rect x="53" [attr.y]="p.cy - 8" width="28" height="16" rx="2" class="cell" [class.hot]="hot('lookup') && p.n === 1" />
-                <text x="67" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">lookup +</text>
-                <text x="67" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">reenvío</text>
+                <text x="67" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">{{ t().lookup[0] }}</text>
+                <text x="67" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">{{ t().lookup[1] }}</text>
                 <line x1="84" [attr.y1]="p.cy" x2="89" [attr.y2]="fabY(p.cy)" class="flow" marker-end="url(#rarrow)" />
               </g>
             }
@@ -162,10 +232,10 @@ const PORT_ROWS = [
             @for (p of portRows; track 'out' + p.n) {
               <g>
                 <rect x="122" [attr.y]="p.cy - 11" width="74" height="22" rx="5" class="portframe" />
-                <text x="126" [attr.y]="p.cy - 14" class="portlab">puerto de salida {{ p.n }}</text>
+                <text x="126" [attr.y]="p.cy - 14" class="portlab">{{ t().outPort }} {{ p.n }}</text>
                 <line x1="116" [attr.y1]="fabY(p.cy)" x2="121" [attr.y2]="p.cy" class="flow" marker-end="url(#rarrow)" />
                 <rect x="125" [attr.y]="p.cy - 8" width="26" height="16" rx="2" class="cell" [class.hot]="(hot('oqueue') || hot('sched')) && p.n === 1" />
-                <text x="138" [attr.y]="p.cy - 3.5" text-anchor="middle" class="cell-t">cola</text>
+                <text x="138" [attr.y]="p.cy - 3.5" text-anchor="middle" class="cell-t">{{ t().queue }}</text>
                 @if (p.n === 1) {
                   @for (s of [0, 1, 2]; track s) {
                     <rect [attr.x]="128 + s * 7" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1"
@@ -182,11 +252,11 @@ const PORT_ROWS = [
                   <rect x="142" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="qslot" />
                 }
                 <rect x="153" [attr.y]="p.cy - 8" width="19" height="16" rx="2" class="cell" />
-                <text x="162.5" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">enlace</text>
-                <text x="162.5" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">(encap.)</text>
+                <text x="162.5" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">{{ t().linkOut[0] }}</text>
+                <text x="162.5" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">{{ t().linkOut[1] }}</text>
                 <rect x="174" [attr.y]="p.cy - 8" width="19" height="16" rx="2" class="cell" />
-                <text x="183.5" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">term. de</text>
-                <text x="183.5" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">línea</text>
+                <text x="183.5" [attr.y]="p.cy - 1" text-anchor="middle" class="cell-t">{{ t().term[0] }}</text>
+                <text x="183.5" [attr.y]="p.cy + 5" text-anchor="middle" class="cell-t">{{ t().term[1] }}</text>
                 <line x1="196" [attr.y1]="p.cy" x2="200" [attr.y2]="p.cy" class="flow" marker-end="url(#rarrow)" />
               </g>
             }
@@ -199,7 +269,7 @@ const PORT_ROWS = [
                 <rect x="59" y="75" width="8" height="6" rx="1.5" class="holpkt waiting" />
                 <text x="63" y="79.6" text-anchor="middle" class="holnum">2</text>
                 <line x1="78" y1="78" x2="84" y2="78" class="flow" marker-end="url(#rarrow)" />
-                <text x="45" y="87.5" text-anchor="middle" class="holtxt">⛔ HOL: el 1 espera una salida ocupada y traba al 2</text>
+                <text x="45" y="87.5" text-anchor="middle" class="holtxt">{{ t().hol }}</text>
               </g>
             }
 
@@ -221,8 +291,8 @@ const PORT_ROWS = [
 
         <div class="side">
           <div class="tbl">
-            <div class="thead">📋 Forwarding table (copiada en el puerto)</div>
-            <div class="trow th"><span>prefijo</span><span>salida</span><span></span></div>
+            <div class="thead">{{ t().table }}</div>
+            <div class="trow th"><span>{{ t().cols[0] }}</span><span>{{ t().cols[1] }}</span><span></span></div>
             @for (r of tableRows(); track r.pfx) {
               <div class="trow" [class.match]="r.showMatch" [class.win]="r.showWin">
                 <span class="pf">{{ r.pfx }}</span>
@@ -230,14 +300,13 @@ const PORT_ROWS = [
                 <span class="pk">{{ r.showWin ? '✔ LPM' : r.showMatch ? 'match' : '' }}</span>
               </div>
             }
-            <div class="tfoot">la escribe el <b>control plane</b>; la consulta el <b>data plane</b> en ns</div>
+            <div class="tfoot" [innerHTML]="t().tableFoot"></div>
           </div>
           <div class="notes">
-            <div class="nhead">🧭 Dónde se arman las colas</div>
-            <div class="nline"><b class="y">entrada</b> → HOL blocking (si el fabric es lento)</div>
-            <div class="nline"><b class="o">salida</b> → lo común: d_queue, drops</div>
-            <div class="nline"><b class="r">buffer lleno</b> → drop-tail / AQM (RED, CoDel)</div>
-            <div class="nline"><b class="g">scheduler</b> → FIFO · prioridad · RR · WFQ</div>
+            <div class="nhead">{{ t().notesHead }}</div>
+            @for (n of t().notes; track $index) {
+              <div class="nline" [innerHTML]="n"></div>
+            }
           </div>
         </div>
       </div>
@@ -328,12 +397,12 @@ const PORT_ROWS = [
     .pf { color: #80d8ff; } .po { color: #cfe3ff; text-align: center; font-weight: 800; }
     .pk { color: #ffd54f; font-size: 0.55rem; font-weight: 800; text-align: right; }
     .tfoot { margin-top: 6px; border-top: 1px solid #232b3e; padding-top: 6px; font-size: 0.6rem; color: #8b95b5; line-height: 1.5; }
-    .tfoot b { color: #cfe3ff; }
+    .tfoot ::ng-deep b { color: #cfe3ff; }
 
     .notes { background: #10151f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .nhead { font-weight: 700; font-size: 0.76rem; color: #79c0ff; margin-bottom: 6px; }
     .nline { font-size: 0.68rem; color: var(--text); line-height: 1.6; }
-    .nline b.y { color: #ffd54f; } .nline b.o { color: #ffb74d; } .nline b.r { color: #ef9a9a; } .nline b.g { color: #7ee787; }
+    .nline ::ng-deep b.y { color: #ffd54f; } .nline ::ng-deep b.o { color: #ffb74d; } .nline ::ng-deep b.r { color: #ef9a9a; } .nline ::ng-deep b.g { color: #7ee787; }
 
     .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 50px; font-size: 0.95rem; line-height: 1.45; }
     .status.done { border-color: #2ea04366; background: rgba(46, 160, 67, 0.1); }
@@ -353,6 +422,8 @@ const PORT_ROWS = [
   `,
 })
 export class RouterDetail extends SteppedAnim implements OnDestroy {
+  readonly t = injectText(ES, EN);
+  readonly playLabel = playLabel;
   readonly steps = STEPS;
   readonly portRows = PORT_ROWS;
 
@@ -452,12 +523,11 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
   });
 
   readonly statusMsg = computed(() => {
-    if (this.finished()) {
-      return '<strong>El router en una frase</strong>: el <strong>data plane</strong> (entrada → fabric → salida) mueve paquetes en <strong>nanosegundos y en hardware</strong>; el <strong>control plane</strong> (procesador de ruteo, arriba de la línea) arma las tablas en <strong>segundos y en software</strong> — con OSPF/BGP distribuido, o con un controlador SDN que se las escribe desde afuera.';
-    }
+    const t = this.t();
+    if (this.finished()) return t.done;
     const i = this.index();
-    if (i < 0) return 'Presioná ▶ Play: un paquete entra por un puerto, se le hace lookup, cruza el fabric… y en el camino aparecen las colas, el descarte y el scheduling.';
-    return STEPS[i].msg;
+    if (i < 0) return t.idle;
+    return t.steps[i];
   });
 
   private ease(t: number): number {

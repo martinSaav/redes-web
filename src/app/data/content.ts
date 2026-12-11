@@ -1,6 +1,10 @@
+import { REFS, Ref } from './refs';
+
 export interface Topic {
   title: string;
   html: string;
+  /** book sections and RFCs to keep reading, at the foot of the topic */
+  refs?: Ref[];
   widget?:
     | 'cwnd'
     | 'tcp-seq'
@@ -85,6 +89,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: '¿Qué es Internet? Dos vistas',
+        refs: REFS.fundamentos.internet,
         html: `
 <p>La <strong>vista de componentes (nuts and bolts)</strong>: una red de redes. En el borde están los <strong>hosts</strong> (end systems), conectados por <strong>enlaces</strong> (fibra, cobre, radio, caracterizados por su ancho de banda en bits/s) y por <strong>switches de paquetes</strong> (routers en el núcleo, switches en el acceso), todo interconectado por <strong>ISPs</strong> jerárquicos (acceso → regionales → tier-1 que forman el backbone).</p>
 <p>La <strong>vista de servicios</strong>: una infraestructura que provee servicios a las aplicaciones distribuidas, ofreciendo una <strong>API de sockets</strong>. El "contrato" con la red, como el servicio postal exige sobre, dirección y estampilla.</p>
@@ -93,6 +98,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Redes de acceso y medios físicos',
+        refs: REFS.fundamentos.access,
         html: `
 <ul>
 <li><strong>DSL</strong>: línea telefónica de cobre, módem ↔ DSLAM. Enlace <strong>dedicado</strong> y asimétrico.</li>
@@ -105,6 +111,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Core: forwarding vs routing',
+        refs: REFS.fundamentos.core,
         html: `
 <p>Dos palabras que en castellano suenan casi igual y que <strong>siempre</strong> se piden diferenciadas. La distinción es de <strong>alcance</strong> y de <strong>escala de tiempo</strong>:</p>
 <ul>
@@ -117,6 +124,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Conmutación: paquetes vs circuitos',
+        refs: REFS.fundamentos.switching,
         widget: 'switching-detail',
         html: `
 <p>Las dos formas de mover datos por una red compartida, y la decisión de diseño que define a Internet.</p>
@@ -141,6 +149,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Los 4 retardos nodales',
+        refs: REFS.fundamentos.delays,
         widget: 'delays-detail',
         html: `
 <p>El retardo total de un paquete al pasar por <strong>un nodo</strong> se descompone en cuatro sumandos. Es de lo más preguntado, y lo importante es saber <strong>de qué depende cada uno</strong>:</p>
@@ -166,6 +175,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Métricas y herramientas',
+        refs: REFS.fundamentos.metrics,
         widget: 'playout-detail',
         html: `
 <h4>Las cuatro métricas</h4>
@@ -188,6 +198,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Modelo de capas y encapsulamiento',
+        refs: REFS.fundamentos.layers,
         widget: 'encap',
         html: `
 <h4>Por qué capas</h4>
@@ -213,6 +224,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Panorama de amenazas (adelanto)',
+        refs: REFS.fundamentos.threats,
         html: `
 <p>Internet no fue diseñada con seguridad de base ("usuarios que confiaban entre sí"). Amenazas macro: <strong>malware</strong> (y botnets), <strong>DoS/DDoS</strong> (agotar recursos con tráfico de miles de bots), <strong>sniffing</strong> (interfaces en modo promiscuo, trivial en medios compartidos como WiFi) y <strong>IP spoofing</strong> (dirección origen falsa). Las defensas, en la sección de Seguridad.</p>`,
       },
@@ -231,6 +243,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'Arquitecturas: cliente-servidor vs P2P',
+        refs: REFS.aplicacion.architectures,
         html: `
 <p>Antes de elegir protocolos hay que elegir <strong>cómo se organizan los procesos</strong>. Hay dos modelos puros (y casi todo lo real es una mezcla).</p>
 <h4>Cliente-servidor</h4>
@@ -257,6 +270,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Procesos, sockets y puertos',
+        refs: REFS.aplicacion.sockets,
         widget: 'socket-detail',
         html: `
 <p>Precisión importante: <strong>no se comunican "las máquinas", se comunican PROCESOS</strong>. Un host corre decenas de programas a la vez, y la red tiene que poder entregarle los datos <strong>al correcto</strong>.</p>
@@ -297,6 +311,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'HTTP: el protocolo de la Web',
+        refs: REFS.aplicacion.http,
         html: `
 <p>Una página web <strong>no es un archivo</strong>: es un conjunto de <strong>objetos</strong> (el HTML base más imágenes, CSS, JS…), cada uno con su propia <strong>URL</strong>. El HTML base es el que <em>referencia</em> a los demás, así que el browser primero lo pide, lo parsea y recién ahí sabe qué más tiene que buscar.</p>
 <p>HTTP corre sobre <strong>TCP</strong> (puerto <strong>80</strong>; HTTPS <strong>443</strong>): necesita confiabilidad: una página a la que le faltan bytes no sirve.</p>
@@ -325,6 +340,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Cookies y web caching',
+        refs: REFS.aplicacion.cookies,
         html: `
 <h4>Cookies: estado sobre un protocolo sin estado</h4>
 <p>HTTP es stateless, pero el comercio electrónico necesita recordar quién sos. Las cookies agregan esa memoria <strong>sin tocar HTTP</strong>, con <strong>cuatro componentes</strong>:</p>
@@ -349,6 +365,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'HTTP/2 y HTTP/3',
+        refs: REFS.aplicacion.http2,
         widget: 'http2-detail',
         html: `
 <p>Lo primero para no marearse: <strong>HTTP/2 y HTTP/3 no cambian la semántica de HTTP</strong>. Los métodos, los códigos de estado y los headers son <strong>los mismos</strong>. Lo que cambia es <strong>cómo se transportan</strong> los mensajes por debajo.</p>
@@ -374,6 +391,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Mail: SMTP e IMAP',
+        refs: REFS.aplicacion.mail,
         html: `
 <p><strong>Tres componentes</strong>: los <strong>user agents</strong> (el cliente de correo), los <strong>mail servers</strong> (cada usuario tiene ahí su <strong>buzón</strong>, y una <strong>cola de mensajes salientes</strong>) y el protocolo <strong>SMTP</strong>, que mueve el correo <strong>entre servidores</strong> sobre <strong>TCP puerto 25</strong>.</p>
 <h4>Cómo viaja un mail</h4>
@@ -394,6 +412,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'DNS: nombres → IPs',
+        refs: REFS.aplicacion.dns,
         widget: 'dns-detail',
         html: `
 <p>Los humanos usamos nombres; las máquinas, IPs. DNS es una <strong>base de datos distribuida y jerárquica</strong> + protocolo de consulta, sobre <strong>UDP/53</strong> (consultas chicas, sin gastar el RTT del handshake). Centralizado sería: punto único de falla, cuello de botella, lejos de todos, inmantenible. No es una app de usuario: es <strong>infraestructura para las demás apps</strong>. HTTP no arranca hasta que DNS respondió.</p>
@@ -404,6 +423,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'P2P: por qué escala + BitTorrent',
+        refs: REFS.aplicacion.p2p,
         html: `
 <h4>El análisis que demuestra la autoescalabilidad</h4>
 <p>Es el <strong>cálculo estrella</strong> del tema: cuánto tarda en distribuirse un archivo de tamaño <strong>F</strong> a <strong>N</strong> peers. Se compara el <strong>tiempo mínimo posible</strong> en cada arquitectura, mirando dónde está el cuello de botella.</p>
@@ -431,6 +451,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'CDN y streaming (DASH)',
+        refs: REFS.aplicacion.cdn,
         widget: 'cdn-detail',
         html: `
 <h4>El problema</h4>
@@ -468,6 +489,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'Rol: de host-a-host a proceso-a-proceso',
+        refs: REFS.transporte.role,
         html: `
 <p>La capa de red entrega datagramas <strong>de host a host</strong>: sabe llevar un paquete hasta una máquina, pero no tiene idea de <em>qué programa</em> adentro lo estaba esperando. La capa de transporte <strong>extiende esa entrega hasta el proceso</strong>: es la diferencia entre "llegó a tu edificio" y "llegó a tu departamento".</p>
 <p><strong>Dónde vive</strong>: <strong>solo en los hosts</strong>. Los routers intermedios <strong>no miran</strong> la capa de transporte: abren hasta el header IP y nada más. Es la primera capa <strong>punta a punta pura</strong> del stack, y por eso todo lo que TCP hace (confiabilidad, control de flujo, congestión) se implementa <strong>en los extremos</strong>, según el principio end-to-end.</p>
@@ -487,6 +509,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'UDP: transporte sin adornos',
+        refs: REFS.transporte.udp,
         html: `
 <p><strong>UDP</strong> hace lo <em>mínimo</em> que puede hacer una capa de transporte: <strong>multiplexing/demultiplexing</strong> (los puertos) y <strong>detección de errores</strong> (el checksum). Nada más. Es <strong>sin conexión</strong> (no hay handshake) y <strong>best-effort</strong>: los segmentos pueden perderse, llegar desordenados o duplicados, y UDP <strong>no hace nada al respecto</strong>.</p>
 <p><strong>Header de 8 bytes</strong>, cuatro campos de 16 bits: <strong>puerto origen</strong>, <strong>puerto destino</strong>, <strong>longitud</strong> (header + datos) y <strong>checksum</strong>.</p>
@@ -507,6 +530,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'RDT: construyendo la confiabilidad (rdt1.0 → 3.0)',
+        refs: REFS.transporte.rdt,
         html: `
 <p>Uno de los clásicos de oral. La idea es <strong>construir un canal confiable paso a paso</strong>, arrancando de un canal perfecto y agregando <strong>de a una</strong> las cosas que pueden salir mal. Lo importante no es memorizar los nombres sino <strong>qué problema resuelve cada versión</strong> y <strong>qué mecanismo aparece</strong>.</p>
 <h4>rdt1.0: canal perfecto</h4>
@@ -534,6 +558,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Pipelining: Go-Back-N vs Selective Repeat',
+        refs: REFS.transporte.pipelining,
         widget: 'gbn-sim',
         html: `
 <p><strong>Pipelining</strong>: permitir <strong>varios paquetes en vuelo</strong> sin esperar el ACK de cada uno. Eso exige tres cosas: un <strong>rango más grande de números de secuencia</strong>, <strong>buffers</strong> en emisor (y quizá receptor), y una política de qué hacer ante pérdidas. Hay dos respuestas clásicas a eso último.</p>
@@ -564,6 +589,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'TCP: conexión, header y byte-stream',
+        refs: REFS.transporte.tcp,
         widget: 'tcp-seq',
         html: `
 <p>Las cinco características que lo definen: <strong>orientado a conexión</strong> (con <em>handshake</em> previo, y el estado vive <strong>SOLO en los extremos</strong>, los routers no saben que la conexión existe), <strong>confiable</strong> y en orden, <strong>full-duplex</strong> (datos en ambos sentidos por la misma conexión), <strong>punto a punto</strong> (un emisor, un receptor: <strong>no hay multicast en TCP</strong>) y con <strong>control de flujo y de congestión</strong>.</p>
@@ -596,6 +622,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'RTT, timeout y retransmisión',
+        refs: REFS.transporte.rtt,
         widget: 'tcp-sim',
         html: `
 <p><strong>El problema</strong>: TCP retransmite cuando vence un timeout, pero <strong>¿cuánto hay que esperar?</strong> Si el timeout es <strong>muy corto</strong>, se retransmite de gusto y se <em>agrava</em> la congestión. Si es <strong>muy largo</strong>, se reacciona tardísimo a las pérdidas. Y el RTT <strong>cambia todo el tiempo</strong> según la congestión, así que no puede ser un valor fijo: hay que <strong>estimarlo dinámicamente</strong>.</p>
@@ -622,6 +649,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'TCP: los escenarios de retransmisión (Figs. 3.34–3.37)',
+        refs: REFS.transporte.scenarios,
         widget: 'tcpscen-detail',
         html: `
 <p>El cronograma lo nombra literal: <strong>"distintos escenarios"</strong>. Son las cuatro figuras del libro, y se preguntan dibujando el diagrama de secuencia. En todas, el emisor sigue tres reglas del pseudocódigo de la Fig. 3.33:</p>
@@ -658,6 +686,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Control de flujo (rwnd)',
+        refs: REFS.transporte.flow,
         widget: 'flowctl-detail',
         html: `
 <p><strong>El problema</strong>: el emisor puede mandar más rápido de lo que la <strong>aplicación receptora</strong> consume. Los datos que llegan se guardan en el <strong>buffer de recepción</strong> mientras la app los lee; si el emisor no frena, ese buffer <strong>se desborda</strong> y los datos se pierden, no por culpa de la red, sino por culpa del receptor.</p>
@@ -673,6 +702,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Causas y costos de la congestión (los 3 escenarios)',
+        refs: REFS.transporte.congestionCauses,
         widget: 'congcost-detail',
         html: `
 <p>Antes de ver <em>cómo</em> TCP controla la congestión, el libro (§3.6.1) se pregunta <strong>por qué la congestión es mala</strong> y cuánto cuesta. Lo hace con tres escenarios de complejidad creciente, y cada uno destapa un costo nuevo. La idea de fondo: retransmitir <strong>trata el síntoma</strong> (un paquete perdido), pero no la <strong>causa</strong>: demasiadas fuentes mandando demasiado rápido.</p>
@@ -712,6 +742,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Control de congestión: slow start, AIMD, Tahoe vs Reno',
+        refs: REFS.transporte.congestion,
         widget: 'cwnd',
         html: `
 <p>Acá el problema no es el receptor sino <strong>la RED</strong>: los buffers de los routers intermedios. Y hay una dificultad de fondo: <strong>la red no le avisa nada al emisor</strong>. No existe un mensaje "che, estoy congestionado": el emisor tiene que <strong>deducirlo solo</strong>, y la única pista que tiene es que <strong>se pierden paquetes</strong>.</p>
@@ -759,6 +790,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'CUBIC y BBR (8ª edición)',
+        refs: REFS.transporte.cubic,
         html: `
 <h4>CUBIC: el problema del AIMD lineal</h4>
 <p>El <strong>+1 MSS por RTT</strong> de Reno se pensó para enlaces modestos. En redes de <strong>alto producto ancho de banda × demora</strong> (mucha capacidad y RTT grande) la ventana necesaria para llenar el caño es <strong>enorme</strong>, y crecer de a un segmento por RTT tarda <strong>una eternidad</strong>: después de una sola pérdida, un enlace de 10 Gbps puede necesitar <em>horas</em> para volver a saturarse. El enlace queda desaprovechado casi todo el tiempo.</p>
@@ -778,6 +810,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'QUIC: el cierre perfecto del capítulo',
+        refs: REFS.transporte.quic,
         html: `
 <p>Se lo llama "el cierre perfecto del capítulo" porque <strong>junta todo</strong>: es un protocolo de <strong>capa de aplicación</strong>, corriendo sobre <strong>UDP</strong>, que <strong>reconstruye TCP + TLS</strong> desde cero. Es la base de <strong>HTTP/3</strong>.</p>
 <h4>Qué mejora, punto por punto</h4>
@@ -812,6 +845,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'Los dos planos y el servicio best-effort',
+        refs: REFS['red-data'].planes,
         html: `
 <ul>
 <li><strong>Data plane</strong> (por router, local): <strong>forwarding</strong>. Mover el paquete de entrada a salida según la tabla. Nanosegundos, hardware.</li>
@@ -821,6 +855,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Adentro de un router: los cuatro componentes',
+        refs: REFS['red-data'].router,
         widget: 'router-detail',
         html: `
 <p>La arquitectura del libro (<strong>Fig. 4.4</strong>) tiene <strong>cuatro componentes</strong>, y una línea que los parte en dos mundos: <strong>puertos de entrada</strong>, <strong>switching fabric</strong> y <strong>puertos de salida</strong> viven en el <strong>data plane</strong> (hardware, nanosegundos, a <em>line speed</em>); el <strong>procesador de ruteo</strong> vive en el <strong>control plane</strong> (software, milisegundos o segundos).</p>
@@ -865,6 +900,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'El switching fabric: memoria, bus y crossbar',
+        refs: REFS['red-data'].fabric,
         widget: 'fabric-detail',
         html: `
 <p>El fabric es <strong>el componente que mueve el paquete</strong> de la entrada a la salida, y su velocidad define la del router entero. Se mide con la <strong>tasa de conmutación</strong>: la velocidad a la que puede transferir paquetes. Tres generaciones:</p>
@@ -878,6 +914,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'El datagrama IPv4 y la fragmentación',
+        refs: REFS['red-data'].ipv4,
         widget: 'frag-detail',
         html: `
 <h4>El header (20 bytes sin opciones)</h4>
@@ -905,6 +942,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Direccionamiento, CIDR, subnetting y LPM',
+        refs: REFS['red-data'].addressing,
         widget: 'subnet-detail',
         html: `
 <h4>La dirección identifica una INTERFAZ, no un host</h4>
@@ -933,6 +971,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'NAT',
+        refs: REFS['red-data'].nat,
         widget: 'nat-detail',
         html: `
 <p><strong>NAT</strong> (Network Address Translation) permite que <strong>toda una red privada</strong> salga a Internet detrás de <strong>una sola IP pública</strong>. Adentro se usan los <strong>rangos privados</strong>, que <strong>no son ruteables</strong> en Internet: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> y <code>192.168.0.0/16</code>.</p>
@@ -959,6 +998,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'DHCP',
+        refs: REFS['red-data'].dhcp,
         widget: 'dhcp-detail',
         html: `
 <p><strong>DHCP</strong> (Dynamic Host Configuration Protocol) le da a un host, apenas se conecta, <strong>todo lo que necesita para funcionar en la red</strong>, sin que nadie configure nada. Es el "<strong>plug and play</strong>" de la capa de red. Corre sobre <strong>UDP</strong>, puertos <strong>67 (servidor) y 68 (cliente)</strong>.</p>
@@ -983,6 +1023,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'IPv6 y la transición',
+        refs: REFS['red-data'].ipv6,
         widget: 'cast-detail',
         html: `
 <p>La motivación original fue el <strong>agotamiento de IPv4</strong>, pero de paso se aprovechó para <strong>simplificar el header</strong> con 20 años de experiencia encima.</p>
@@ -1012,6 +1053,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Generalized forwarding: match + action',
+        refs: REFS['red-data'].generalized,
         html: `
 <p>El forwarding tradicional mira solo la IP destino. La generalización (<strong>OpenFlow</strong>): flow tables con <strong>match</strong> sobre cualquier campo de L2/L3/L4 (con wildcards) + <strong>contadores</strong> + <strong>acciones</strong>: forward, drop, modify-field, o enviar al controlador.</p>
 <p>Lo potente: con la misma tabla implementás dispositivos distintos:</p>
@@ -1038,6 +1080,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'Link-State (Dijkstra) vs Distance-Vector (Bellman-Ford)',
+        refs: REFS['red-control'].algorithms,
         widget: 'dijkstra-detail',
         html: `
 <p>Las <strong>dos familias</strong> de algoritmos de ruteo. La diferencia de fondo es <strong>cuánta información tiene cada router</strong>: en link-state, <em>todos saben todo</em>; en distance-vector, <em>cada uno sabe solo lo que le cuentan sus vecinos</em>.</p>
@@ -1064,6 +1107,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Distance-Vector: convergencia desde cero (Bellman-Ford)',
+        refs: REFS['red-control'].dv,
         widget: 'dvconv-detail',
         html: `
 <p>Este es <strong>el ejemplo clásico del Kurose (Fig. 5.6)</strong>. Hay una red de 3 routers (<strong>x</strong>, <strong>y</strong>, <strong>z</strong>) unidos por enlaces, cada uno con un <strong>costo</strong>: c(x,y)=2, c(y,z)=1, c(x,z)=7. La meta de cada router es descubrir el <strong>camino más barato</strong> hacia todos los demás; pero al arrancar <strong>solo conoce a sus vecinos directos</strong> y estima el resto con esa poca información.</p>
@@ -1084,6 +1128,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Distance-Vector: cuando cae un enlace (count-to-infinity)',
+        refs: REFS['red-control'].dv,
         widget: 'dv-detail',
         html: `
 <p><strong>"Las buenas noticias viajan rápido; las malas, lento."</strong> Si un enlace <strong>mejora</strong>, la novedad se propaga en pocos intercambios: alguien descubre un camino más barato, avisa, y en una o dos rondas se enteró todo el mundo. Pero si un enlace <strong>se cae</strong>, puede arrancar el <strong>count-to-infinity</strong>.</p>
@@ -1107,6 +1152,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Sistemas Autónomos: intra vs inter',
+        refs: REFS['red-control'].as,
         html: `
 <p>Todo lo visto hasta acá (Dijkstra, Bellman-Ford) asume una red <strong>plana</strong>: todos los routers corriendo el mismo algoritmo y conociéndose entre sí. En Internet eso <strong>es imposible</strong>, por <strong>dos razones distintas</strong> que conviene nombrar separadas:</p>
 <ul>
@@ -1123,6 +1169,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'OSPF (link-state): LSAs y jerarquía de áreas',
+        refs: REFS['red-control'].ospf,
         widget: 'ospf-detail',
         html: `
 <p><strong>OSPF</strong> es el IGP <strong>link-state</strong>: cada router difunde sus enlaces en un <strong>LSA</strong> por <strong>flooding confiable</strong> a todo el área, y corre <strong>Dijkstra</strong> sobre el mapa completo. Costos configurables (1 en todos = mínimo de saltos; o inversos a la banda).</p>
@@ -1132,6 +1179,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'RIP (distance-vector): la tabla de ruteo',
+        refs: REFS['red-control'].rip,
         widget: 'rip-detail',
         html: `
 <p><strong>RIP</strong> es el IGP <strong>distance-vector</strong> histórico: uno de los primeros protocolos de ruteo de Internet, y hoy sobre todo un caso de estudio.</p>
@@ -1151,6 +1199,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'BGP: el pegamento de Internet',
+        refs: REFS['red-control'].bgp,
         widget: 'bgp-detail',
         html: `
 <p>El inter-AS de facto, sobre <strong>TCP/179</strong>. <strong>eBGP</strong> (entre ASes) aprende prefijos externos; <strong>iBGP</strong> (dentro del AS) los distribuye. Anuncia <strong>prefijos con atributos</strong>:</p>
@@ -1172,6 +1221,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'BGP: propagación del prefijo y AS-PATH',
+        refs: REFS['red-control'].bgpPath,
         widget: 'bgppropag-detail',
         html: `
 <p>Cómo un prefijo <strong>se propaga</strong> por Internet. La mecánica es simple y todo gira alrededor de un atributo: el <strong>AS-PATH</strong>.</p>
@@ -1196,6 +1246,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'ICMP y traceroute',
+        refs: REFS['red-control'].icmp,
         widget: 'traceroute-detail',
         html: `
 <p><strong>ICMP</strong> es el protocolo de <strong>control y reporte de errores</strong> de la capa de red. IP es <em>best-effort</em> y descarta paquetes en silencio; ICMP es el mecanismo para que alguien pueda <strong>avisar que algo salió mal</strong>.</p>
@@ -1214,6 +1265,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'SDN: el control plane centralizado',
+        refs: REFS['red-control'].sdn,
         widget: 'sdn-detail',
         html: `
 <h4>La idea</h4>
@@ -1241,6 +1293,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Gestión de red: SNMP/MIB y NETCONF/YANG (§5.7)',
+        refs: REFS['red-control'].management,
         html: `
 <p>Una red de una organización tiene cientos o miles de equipos, enlaces y protocolos interactuando. La <strong>gestión de red</strong> es todo lo que permite <strong>monitorear, probar, consultar, configurar, analizar, evaluar y controlar</strong> esos recursos para cumplir los requisitos de rendimiento y calidad de servicio a un costo razonable.</p>
 <h4>Los componentes (Fig. 5.20)</h4>
@@ -1295,6 +1348,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'Servicios y dónde vive la capa',
+        refs: REFS.enlace.services,
         html: `
 <p>La capa de enlace mueve un datagrama entre <strong>dos nodos físicamente adyacentes</strong> (unidos por un mismo enlace), encapsulándolo en una <strong>trama</strong>. Su unidad es la trama; su alcance, <strong>un solo salto</strong>.</p>
 <p><strong>Los servicios que puede ofrecer</strong> (no todos los protocolos ofrecen todos):</p>
@@ -1310,6 +1364,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Detección y corrección de errores',
+        refs: REFS.enlace.errors,
         widget: 'crc-detail',
         html: `
 <p>Los bits se corrompen por interferencia, atenuación y ruido. Hay <strong>tres técnicas</strong>, de menor a mayor potencia, y la clave es entender el <strong>compromiso</strong>: más bits de redundancia = más capacidad de detección, pero menos ancho de banda útil.</p>
@@ -1336,6 +1391,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Acceso múltiple: 3 familias',
+        refs: REFS.enlace.access,
         widget: 'mac-detail',
         html: `
 <p>En un canal <strong>broadcast/compartido</strong>, dos transmisiones simultáneas = <strong>colisión</strong>. El protocolo de acceso se coordina por el propio canal. Ideal: con M activos, R/M para cada uno, descentralizado.</p>
@@ -1348,6 +1404,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'CSMA/CD: colisión y backoff en Ethernet',
+        refs: REFS.enlace.csmacd,
         widget: 'csmacd-detail',
         html: `
 <p><strong>CSMA/CD</strong> (Ethernet clásica de bus): <strong>escuchar antes de hablar</strong> (carrier sense) y <strong>escuchar MIENTRAS se habla</strong> (collision detection). Al detectar una colisión, <strong>abortar</strong> de inmediato (no desperdiciar el resto de la trama), mandar una señal de <strong>jam</strong> y reintentar.</p>
@@ -1357,6 +1414,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'MAC, ARP y el viaje fuera de la subred',
+        refs: REFS.enlace.arp,
         widget: 'arp-detail',
         html: `
 <p><strong>Dirección MAC</strong>: <strong>48 bits</strong>, <strong>plana</strong> (sin jerarquía), grabada en la <strong>NIC</strong> de fábrica, con unicidad global administrada por el <strong>IEEE</strong>. Sirve para entregar tramas <strong>dentro de un mismo enlace</strong>. La de broadcast es <code>FF:FF:FF:FF:FF:FF</code>.</p>
@@ -1397,6 +1455,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Ethernet',
+        refs: REFS.enlace.ethernet,
         html: `
 <p>La tecnología de LAN cableada que <strong>ganó</strong>: barata, simple y con un formato de trama que sobrevivió intacto 40 años mientras la velocidad se multiplicaba por 10.000.</p>
 <h4>La trama, campo por campo</h4>
@@ -1419,6 +1478,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Switches de capa 2',
+        refs: REFS.enlace.switches,
         widget: 'switch-detail',
         html: `
 <p>Tres propiedades que lo definen: es <strong>transparente</strong> (los hosts no saben que existe, no tiene dirección propia ni nadie le manda tramas <em>a él</em>), <strong>plug-and-play</strong> (no se configura nada) y <strong>self-learning</strong> (arma sus tablas solo).</p>
@@ -1444,6 +1504,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'VLANs',
+        refs: REFS.enlace.vlans,
         html: `
 <h4>Los tres problemas que resuelven</h4>
 <ul>
@@ -1461,6 +1522,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'MPLS',
+        refs: REFS.enlace.mpls,
         html: `
 <p><strong>MPLS</strong> (Multi-Protocol Label Switching) reenvía por una <strong>etiqueta de longitud fija de 20 bits</strong>, en vez de por la IP destino. La etiqueta va en un header propio insertado <strong>entre el de enlace y el de red</strong>: por eso se la llama <strong>"capa 2.5"</strong>.</p>
 <h4>Cómo funciona</h4>
@@ -1483,6 +1545,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Redes de datacenter (§6.6)',
+        refs: REFS.enlace.datacenter,
         widget: 'dc-detail',
         html: `
 <p>Google, Microsoft, Amazon o Alibaba tienen datacenters con <strong>decenas o cientos de miles de hosts</strong>, conectados entre sí por una red interna propia. Sirven para tres cosas: <strong>entregar contenido</strong> (web, búsquedas, mail, video), <strong>computar en paralelo</strong> (por ejemplo, indexar la web) y vender <strong>cloud computing</strong> a otras empresas.</p>
@@ -1528,6 +1591,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'El medio inalámbrico es hostil',
+        refs: REFS.wireless.medium,
         widget: 'medium-detail',
         html: `
 <p>El cable es un medio dócil; el aire, no. Los enemigos:</p>
@@ -1542,6 +1606,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'CDMA: compartir el canal por códigos',
+        refs: REFS.wireless.cdma,
         widget: 'cdma-detail',
         html: `
 <p><strong>CDMA</strong> (Code Division Multiple Access) es un protocolo de <strong>particionado del canal</strong>, como TDMA y FDMA. Pero en vez de repartir el <em>tiempo</em> o la <em>frecuencia</em>, reparte el <strong>espacio de códigos</strong>: todos transmiten <strong>a la vez y en la misma banda</strong>, y cada emisor usa un código distinto. Se usó mucho en redes celulares (3G) y en LANs inalámbricas.</p>
@@ -1556,6 +1621,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: '802.11: arquitectura, canales y asociación al AP',
+        refs: REFS.wireless.architecture,
         widget: 'assoc-detail',
         html: `
 <p><strong>Modo infraestructura</strong> (el normal): los hosts se asocian a un <strong>AP</strong>, y el conjunto <em>AP + hosts asociados</em> se llama <strong>BSS</strong> (Basic Service Set). El <strong>SSID</strong> es el nombre de la red; varios APs pueden compartir SSID para cubrir un edificio. En <strong>modo ad hoc</strong> no hay AP: los hosts se hablan directo entre sí.</p>
@@ -1570,6 +1636,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Terminal oculto: la colisión invisible y RTS/CTS',
+        refs: REFS.wireless.hidden,
         widget: 'wifi-detail',
         html: `
 <h4>Por qué en el aire no se puede hacer CSMA/CD</h4>
@@ -1597,6 +1664,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'CSMA/CA en el tiempo: DIFS, backoff congelado y SIFS',
+        refs: REFS.wireless.csmaca,
         widget: 'csmaca-detail',
         html: `
 <p>El protocolo completo, con los tiempos que se preguntan:</p>
@@ -1614,6 +1682,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'La trama 802.11: por qué tiene 3 direcciones (y no 2)',
+        refs: REFS.wireless.frame,
         widget: 'frame80211-detail',
         html: `
 <p>Pregunta clásica de oral. Ethernet usa <strong>2 direcciones</strong> (destino y origen); 802.11 usa <strong>3</strong> en modo infraestructura. ¿Por qué la de más?</p>
@@ -1629,6 +1698,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: '802.11 avanzado: movilidad en la subred, rate adaptation y ahorro de energía',
+        refs: REFS.wireless.advanced,
         html: `
 <h4>Movilidad dentro de la misma subred (§7.3.4)</h4>
 <p>Para cubrir un edificio se ponen <strong>varios BSS en la misma subred IP</strong>, unidos por un <strong>switch</strong> (no por un router). Cuando H1 se aleja de AP1, ve que la señal se debilita, escanea, recibe los beacons de AP2 (muchas veces con el <strong>mismo SSID</strong>), se <strong>desasocia</strong> de AP1 y se <strong>asocia</strong> a AP2.</p>
@@ -1652,6 +1722,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Bluetooth: redes de área personal (piconets)',
+        refs: REFS.wireless.bluetooth,
         html: `
 <p><strong>Bluetooth</strong> es el "reemplazo de cables": teclado, mouse, auriculares, el auto. Alcance corto (decenas de metros o menos), poca potencia y bajo costo. Por eso se las llama <strong>WPAN</strong> (wireless personal area networks) o <strong>piconets</strong>. Son chicas, pero usan casi todas las técnicas de enlace de la materia: TDM, división por frecuencia, backoff aleatorio, polling, detección de errores y ACK/NAK.</p>
 <h4>El canal: TDM + saltos de frecuencia</h4>
@@ -1670,6 +1741,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Gestión de la movilidad',
+        refs: REFS.wireless.mobility,
         widget: 'mobility-detail',
         html: `
 <p>El problema: un dispositivo se <strong>va de su red</strong> pero quiere seguir recibiendo paquetes dirigidos a su dirección de siempre. Los actores:</p>
@@ -1704,6 +1776,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Redes celulares 4G/5G',
+        refs: REFS.wireless.cellular,
         widget: 'cellular-detail',
         html: `
 <h4>Por qué "celular": la idea de las celdas</h4>
@@ -1751,6 +1824,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Impacto de lo inalámbrico y la movilidad en TCP (§7.7)',
+        refs: REFS.wireless.tcp,
         html: `
 <p>A primera vista, lo inalámbrico no debería afectar a las capas de arriba: la capa de red sigue dando el mismo servicio best-effort, y TCP y UDP funcionan igual sobre enlaces inalámbricos. Y es cierto que <strong>funcionan</strong>. El problema está en la <strong>performance</strong> de TCP.</p>
 <h4>El problema: TCP cree que toda pérdida es congestión</h4>
@@ -1786,6 +1860,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'Las propiedades deseadas',
+        refs: REFS.seguridad.properties,
         widget: 'secprops-detail',
         html: `
 <p>"Seguridad" no es una sola cosa: son <strong>cinco propiedades distintas e independientes</strong>, y <strong>cada una se consigue con un mecanismo diferente</strong>.</p>
@@ -1800,12 +1875,14 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Amenazas',
+        refs: REFS.seguridad.threats,
         widget: 'mitm-detail',
         html: `
 <p><strong>Pasivas</strong> (observan, difíciles de detectar): <strong>sniffing</strong>. <strong>Activas</strong>: <strong>spoofing</strong> (IP origen falsa), <strong>MITM</strong> (se interpone y se hace pasar por cada parte, la amenaza que justifica los certificados), <strong>hijacking</strong> (secuestrar una sesión adivinando secuencias), <strong>replay</strong> (reenviar un mensaje válido grabado, defensa: nonces), <strong>DoS/DDoS</strong> (SYN flood → SYN cookies), <strong>DNS poisoning / pharming</strong>, malware.</p>`,
       },
       {
         title: 'Simétrica, asimétrica e híbrida: el panorama completo',
+        refs: REFS.seguridad.crypto,
         widget: 'crypto-detail',
         html: `
 <p>Hay <strong>dos familias</strong> de criptografía, con virtudes opuestas, y la respuesta a "¿cuál se usa?" es <strong>las dos, combinadas</strong>.</p>
@@ -1817,6 +1894,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Modos de cifrado por bloques: ECB vs CBC',
+        refs: REFS.seguridad.modes,
         widget: 'cbc-detail',
         html: `
 <p>Un cifrador simétrico como AES trabaja sobre <strong>bloques de tamaño fijo</strong>. Elegir <em>cómo</em> encadenar esos bloques (el <strong>modo de operación</strong>) es tan importante como el algoritmo.</p>
@@ -1826,6 +1904,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Autenticación: la escalera ap1.0 → ap5.0',
+        refs: REFS.seguridad.auth,
         widget: 'authproto-detail',
         html: `
 <p>El relato más pedido del capítulo: cómo cada intento "obvio" de autenticar se rompe.</p>
@@ -1841,6 +1920,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Integridad: hash, HMAC, firma digital y PKI',
+        refs: REFS.seguridad.integrity,
         widget: 'sign-detail',
         html: `
 <p>Cuatro escalones, cada uno tapando el agujero del anterior.</p>
@@ -1852,6 +1932,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'E-mail seguro y PGP (§8.5)',
+        refs: REFS.seguridad.email,
         html: `
 <p>Se puede agregar seguridad en <strong>cualquiera de las cuatro capas de arriba</strong>, y el capítulo las recorre de arriba hacia abajo: e-mail (aplicación), TLS (transporte), IPsec (red) y 802.11 (enlace). ¿Por qué en varias capas y no solo en la de red? Por dos razones: la seguridad de capa de red da una "cobertura general", pero <strong>no puede autenticar a un usuario</strong> (un sitio de compras no puede identificar a su cliente con IPsec), y además es <strong>mucho más fácil desplegar algo en las capas altas</strong>: alcanza con el código del cliente y del servidor.</p>
 <h4>Diseñar un e-mail seguro, paso a paso</h4>
@@ -1874,6 +1955,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'TLS (transporte) → HTTPS',
+        refs: REFS.seguridad.tls,
         widget: 'tls-detail',
         html: `
 <p><strong>TLS</strong> es el esquema <strong>híbrido</strong> de la sección anterior, hecho protocolo. Se ubica <strong>entre la aplicación y TCP</strong>: la app le entrega bytes a TLS, TLS los cifra y se los pasa a TCP. Por eso <strong>HTTPS = HTTP sobre TLS</strong>, sin cambiar HTTP en nada, y por eso también lo usan SMTP, IMAP y cualquier otra app.</p>
@@ -1901,6 +1983,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'IPsec (red) → VPNs',
+        refs: REFS.seguridad.ipsec,
         widget: 'ipsec-detail',
         html: `
 <p>Si TLS protege <strong>una conexión</strong> desde la capa de transporte, <strong>IPsec protege los datagramas en la capa de RED</strong>. La diferencia de altura tiene una consecuencia grande: es <strong>transparente para las aplicaciones</strong>. Protege <em>todo</em> el tráfico IP (incluido UDP, ICMP y lo que sea) <strong>sin que las apps tengan que enterarse ni modificarse</strong>.</p>
@@ -1926,6 +2009,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'WiFi seguro: WEP → WPA2 → WPA3',
+        refs: REFS.seguridad.wifi,
         widget: 'wpa-detail',
         html: `
 <p>El caso de estudio perfecto del capítulo: una historia de <strong>tres intentos</strong>, donde cada uno cae por un error de diseño distinto y concreto.</p>
@@ -1963,6 +2047,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Seguridad en 4G/5G: autenticación y acuerdo de claves (AKA, §8.8.2)',
+        refs: REFS.seguridad.cellular,
         html: `
 <p>Los objetivos son los mismos que en 802.11: que el móvil y la estación base <strong>deriven una clave simétrica</strong> para cifrar lo que viaja por el aire, que la red <strong>autentique al dispositivo</strong> y que el dispositivo <strong>autentique a la red</strong>. Esto último no es un detalle: hay casos documentados de <strong>estaciones base truchas</strong> que atraen a los celulares para atacarlos. La diferencia con WiFi es que el móvil puede estar en su red hogar o en una <strong>red visitada</strong>, y entonces las dos redes tienen que colaborar.</p>
 <p>Los actores (Fig. 8.33): el móvil (M), la estación base (BS), la <strong>MME</strong> de la red a la que se conecta y la <strong>HSS</strong> de su red hogar. La MME y la HSS juntas cumplen el papel del servidor de autenticación de 802.11. La clave del protocolo: el móvil y la HSS comparten <strong>de antemano</strong> un secreto, <strong>K<sub>HSS-M</sub></strong>, guardado en la <strong>tarjeta SIM</strong> y en la base de datos de la HSS.</p>
@@ -1984,6 +2069,7 @@ export const SECTIONS: Section[] = [
       },
       {
         title: 'Firewalls e IDS/IPS',
+        refs: REFS.seguridad.firewalls,
         widget: 'firewall-detail',
         html: `
 <p>Un <strong>firewall</strong> tiene <strong>tres objetivos</strong> que se preguntan juntos: <strong>(1)</strong> TODO el tráfico entre adentro y afuera pasa por él, <strong>(2)</strong> solo pasa lo autorizado por la política, <strong>(3)</strong> él mismo es <strong>resistente</strong> a ataques (si lo comprometen, no sirvió de nada).</p>
@@ -2009,6 +2095,7 @@ export const SECTIONS: Section[] = [
     topics: [
       {
         title: 'El relato que junta todo',
+        refs: REFS.integrador.day,
         widget: 'day-detail',
         html: `
 <p>Escenario: enchufás una notebook a una red y escribís <code>www.google.com</code>. En 30 segundos de navegación pasa <strong>el programa entero de la materia</strong>. Dale play y seguí cada paso nombrando la capa y el protocolo: eso es lo que impresiona en el oral.</p>`,

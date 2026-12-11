@@ -58,11 +58,13 @@ import { CongcostDetail } from '../components/detail/congcost-detail';
 import { SocketDetail } from '../components/detail/socket-detail';
 import { CdmaDetail } from '../components/detail/cdma-detail';
 import { DcDetail } from '../components/detail/dc-detail';
+import { Refs } from '../components/refs';
 
 @Component({
   selector: 'app-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Refs,
     RouterLink,
     CwndChart,
     TcpSeq,
@@ -370,6 +372,9 @@ import { DcDetail } from '../components/detail/dc-detail';
                 @defer (on viewport; prefetch on idle) { <app-tcpscen-detail /> }
                 @placeholder { <div class="wph"></div> }
               }
+            }
+            @if (t.refs; as refs) {
+              <app-refs [refs]="refs" />
             }
           </article>
         }

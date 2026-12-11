@@ -19,19 +19,28 @@ interface NatStep {
   dst: string;
   srcOld?: string;
   dstOld?: string;
-  rows: number; // filas de la tabla visibles en este paso
-  flashRow?: number; // fila resaltada
-  back?: boolean; // paquete de respuesta (color distinto)
+  rows: number; // table rows visible in this step
+  flashRow?: number; // highlighted row
+  back?: boolean; // the server's reply
+  /** what the node does in a step where the packet stays put */
+  does?: 'builds' | 'rwSrc' | 'replies' | 'rwDst';
 }
 
-const HOST1: Pos = { x: 13, y: 25 };
-const HOST2: Pos = { x: 13, y: 75 };
-const NAT: Pos = { x: 50, y: 50 };
-const SRV: Pos = { x: 86, y: 50 };
+/* SVG geometry: the private network on the left, the NAT router on its edge, the server on the Internet */
+const W = 600;
+const H = 250;
+const EDGE = 330; // where the private network ends: the NAT router sits on it
+const NODE_W = 112;
+const NAT_W = 140;
+const NODE_H = 46;
+const HOST1: Pos = { x: 84, y: 66 };
+const HOST2: Pos = { x: 84, y: 186 };
+const NAT: Pos = { x: 330, y: 126 };
+const SRV: Pos = { x: 522, y: 126 };
 
 const STEPS: NatStep[] = [
   {
-    from: HOST1, to: HOST1, title: 'datagrama · host 1', src: '192.168.0.10:3345', dst: '128.119.40.186:80', rows: 0,
+    from: HOST1, to: HOST1, title: 'datagrama · host 1', src: '192.168.0.10:3345', dst: '128.119.40.186:80', rows: 0, does: 'builds',
     msg: 'El host privado arma el datagrama: origen = su IP privada <strong>192.168.0.10</strong> + puerto efímero <strong>3345</strong>. Esa dirección NO rutea en Internet (rango 192.168/16).',
   },
   {
@@ -39,7 +48,7 @@ const STEPS: NatStep[] = [
     msg: 'Viaja hacia su default gateway: el <strong>router NAT</strong>.',
   },
   {
-    from: NAT, to: NAT, title: 'datagrama · host 1', src: '200.1.2.3:5001', srcOld: '192.168.0.10:3345', dst: '128.119.40.186:80', rows: 1, flashRow: 0,
+    from: NAT, to: NAT, title: 'datagrama · host 1', src: '200.1.2.3:5001', srcOld: '192.168.0.10:3345', dst: '128.119.40.186:80', rows: 1, flashRow: 0, does: 'rwSrc',
     msg: 'El NAT <strong>reescribe el ORIGEN</strong> → 200.1.2.3:<strong>5001</strong> y anota la fila en su tabla de traducción (mirá la tabla →). También recalcula los checksums de IP y TCP/UDP.',
   },
   {
@@ -47,7 +56,7 @@ const STEPS: NatStep[] = [
     msg: 'Sale a Internet con la IP pública. El servidor <strong>no tiene forma de saber</strong> que atrás hay una red privada entera.',
   },
   {
-    from: SRV, to: SRV, title: 'respuesta del server', src: '128.119.40.186:80', dst: '200.1.2.3:5001', rows: 1, back: true,
+    from: SRV, to: SRV, title: 'respuesta del server', src: '128.119.40.186:80', dst: '200.1.2.3:5001', rows: 1, back: true, does: 'replies',
     msg: 'El servidor responde invirtiendo los pares: destino = <strong>200.1.2.3:5001</strong> (la única cara que conoce).',
   },
   {
@@ -55,7 +64,7 @@ const STEPS: NatStep[] = [
     msg: 'La respuesta vuelve y golpea la puerta del router NAT.',
   },
   {
-    from: NAT, to: NAT, title: 'respuesta del server', src: '128.119.40.186:80', dst: '192.168.0.10:3345', dstOld: '200.1.2.3:5001', rows: 1, flashRow: 0, back: true,
+    from: NAT, to: NAT, title: 'respuesta del server', src: '128.119.40.186:80', dst: '192.168.0.10:3345', dstOld: '200.1.2.3:5001', rows: 1, flashRow: 0, back: true, does: 'rwDst',
     msg: 'El NAT busca el puerto <strong>5001</strong> en su tabla (fila resaltada) y <strong>reescribe el DESTINO</strong> de vuelta al par privado.',
   },
   {
@@ -63,7 +72,7 @@ const STEPS: NatStep[] = [
     msg: 'Entrega al host correcto. Para el host 1, el NAT fue <strong>totalmente invisible</strong>.',
   },
   {
-    from: HOST2, to: HOST2, title: 'datagrama · host 2', src: '192.168.0.11:3345', dst: '128.119.40.186:80', rows: 1,
+    from: HOST2, to: HOST2, title: 'datagrama · host 2', src: '192.168.0.11:3345', dst: '128.119.40.186:80', rows: 1, does: 'builds',
     msg: '¡Ahora el <strong>host 2</strong> abre una conexión usando el <strong>MISMO puerto privado 3345</strong>! ¿Cómo hace el NAT para no confundir las respuestas de los dos?',
   },
   {
@@ -71,7 +80,7 @@ const STEPS: NatStep[] = [
     msg: 'El datagrama del host 2 llega al NAT…',
   },
   {
-    from: NAT, to: NAT, title: 'datagrama · host 2', src: '200.1.2.3:5002', srcOld: '192.168.0.11:3345', dst: '128.119.40.186:80', rows: 2, flashRow: 1,
+    from: NAT, to: NAT, title: 'datagrama · host 2', src: '200.1.2.3:5002', srcOld: '192.168.0.11:3345', dst: '128.119.40.186:80', rows: 2, flashRow: 1, does: 'rwSrc',
     msg: 'El NAT le asigna un puerto público <strong>DISTINTO: 5002</strong>. El puerto de 16 bits es LA clave para desambiguar: ~64K conexiones simultáneas con UNA sola IP pública.',
   },
   {
@@ -88,7 +97,14 @@ const TABLE_ROWS = [
 const ES = {
   ...COMMON_ES,
   title: 'NAT en detalle: headers reescritos + tabla de traducción viva',
-  caption: 'Seguí los campos src/dst del datagrama: lo viejo se tacha, lo nuevo aparece en verde.',
+  caption: 'Seguí el paquete por la red y los campos src/dst de su encabezado: lo viejo se tacha, lo nuevo aparece en verde.',
+  diagram:
+    'Topología: a la izquierda la red privada con el host 1 y el host 2, en su borde el router NAT y a la derecha, en Internet, el servidor. El enlace por el que viaja el paquete se resalta y el paquete avanza por él; cuando el NAT reescribe una dirección lo dice debajo de su caja.',
+  header: 'Encabezado',
+  does: { builds: 'arma el datagrama', rwSrc: 'reescribe el origen', replies: 'responde', rwDst: 'reescribe el destino' } as Record<
+    'builds' | 'rwSrc' | 'replies' | 'rwDst',
+    string
+  >,
   private: 'red privada 192.168.0.0/24',
   natSub: 'pública: 200.1.2.3',
   server: 'Servidor',
@@ -99,13 +115,17 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).',
-  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.',
+  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst del encabezado y la tabla de la derecha.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'NAT in detail: rewritten headers + a live translation table',
-  caption: 'Follow the src/dst fields of the datagram: the old value is struck through, the new one appears in green.',
+  caption: 'Follow the packet through the network and the src/dst fields of its header: the old value is struck through, the new one appears in green.',
+  diagram:
+    'Topology: on the left the private network with host 1 and host 2, the NAT router on its edge and, on the right on the Internet, the server. The link the packet travels on lights up and the packet moves along it; when the NAT rewrites an address it says so under its box.',
+  header: 'Header',
+  does: { builds: 'builds the datagram', rwSrc: 'rewrites the source', replies: 'replies', rwDst: 'rewrites the destination' },
   private: 'private network 192.168.0.0/24',
   natSub: 'public: 200.1.2.3',
   server: 'Server',
@@ -132,7 +152,7 @@ const EN: typeof ES = {
     'Both connections share the public IP 200.1.2.3 but with different ports: the table resolves all the return traffic.',
   ],
   done: '<strong>That is NAT</strong>: the whole private network multiplexed over one public IP using ports. Exam drawbacks: it breaks the <strong>end-to-end</strong> model (nobody can start a connection inwards without port forwarding) and it <strong>"violates" layering</strong> (a network device manipulating transport ports).',
-  idle: 'Press Play, and keep an eye on the src/dst fields of the card and the table on the right.',
+  idle: 'Press Play, and keep an eye on the src/dst fields of the header and the table on the right.',
 };
 
 @Component({
@@ -152,35 +172,47 @@ const EN: typeof ES = {
       </div>
 
       <div class="board">
-        <div class="canvas">
-          <!-- zona privada / pública -->
-          <div class="zone private">{{ t().private }}</div>
-          <div class="zone public">Internet</div>
-          <div class="divider"></div>
+        <div class="left">
+          <div class="stage">
+            <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
+              <!-- the two address spaces -->
+              <rect class="zone" x="6" y="6" [attr.width]="edge - 6" [attr.height]="h - 12" rx="10" />
+              <text class="z-l" x="18" y="24">{{ t().private }}</text>
+              <text class="z-l end" [attr.x]="w - 12" y="24">Internet</text>
 
-          <!-- nodos -->
-          <div class="node host" [class.active]="nodeActive(host1)" [style.left.%]="host1.x" [style.top.%]="host1.y">
-            <strong>Host 1</strong><small>192.168.0.10</small>
-          </div>
-          <div class="node host" [class.active]="nodeActive(host2)" [style.left.%]="host2.x" [style.top.%]="host2.y">
-            <strong>Host 2</strong><small>192.168.0.11</small>
-          </div>
-          <div class="node natbox" [class.active]="nodeActive(natPos)" [style.left.%]="natPos.x" [style.top.%]="natPos.y">
-            <strong>Router NAT</strong><small>{{ t().natSub }}</small>
-          </div>
-          <div class="node srv" [class.active]="nodeActive(srvPos)" [style.left.%]="srvPos.x" [style.top.%]="srvPos.y">
-            <strong>{{ t().server }}</strong><small>128.119.40.186</small>
+              @for (l of links(); track l.id) {
+                <line class="link" [attr.data-st]="l.st" [attr.x1]="l.a.x" [attr.y1]="l.a.y" [attr.x2]="l.b.x" [attr.y2]="l.b.y" />
+              }
+
+              @for (n of nodes(); track n.id) {
+                <g class="node" [attr.data-st]="n.st">
+                  <rect [attr.x]="n.p.x - n.w / 2" [attr.y]="n.p.y - nodeH / 2" [attr.width]="n.w" [attr.height]="nodeH" rx="9" />
+                  <text class="n-name" [attr.x]="n.p.x" [attr.y]="n.p.y - 3">{{ n.name }}</text>
+                  <text class="n-ip" [attr.x]="n.p.x" [attr.y]="n.p.y + 13">{{ n.ip }}</text>
+                  @if (n.does) {
+                    <text class="n-does" [attr.x]="n.p.x" [attr.y]="n.p.y + nodeH / 2 + 15">{{ n.does }}</text>
+                  }
+                </g>
+              }
+
+              @if (chip(); as c) {
+                <g class="chip" [style.transform]="'translate(' + c.x + 'px, ' + c.y + 'px)'">
+                  <rect x="-15" y="-10" width="30" height="20" rx="3" />
+                  <line x1="-9" y1="-3" x2="9" y2="-3" />
+                  <line x1="-9" y1="3" x2="4" y2="3" />
+                </g>
+              }
+            </svg>
           </div>
 
-          <!-- tarjeta del paquete -->
-          @if (card(); as c) {
-            <div class="packet" [class.back]="c.back" [style.left.%]="c.x" [style.top.%]="c.y">
-              <div class="ptitle">{{ t().words[c.title] ?? c.title }}</div>
+          <!-- the datagram's header: what the NAT rewrites -->
+          <div class="packet" [class.idle]="!card()">
+            <div class="ptitle">{{ t().header }}@if (card(); as c) { · {{ t().words[c.title] ?? c.title }} }</div>
+            @if (card(); as c) {
               <div class="pfield">
                 <span class="k">src</span>
                 @if (c.srcOld && showRewrite()) {
-                  <span class="old">{{ c.srcOld }}</span>
-                  <span class="new">{{ c.src }}</span>
+                  <span class="old">{{ c.srcOld }}</span><span class="arr">→</span><span class="new">{{ c.src }}</span>
                 } @else {
                   <span class="v">{{ c.src }}</span>
                 }
@@ -188,14 +220,16 @@ const EN: typeof ES = {
               <div class="pfield">
                 <span class="k">dst</span>
                 @if (c.dstOld && showRewrite()) {
-                  <span class="old">{{ c.dstOld }}</span>
-                  <span class="new">{{ c.dst }}</span>
+                  <span class="old">{{ c.dstOld }}</span><span class="arr">→</span><span class="new">{{ c.dst }}</span>
                 } @else {
                   <span class="v">{{ c.dst }}</span>
                 }
               </div>
-            </div>
-          }
+            } @else {
+              <div class="pfield"><span class="k">src</span><span class="v dim">-</span></div>
+              <div class="pfield"><span class="k">dst</span><span class="v dim">-</span></div>
+            }
+          </div>
         </div>
 
         <!-- tabla NAT -->
@@ -222,40 +256,45 @@ const EN: typeof ES = {
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas {
-      position: relative; flex: 1; min-height: 290px;
-      background: var(--w-stage);
-      border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
-    }
-    .zone { position: absolute; top: 8px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; padding: 2px 10px; border-radius: 999px; color: var(--st-idle); border: 1px solid var(--st-idle-line); }
-    .zone.private { left: 10px; }
-    .zone.public { right: 10px; }
-    .divider { position: absolute; left: 63%; top: 0; bottom: 0; border-left: 2px dashed var(--st-idle-line); }
+    .left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+    svg { display: block; width: 100%; height: auto; }
+    .zone { fill: none; stroke: var(--st-idle-line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .z-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
+    .z-l.end { text-anchor: end; }
 
-    .node {
-      position: absolute; transform: translate(-50%, -50%); z-index: 2;
-      display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 8px 12px; min-width: 96px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
-      transition: box-shadow 0.25s, border-color 0.25s;
-    }
-    .node strong { font-size: 0.82rem; color: var(--text); }
-    .node small { font-size: 0.66rem; color: var(--st-idle); font-family: Consolas, monospace; }
-    .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
+    .link { stroke: var(--st-idle-line); stroke-width: 2.5; transition: stroke 0.2s; }
+    .link[data-st='act'] { stroke: var(--st-act); }
+
+    .node rect { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.5; transition: fill 0.2s, stroke 0.2s; }
+    .node[data-st='act'] rect { fill: var(--st-act-bg); stroke: var(--st-act); }
+    .n-name { fill: var(--text); font-size: 12px; font-weight: 800; text-anchor: middle; }
+    .n-ip { fill: var(--st-idle); font: 10px Consolas, monospace; text-anchor: middle; }
+    .node[data-st='act'] .n-ip { fill: var(--st-act-fg); }
+    .n-does { fill: var(--st-act-fg); font-size: 10px; font-weight: 700; text-anchor: middle; }
+
+    .chip { pointer-events: none; }
+    .chip rect { fill: var(--w-card); stroke: var(--st-act); stroke-width: 1.8; }
+    .chip line { stroke: var(--st-act-fg); stroke-width: 1.5; stroke-linecap: round; }
 
     .packet {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 9px;
-      padding: 6px 10px; min-width: 190px;
-      font-family: Consolas, monospace;
-      transition: none;
+      padding: 8px 12px; font-family: Consolas, monospace;
     }
-    .ptitle { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.4px; color: var(--st-act-fg); text-transform: uppercase; margin-bottom: 3px; }
-    .pfield { display: flex; gap: 6px; align-items: baseline; font-size: 0.74rem; flex-wrap: wrap; }
-    .k { color: var(--st-idle); width: 22px; }
+    .packet.idle { border-color: var(--w-line); }
+    .ptitle { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.4px; color: var(--st-act-fg); text-transform: uppercase; margin-bottom: 4px; }
+    .packet.idle .ptitle { color: var(--st-idle); }
+    .pfield { display: flex; gap: 8px; align-items: baseline; font-size: 0.78rem; flex-wrap: wrap; }
+    .k { color: var(--st-idle); width: 26px; }
     .v { color: var(--text); }
+    .v.dim { color: var(--st-idle); }
+    .arr { color: var(--st-idle); }
     /* the address NAT throws away vs the one it writes in */
     .old { color: var(--st-dead-fg); text-decoration: line-through; }
     .new { color: var(--st-ok-fg); font-weight: 700; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .link, .node rect { transition: none; }
+    }
 
     .table { width: 250px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: stretch; }
     .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
@@ -274,10 +313,10 @@ const EN: typeof ES = {
 export class NatDetail extends SteppedAnim implements OnDestroy {
   readonly t = injectText(ES, EN);
   readonly steps = STEPS;
-  readonly host1 = HOST1;
-  readonly host2 = HOST2;
-  readonly natPos = NAT;
-  readonly srvPos = SRV;
+  readonly w = W;
+  readonly h = H;
+  readonly edge = EDGE;
+  readonly nodeH = NODE_H;
 
   protected stepCount(): number {
     return STEPS.length;
@@ -320,12 +359,41 @@ export class NatDetail extends SteppedAnim implements OnDestroy {
     }));
   });
 
-  nodeActive(p: Pos): boolean {
-    const c = this.card();
-    if (!c) return false;
-    const s = STEPS[this.index()];
-    return (s.from.x === p.x && s.from.y === p.y) || (s.to.x === p.x && s.to.y === p.y);
+  private moving(): boolean {
+    const i = this.index();
+    return i >= 0 && !this.finished() && STEPS[i].from !== STEPS[i].to;
   }
+
+  /** the packet on the link it is crossing; in steps where it stays put the node says what it does */
+  readonly chip = computed(() => {
+    const c = this.card();
+    return c && this.moving() ? { x: c.x, y: c.y } : null;
+  });
+
+  readonly links = computed(() => {
+    const i = this.index();
+    const s = i >= 0 && !this.finished() ? STEPS[i] : null;
+    const on = (a: Pos, b: Pos) => !!s && this.moving() && ((s.from === a && s.to === b) || (s.from === b && s.to === a));
+    const edge = (id: string, a: Pos, b: Pos) => ({ id, a, b, st: on(a, b) ? 'act' : 'idle' });
+    return [edge('h1', HOST1, NAT), edge('h2', HOST2, NAT), edge('srv', NAT, SRV)];
+  });
+
+  readonly nodes = computed(() => {
+    const t = this.t();
+    const i = this.index();
+    const s = i >= 0 && !this.finished() ? STEPS[i] : null;
+    const node = (id: string, p: Pos, name: string, ip: string) => {
+      const here = !!s && (s.from === p || s.to === p);
+      const does = s && s.does && s.from === p && s.to === p && this.progress() >= 1 ? t.does[s.does] : '';
+      return { id, p, name, ip, w: p === NAT ? NAT_W : NODE_W, st: here ? 'act' : 'idle', does };
+    };
+    return [
+      node('h1', HOST1, 'Host 1', '192.168.0.10'),
+      node('h2', HOST2, 'Host 2', '192.168.0.11'),
+      node('nat', NAT, 'Router NAT', t.natSub),
+      node('srv', SRV, t.server, '128.119.40.186'),
+    ];
+  });
 
   readonly statusMsg = computed(() => {
     const t = this.t();

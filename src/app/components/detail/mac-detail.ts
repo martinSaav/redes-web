@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { EventLog } from '../kit/event-log';
 import { Icon } from '../kit/icon';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 
@@ -15,12 +16,15 @@ interface Slot {
 
 const NODES = 4;
 const P_TX = 0.35; // prob. de que un nodo tenga algo para mandar en un slot
-const MAX_SLOTS = 40;
+const MAX_SLOTS = 40; // slots drawn on the timeline (the counters keep them all)
+/** slots of one automatic run: after them the widget pauses on its own */
+const ROUND = 40;
+const MAX_LOG = 200;
 
 const ES = {
   ...COMMON_ES,
   title: 'Protocolos de acceso múltiple: partición vs aleatorio',
-  caption: '4 nodos, un canal compartido. Mirá cómo cada familia usa (o desperdicia) los slots — y la eficiencia real.',
+  caption: '4 nodos, un canal compartido. Correr genera 40 slots y se pausa. Mirá cómo cada familia usa (o desperdicia) los slots — y la eficiencia real.',
   run: 'Correr',
   oneSlot: '1 slot',
   oneSlotTitle: 'Avanzar un slot',
@@ -51,12 +55,14 @@ const ES = {
   idle: (n: number) => '· Slot ' + n + ' <strong>vacío</strong>: nadie transmitió. Con muchos nodos, ~63% de los slots se pierden entre vacíos y colisiones.',
   reservedIdle: (node: number) => '· Turno del nodo ' + node + ' pero <strong>no tenía datos</strong> → slot <strong>desperdiciado</strong>. Nadie más puede usarlo aunque tenga cosas para mandar.',
   reservedUsed: (node: number) => 'El nodo ' + node + ' usó su turno reservado. Sin colisiones nunca — pero mirá cuántos turnos ociosos se pierden.',
+  roundEnd: (n: number, total: number, eff: number) => '<span class="evlog-end"><strong>Se pausó solo</strong>: ' + n + ' slots más. Eficiencia sobre los ' + total + ' slots: <strong>' + eff + '%</strong>. Correr suma otros ' + n + '.</span>',
+  again: (n: number) => 'Otra ronda: ' + n + ' slots más, los contadores siguen sumando.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Multiple access protocols: partitioning vs random',
-  caption: '4 nodes, one shared channel. Watch how each family uses (or wastes) the slots — and the real efficiency.',
+  caption: '4 nodes, one shared channel. Run generates 40 slots and pauses. Watch how each family uses (or wastes) the slots — and the real efficiency.',
   run: 'Run',
   oneSlot: '1 slot',
   oneSlotTitle: 'Advance one slot',
@@ -87,6 +93,8 @@ const EN: typeof ES = {
   idle: (n) => '· Slot ' + n + ' <strong>empty</strong>: nobody transmitted. With many nodes, ~63% of the slots are lost to empties and collisions.',
   reservedIdle: (node) => '· Node ' + node + '’s turn, but it <strong>had no data</strong> → slot <strong>wasted</strong>. Nobody else can use it, even with things to send.',
   reservedUsed: (node) => 'Node ' + node + ' used its reserved turn. Never any collisions — but look how many idle turns are lost.',
+  roundEnd: (n, total, eff) => '<span class="evlog-end"><strong>Paused on its own</strong>: ' + n + ' more slots. Efficiency over the ' + total + ' slots: <strong>' + eff + '%</strong>. Run adds another ' + n + '.</span>',
+  again: (n) => 'Another round: ' + n + ' more slots, the counters keep adding up.',
 };
 
 type Text = typeof ES;
@@ -94,7 +102,7 @@ type Text = typeof ES;
 @Component({
   selector: 'app-mac-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [EventLog, Icon],
   template: `
     <div class="anim">
       <div class="head">
@@ -154,7 +162,7 @@ type Text = typeof ES;
             {{ mode() === 'tdma' ? t().headTdma : mode() === 'fdma' ? t().headFdma : t().headAloha }}
           </div>
           <div class="grid">
-            @for (col of slots(); track col.n) {
+            @for (col of shown(); track col.n) {
               <div class="slotcol" [class]="'oc-' + col.outcome">
                 @for (nd of [0,1,2,3]; track nd) {
                   <div class="cell"
@@ -178,9 +186,9 @@ type Text = typeof ES;
         </div>
       </div>
 
-      <div class="status">
-        <span [innerHTML]="log()(t())"></span>
-      </div>
+      <app-event-log [entries]="entries()">
+        <span empty [innerHTML]="t().intro"></span>
+      </app-event-log>
     </div>
   `,
   styles: `
@@ -223,7 +231,12 @@ export class MacDetail implements OnDestroy {
   readonly running = signal(false);
   readonly slots = signal<Slot[]>([]);
 
+  /** the last slots, the ones the timeline draws */
+  readonly shown = computed(() => this.slots().slice(-MAX_SLOTS));
+
   private tdmaTurn = 0;
+  /** slots left in the current automatic run */
+  private roundLeft = ROUND;
   private rafId = 0;
   private lastTs = 0;
   private acc = 0;
@@ -237,8 +250,16 @@ export class MacDetail implements OnDestroy {
     return n === 0 ? 0 : Math.round((this.successes() / n) * 100);
   });
 
-  /** the log is kept as a function of the texts, so it follows the language */
-  readonly log = signal<(t: Text) => string>((t) => t.intro);
+  /** each line is kept as a function of the texts, so the whole log follows the language */
+  private readonly events = signal<((t: Text) => string)[]>([]);
+  readonly entries = computed(() => {
+    const t = this.t();
+    return this.events().map((e) => e(t));
+  });
+
+  private logEv(e: (t: Text) => string): void {
+    this.events.update((l) => [...l.slice(-(MAX_LOG - 1)), e]);
+  }
 
   fmtSpeed(s: number): string {
     return String(s).replace('.', this.t().decimal);
@@ -254,7 +275,7 @@ export class MacDetail implements OnDestroy {
     if (m === this.mode()) return;
     this.mode.set(m);
     this.reset();
-    this.log.set((t) => (m === 'tdma' ? t.modeTdma : m === 'fdma' ? t.modeFdma : t.modeAloha));
+    this.logEv((t) => (m === 'tdma' ? t.modeTdma : m === 'fdma' ? t.modeFdma : t.modeAloha));
   }
 
   private genSlot(): Slot {
@@ -278,19 +299,16 @@ export class MacDetail implements OnDestroy {
 
   private step(): void {
     const s = this.genSlot();
-    this.slots.update((arr) => {
-      const na = [...arr, s];
-      return na.length > MAX_SLOTS ? na.slice(na.length - MAX_SLOTS) : na;
-    });
+    this.slots.update((arr) => [...arr, s]);
     if (this.mode() === 'aloha') {
       const eff = this.effPct();
-      if (s.outcome === 'collision') this.log.set((t) => t.collision(s.n, s.nodes!.join(', ')));
-      else if (s.outcome === 'success') this.log.set((t) => t.success(s.n, s.node!, eff));
-      else this.log.set((t) => t.idle(s.n));
+      if (s.outcome === 'collision') this.logEv((t) => t.collision(s.n, s.nodes!.join(', ')));
+      else if (s.outcome === 'success') this.logEv((t) => t.success(s.n, s.node!, eff));
+      else this.logEv((t) => t.idle(s.n));
     } else {
       const turn = (this.tdmaTurn - 1) % NODES;
-      if (s.outcome === 'reserved-idle') this.log.set((t) => t.reservedIdle(turn));
-      else this.log.set((t) => t.reservedUsed(s.node!));
+      if (s.outcome === 'reserved-idle') this.logEv((t) => t.reservedIdle(turn));
+      else this.logEv((t) => t.reservedUsed(s.node!));
     }
   }
 
@@ -300,6 +318,11 @@ export class MacDetail implements OnDestroy {
 
   toggle(): void {
     if (this.running()) { this.running.set(false); cancelAnimationFrame(this.rafId); return; }
+    // the previous run is over: another ROUND slots, the counters keep adding up
+    if (this.roundLeft === 0) {
+      this.roundLeft = ROUND;
+      this.logEv((t) => t.again(ROUND));
+    }
     this.running.set(true);
     this.lastTs = performance.now();
     this.acc = 0;
@@ -313,6 +336,13 @@ export class MacDetail implements OnDestroy {
     while (this.acc >= this.SLOT_MS) {
       this.acc -= this.SLOT_MS;
       this.step();
+      if (--this.roundLeft === 0) {
+        this.running.set(false);
+        const total = this.slots().length;
+        const eff = this.effPct();
+        this.logEv((t) => t.roundEnd(ROUND, total, eff));
+        return;
+      }
     }
     this.rafId = requestAnimationFrame(this.tick);
   };
@@ -321,7 +351,9 @@ export class MacDetail implements OnDestroy {
     this.running.set(false);
     cancelAnimationFrame(this.rafId);
     this.slots.set([]);
+    this.events.set([]);
     this.tdmaTurn = 0;
+    this.roundLeft = ROUND;
   }
 
   ngOnDestroy(): void {

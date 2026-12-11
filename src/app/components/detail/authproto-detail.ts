@@ -403,6 +403,11 @@ function firstNew(i: number): number {
     .rrow ::ng-deep b { color: var(--text); }
 
     @media (max-width: 700px) { .rrow { grid-template-columns: 0.6fr 1fr; } .rrow span:last-child { grid-column: 1 / -1; } }
+    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    @media (max-width: 720px) {
+      .panel { overflow-x: auto; }
+      svg { min-width: 560px; }
+    }
   `,
 })
 export class AuthprotoDetail extends SteppedAnim implements OnDestroy {

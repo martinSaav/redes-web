@@ -347,6 +347,11 @@ const EN: typeof ES = {
     .cq { color: var(--text-dim); } .crow ::ng-deep b { color: var(--text); }
 
     @media (max-width: 700px) { .crow { grid-template-columns: 1fr; gap: 2px; } .crow.ch { display: none; } }
+    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    @media (max-width: 720px) {
+      .stage { overflow-x: auto; }
+      svg { min-width: 560px; }
+    }
   `,
 })
 export class CsmacaDetail extends SteppedAnim implements OnDestroy {

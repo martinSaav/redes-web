@@ -317,6 +317,11 @@ const PKT_PITCH = 40; // a packet on the belt
     .cnote ::ng-deep b { color: var(--st-ok-fg); }
 
     @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
+    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    @media (max-width: 720px) {
+      .stage { overflow-x: auto; }
+      svg { min-width: 560px; }
+    }
   `,
 })
 export class SwitchingDetail extends SteppedAnim implements OnDestroy {

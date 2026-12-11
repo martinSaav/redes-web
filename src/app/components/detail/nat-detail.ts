@@ -308,6 +308,11 @@ const EN: typeof ES = {
       .board { flex-direction: column; }
       .table { width: 100%; }
     }
+    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    @media (max-width: 720px) {
+      .left .stage { overflow-x: auto; }
+      svg { min-width: 560px; }
+    }
   `,
 })
 export class NatDetail extends SteppedAnim implements OnDestroy {

@@ -13,7 +13,7 @@ const ES = {
   foot: 'Kurose & Ross · 8ª ed.',
   menu: 'Menú',
   langLabel: 'Idioma',
-  homeTitle: 'Redes — TCP/IP capa por capa',
+  homeTitle: 'Redes · TCP/IP capa por capa',
   description:
     'Resumen interactivo de Redes (FIUBA) según Kurose & Ross 8ª ed.: cada capa de TCP/IP con diagramas animados paso a paso y quiz.',
 };
@@ -23,7 +23,7 @@ const EN: typeof ES = {
   foot: 'Kurose & Ross · 8th ed.',
   menu: 'Menu',
   langLabel: 'Language',
-  homeTitle: 'Redes — TCP/IP layer by layer',
+  homeTitle: 'Redes · TCP/IP layer by layer',
   description:
     'Interactive summary of Computer Networks (FIUBA) following Kurose & Ross 8th ed.: every TCP/IP layer with step-by-step animated diagrams and a quiz.',
 };
@@ -64,7 +64,7 @@ export class App {
     effect(() => {
       const slug = /^\/s\/([^/?#]+)/.exec(this.url())?.[1];
       const s = slug ? this.sections().find((x) => x.slug === slug) : undefined;
-      title.setTitle(s ? `${s.icon} ${s.title} — Redes` : this.t().homeTitle);
+      title.setTitle(s ? `${s.icon} ${s.title} · Redes` : this.t().homeTitle);
       meta.updateTag({ name: 'description', content: this.t().description });
     });
   }

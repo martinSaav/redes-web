@@ -180,7 +180,7 @@ const EN: typeof ES = {
                        (click)="sel.set(r.idx)" (keydown.enter)="sel.set(r.idx)" (keydown.space)="$event.preventDefault(); sel.set(r.idx)">
                     <span class="si">{{ r.idx }}</span>
                     <span class="sc">{{ r.network }}/{{ c.newPrefix }}</span>
-                    <span class="sr">{{ c.hosts > 0 ? r.firstHost + ' – ' + r.lastHost : '—' }}</span>
+                    <span class="sr">{{ c.hosts > 0 ? r.firstHost + ' – ' + r.lastHost : '-' }}</span>
                     <span class="sb">{{ r.broadcast }}</span>
                   </div>
                 }

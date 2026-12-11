@@ -57,7 +57,7 @@ const STEPS: CStep[] = [
   {
     segs: [S_BUSY_A, S_DIFS, slot(5), slot(4), slot(3), { kind: 'frozen', label: 'C transmite → congelado', w: 16 }, S_DIFS, slot(2), slot(1), slot(0), { kind: 'tx', label: 'B TRANSMITE', w: 18 }, { kind: 'sifs', label: 'SIFS', w: 3 }, { kind: 'ack', label: 'ACK', w: 7 }],
     cnt: null, state: 'ACK recibido', stateKind: 'done',
-    msg: 'El receptor espera un <strong>SIFS</strong> —<strong>más corto que el DIFS</strong>— y manda el <strong>ACK</strong>. Ese detalle es intencional: como SIFS &lt; DIFS, <strong>el ACK sale antes de que nadie más pueda arrancar</strong> → el ACK tiene <strong>prioridad</strong> y nadie se lo pisa.',
+    msg: 'El receptor espera un <strong>SIFS</strong> (<strong>más corto que el DIFS</strong>) y manda el <strong>ACK</strong>. Ese detalle es intencional: como SIFS &lt; DIFS, <strong>el ACK sale antes de que nadie más pueda arrancar</strong> → el ACK tiene <strong>prioridad</strong> y nadie se lo pisa.',
   },
 ];
 
@@ -121,7 +121,7 @@ const EN: typeof ES = {
     '<strong>The detail they ask about most</strong>: <strong>another station (C)</strong> shows up and takes the channel. B’s counter is <strong>NOT reset</strong>: it <strong>FREEZES</strong> at the value it had reached (2). In Ethernet (CSMA/CD) a new draw is made; here <strong>the time already waited is kept</strong>.',
     'C is done → <strong>DIFS</strong> again, and B <strong>resumes counting from where it left off</strong> (2 → 1), not from 5. This gives it <strong>fairness</strong>: whoever has already waited a long time has an edge over a newcomer.',
     'The counter reaches <strong>0</strong> → <strong>B transmits</strong>. Note: since it can’t detect collisions, it transmits the <strong>whole</strong> frame without knowing yet whether it arrived correctly.',
-    'The receiver waits a <strong>SIFS</strong> —<strong>shorter than the DIFS</strong>— and sends the <strong>ACK</strong>. That detail is intentional: since SIFS &lt; DIFS, <strong>the ACK goes out before anyone else can start</strong> → the ACK has <strong>priority</strong> and nobody steps on it.',
+    'The receiver waits a <strong>SIFS</strong> (<strong>shorter than the DIFS</strong>) and sends the <strong>ACK</strong>. That detail is intentional: since SIFS &lt; DIFS, <strong>the ACK goes out before anyone else can start</strong> → the ACK has <strong>priority</strong> and nobody steps on it.',
   ],
   done: '<strong>The full CSMA/CA cycle</strong>: listen → DIFS → random backoff (which <strong>freezes</strong> if the channel gets busy) → transmit → SIFS → ACK. If the <strong>ACK doesn’t arrive</strong>, a collision is assumed: the backoff window is <strong>doubled</strong> (exponential) and it retries. All this exists because in the air <strong>the collision can’t be detected</strong>.',
   idle: 'Press Play: follow the channel timeline and watch B’s backoff counter freeze when someone else transmits.',
@@ -147,7 +147,7 @@ const EN: typeof ES = {
         <div class="tlhead">
           <span>{{ t().timeline }}</span>
           <span class="cnt" [class]="'k-' + cur().stateKind">
-            {{ t().backoffOfB }} <b>{{ cur().cnt === null ? '—' : cur().cnt }}</b> · {{ word(cur().state) }}
+            {{ t().backoffOfB }} <b>{{ cur().cnt === null ? '-' : cur().cnt }}</b> · {{ word(cur().state) }}
           </span>
         </div>
         <div class="timeline">

@@ -28,7 +28,7 @@ const ES = {
   ...COMMON_ES,
   title: 'Control de flujo TCP: rwnd y el buffer del receptor',
   caption:
-    'Vos sos la app lenta: apretá <strong>leer</strong> para consumir del buffer. El emisor manda 12 segmentos y se pausa. Mirá cómo <strong>rwnd</strong> frena al emisor (esto NO es congestión — es no desbordar al RECEPTOR).',
+    'Vos sos la app lenta: apretá <strong>leer</strong> para consumir del buffer. El emisor manda 12 segmentos y se pausa. Mirá cómo <strong>rwnd</strong> frena al emisor (esto NO es congestión, es no desbordar al RECEPTOR).',
   read: 'leer',
   sender: 'emisor',
   slowApp: 'app lenta',
@@ -75,7 +75,7 @@ const EN: typeof ES = {
   ...COMMON_EN,
   title: 'TCP flow control: rwnd and the receiver’s buffer',
   caption:
-    'You are the slow app: press <strong>read</strong> to consume from the buffer. The sender sends 12 segments and pauses. Watch how <strong>rwnd</strong> holds the sender back (this is NOT congestion — it is about not overflowing the RECEIVER).',
+    'You are the slow app: press <strong>read</strong> to consume from the buffer. The sender sends 12 segments and pauses. Watch how <strong>rwnd</strong> holds the sender back (this is NOT congestion, it is about not overflowing the RECEIVER).',
   read: 'read',
   sender: 'sender',
   slowApp: 'slow app',

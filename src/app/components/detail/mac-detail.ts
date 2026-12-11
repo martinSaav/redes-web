@@ -24,7 +24,7 @@ const MAX_LOG = 200;
 const ES = {
   ...COMMON_ES,
   title: 'Protocolos de acceso múltiple: partición vs aleatorio',
-  caption: '4 nodos, un canal compartido. Correr genera 40 slots y se pausa. Mirá cómo cada familia usa (o desperdicia) los slots — y la eficiencia real.',
+  caption: '4 nodos, un canal compartido. Correr genera 40 slots y se pausa. Mirá cómo cada familia usa (o desperdicia) los slots, y la eficiencia real.',
   run: 'Correr',
   oneSlot: '1 slot',
   oneSlotTitle: 'Avanzar un slot',
@@ -54,7 +54,7 @@ const ES = {
   success: (n: number, node: number, eff: number) => 'Slot ' + n + ': solo el nodo ' + node + ' transmitió → <strong>éxito</strong>. Eficiencia acumulada: ' + eff + '% (el techo es 37%).',
   idle: (n: number) => '· Slot ' + n + ' <strong>vacío</strong>: nadie transmitió. Con muchos nodos, ~63% de los slots se pierden entre vacíos y colisiones.',
   reservedIdle: (node: number) => '· Turno del nodo ' + node + ' pero <strong>no tenía datos</strong> → slot <strong>desperdiciado</strong>. Nadie más puede usarlo aunque tenga cosas para mandar.',
-  reservedUsed: (node: number) => 'El nodo ' + node + ' usó su turno reservado. Sin colisiones nunca — pero mirá cuántos turnos ociosos se pierden.',
+  reservedUsed: (node: number) => 'El nodo ' + node + ' usó su turno reservado. Sin colisiones nunca, pero mirá cuántos turnos ociosos se pierden.',
   roundEnd: (n: number, total: number, eff: number) => '<span class="evlog-end"><strong>Se pausó solo</strong>: ' + n + ' slots más. Eficiencia sobre los ' + total + ' slots: <strong>' + eff + '%</strong>. Correr suma otros ' + n + '.</span>',
   again: (n: number) => 'Otra ronda: ' + n + ' slots más, los contadores siguen sumando.',
 };
@@ -62,7 +62,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Multiple access protocols: partitioning vs random',
-  caption: '4 nodes, one shared channel. Run generates 40 slots and pauses. Watch how each family uses (or wastes) the slots — and the real efficiency.',
+  caption: '4 nodes, one shared channel. Run generates 40 slots and pauses. Watch how each family uses (or wastes) the slots, and the real efficiency.',
   run: 'Run',
   oneSlot: '1 slot',
   oneSlotTitle: 'Advance one slot',
@@ -92,7 +92,7 @@ const EN: typeof ES = {
   success: (n, node, eff) => 'Slot ' + n + ': only node ' + node + ' transmitted → <strong>success</strong>. Cumulative efficiency: ' + eff + '% (the ceiling is 37%).',
   idle: (n) => '· Slot ' + n + ' <strong>empty</strong>: nobody transmitted. With many nodes, ~63% of the slots are lost to empties and collisions.',
   reservedIdle: (node) => '· Node ' + node + '’s turn, but it <strong>had no data</strong> → slot <strong>wasted</strong>. Nobody else can use it, even with things to send.',
-  reservedUsed: (node) => 'Node ' + node + ' used its reserved turn. Never any collisions — but look how many idle turns are lost.',
+  reservedUsed: (node) => 'Node ' + node + ' used its reserved turn. Never any collisions, but look how many idle turns are lost.',
   roundEnd: (n, total, eff) => '<span class="evlog-end"><strong>Paused on its own</strong>: ' + n + ' more slots. Efficiency over the ' + total + ' slots: <strong>' + eff + '%</strong>. Run adds another ' + n + '.</span>',
   again: (n) => 'Another round: ' + n + ' more slots, the counters keep adding up.',
 };

@@ -23,7 +23,7 @@ interface PackStep {
 
 const CIRC_STEPS: CircStep[] = [
   {
-    msg: 'Conmutación de <strong>circuitos</strong> (telefonía clásica): el enlace se parte en <strong>slots de tiempo fijos (TDM)</strong> — uno por usuario. Acá hay 4 slots para 4 usuarios. Antes de hablar, cada uno <strong>reserva</strong> su slot.',
+    msg: 'Conmutación de <strong>circuitos</strong> (telefonía clásica): el enlace se parte en <strong>slots de tiempo fijos (TDM)</strong>. Uno por usuario. Acá hay 4 slots para 4 usuarios. Antes de hablar, cada uno <strong>reserva</strong> su slot.',
     slots: [0, 1, 2, 3], active: [true, true, true, true], blockedUser: null,
   },
   {
@@ -80,7 +80,7 @@ const ES = {
   users: 'usuarios',
   circNote: 'reserva fija 100 kbps c/u',
   packNote: 'P(&gt;10 activos a la vez) ≈ 0,0004',
-  calcNote: 'Con paquetes entran <b>3,5× más usuarios</b> con la misma performance percibida — a cambio de no dar garantías.',
+  calcNote: 'Con paquetes entran <b>3,5× más usuarios</b> con la misma performance percibida: a cambio de no dar garantías.',
   circSteps: CIRC_STEPS.map((s) => s.msg),
   packSteps: PACK_STEPS.map((s) => s.msg),
   circDone:
@@ -111,9 +111,9 @@ const EN: typeof ES = {
   users: 'users',
   circNote: 'fixed 100 kbps reservation each',
   packNote: 'P(&gt;10 active at once) ≈ 0.0004',
-  calcNote: 'With packets <b>3.5× more users</b> fit with the same perceived performance — in exchange for no guarantees.',
+  calcNote: 'With packets <b>3.5× more users</b> fit with the same perceived performance: in exchange for no guarantees.',
   circSteps: [
-    '<strong>Circuit</strong> switching (classic telephony): the link is split into <strong>fixed time slots (TDM)</strong> — one per user. Here there are 4 slots for 4 users. Before talking, each one <strong>reserves</strong> its slot.',
+    '<strong>Circuit</strong> switching (classic telephony): the link is split into <strong>fixed time slots (TDM)</strong>. One per user. Here there are 4 slots for 4 users. Before talking, each one <strong>reserves</strong> its slot.',
     'The 4 users transmit in their reserved slot: <strong>zero collisions, guaranteed bandwidth</strong>. The TDM frame repeats cyclically and each one ALWAYS gets its turn.',
     'But users 1 and 3 <strong>go quiet</strong> (silences in the conversation)… and their slots go by <strong>EMPTY anyway</strong>. The reserved resource is <strong>WASTED</strong>: nobody else can use it.',
     'A <strong>5th user</strong> arrives… but there are <strong>no free slots</strong>: slots 1 and 3 are idle but <strong>reserved</strong>! → 5th user <strong>BLOCKED</strong>. With circuits capacity is a hard ceiling: 4 slots = 4 users, not one more even with room to spare.',

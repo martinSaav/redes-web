@@ -72,7 +72,7 @@ const STEPS: RStep[] = [
   },
   {
     seg: [4, 5], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
-    msg: '<strong>Scheduling</strong>: ¿quién sale primero? <strong>FIFO</strong> · <strong>prioridad</strong> (riesgo: inanición) · <strong>round robin</strong> · <strong>WFQ</strong> (garantiza a la clase i una fracción w<sub>i</sub>/Σw<sub>j</sub> del enlace — la base del QoS). El paquete pasa por <strong>enlace (encapsula)</strong> y <strong>terminación de línea</strong>, y afuera.',
+    msg: '<strong>Scheduling</strong>: ¿quién sale primero? <strong>FIFO</strong> · <strong>prioridad</strong> (riesgo: inanición) · <strong>round robin</strong> · <strong>WFQ</strong> (garantiza a la clase i una fracción w<sub>i</sub>/Σw<sub>j</sub> del enlace, la base del QoS). El paquete pasa por <strong>enlace (encapsula)</strong> y <strong>terminación de línea</strong>, y afuera.',
   },
 ];
 
@@ -113,7 +113,7 @@ const ES = {
     '<b class="g">scheduler</b> → FIFO · prioridad · RR · WFQ',
   ],
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>El router en una frase</strong>: el <strong>data plane</strong> (entrada → fabric → salida) mueve paquetes en <strong>nanosegundos y en hardware</strong>; el <strong>control plane</strong> (procesador de ruteo, arriba de la línea) arma las tablas en <strong>segundos y en software</strong> — con OSPF/BGP distribuido, o con un controlador SDN que se las escribe desde afuera.',
+  done: '<strong>El router en una frase</strong>: el <strong>data plane</strong> (entrada → fabric → salida) mueve paquetes en <strong>nanosegundos y en hardware</strong>; el <strong>control plane</strong> (procesador de ruteo, arriba de la línea) arma las tablas en <strong>segundos y en software</strong>. Con OSPF/BGP distribuido, o con un controlador SDN que se las escribe desde afuera.',
   idle: 'Presioná Reproducir: un paquete entra por un puerto, se le hace lookup, cruza el fabric… y en el camino aparecen las colas, el descarte y el scheduling.',
 };
 
@@ -150,9 +150,9 @@ const EN: typeof ES = {
     '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the amber packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
     'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (amber, waiting for a busy output) <strong>blocks the one behind it</strong> (red, blocked), even though THAT one’s output is free.',
     'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
-    '<strong>Scheduling</strong>: who goes first? <strong>FIFO</strong> · <strong>priority</strong> (risk: starvation) · <strong>round robin</strong> · <strong>WFQ</strong> (guarantees class i a fraction w<sub>i</sub>/Σw<sub>j</sub> of the link — the basis of QoS). The packet goes through the <strong>link (encapsulates)</strong> and the <strong>line termination</strong>, and out.',
+    '<strong>Scheduling</strong>: who goes first? <strong>FIFO</strong> · <strong>priority</strong> (risk: starvation) · <strong>round robin</strong> · <strong>WFQ</strong> (guarantees class i a fraction w<sub>i</sub>/Σw<sub>j</sub> of the link, the basis of QoS). The packet goes through the <strong>link (encapsulates)</strong> and the <strong>line termination</strong>, and out.',
   ],
-  done: '<strong>The router in one sentence</strong>: the <strong>data plane</strong> (input → fabric → output) moves packets in <strong>nanoseconds and in hardware</strong>; the <strong>control plane</strong> (routing processor, above the line) builds the tables in <strong>seconds and in software</strong> — with distributed OSPF/BGP, or with an SDN controller that writes them from outside.',
+  done: '<strong>The router in one sentence</strong>: the <strong>data plane</strong> (input → fabric → output) moves packets in <strong>nanoseconds and in hardware</strong>; the <strong>control plane</strong> (routing processor, above the line) builds the tables in <strong>seconds and in software</strong>. With distributed OSPF/BGP, or with an SDN controller that writes them from outside.',
   idle: 'Press Play: a packet comes in through a port, gets looked up, crosses the fabric… and along the way queues, drops and scheduling show up.',
 };
 

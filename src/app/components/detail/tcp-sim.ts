@@ -37,7 +37,7 @@ const ES = {
   dupAcks: 'ACKs duplicados',
   spark: 'cwnd en el tiempo',
   client: 'CLIENTE',
-  hint: '— el canal · click en un segmento o ACK = se pierde —',
+  hint: 'el canal · click en un segmento o ACK = se pierde',
   lose: 'Click para perder',
   server: 'SERVIDOR',
   expects: 'espera',
@@ -68,7 +68,7 @@ const ES = {
   inflate: (d: number, cwnd: number) =>
     'Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
   dup: (ack: number, d: number) =>
-    'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit — todavía falta.',
+    'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit: todavía falta.',
   timeout: (base: number, nss: number) =>
     '<strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.',
   done: (n: number) =>
@@ -86,7 +86,7 @@ const EN: typeof ES = {
   dupAcks: 'duplicate ACKs',
   spark: 'cwnd over time',
   client: 'CLIENT',
-  hint: '— the channel · click a segment or ACK = it gets lost —',
+  hint: 'the channel · click a segment or ACK = it gets lost',
   lose: 'Click to lose it',
   server: 'SERVER',
   expects: 'expects',
@@ -117,7 +117,7 @@ const EN: typeof ES = {
   inflate: (d, cwnd) =>
     'Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
   dup: (ack, d) =>
-    'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires — not there yet.',
+    'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires, not there yet.',
   timeout: (base, nss) =>
     '<strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). Not enough ACKs arrived for fast retransmit.',
   done: (n) =>

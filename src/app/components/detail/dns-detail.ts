@@ -42,7 +42,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true,
-    msg: '<strong>Cache MISS</strong>: la tabla está vacía (mirala a la derecha). El Local va a tener que resolver contra la jerarquía — y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
+    msg: '<strong>Cache MISS</strong>: la tabla está vacía (mirala a la derecha). El Local va a tener que resolver contra la jerarquía, y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
   },
   {
     from: LOCAL, to: ROOT, text: Q + ' (iterativa)',
@@ -50,7 +50,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: ROOT, to: LOCAL, text: 'NS: TLD .com →', kind: 'ref',
-    msg: 'El root <strong>NO resuelve</strong>: devuelve una <strong>REFERENCIA</strong> — "no sé, pero preguntale al TLD de .com" (registros NS + A). <strong>Eso es lo iterativo</strong>: te dan una pista, no la respuesta.',
+    msg: 'El root <strong>NO resuelve</strong>: devuelve una <strong>REFERENCIA</strong>. "no sé, pero preguntale al TLD de .com" (registros NS + A). <strong>Eso es lo iterativo</strong>: te dan una pista, no la respuesta.',
   },
   {
     from: LOCAL, to: TLD, text: Q + ' (iterativa)',
@@ -58,7 +58,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: TLD, to: LOCAL, text: 'NS: ns1.ejemplo.com →', kind: 'ref',
-    msg: 'Otra referencia: "preguntale al <strong>authoritative</strong> ns1.ejemplo.com" — el servidor con los registros DEFINITIVOS del dominio.',
+    msg: 'Otra referencia: "preguntale al <strong>authoritative</strong> ns1.ejemplo.com". El servidor con los registros DEFINITIVOS del dominio.',
   },
   {
     from: LOCAL, to: AUTH, text: Q + ' (iterativa)',
@@ -74,7 +74,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: LOCAL, to: PC, text: ANS, kind: 'ans',
-    msg: 'Y le devuelve la <strong>respuesta final</strong> al host. Para el host fue recursiva: UNA pregunta, UNA respuesta — todo el trabajo lo hizo el Local.',
+    msg: 'Y le devuelve la <strong>respuesta final</strong> al host. Para el host fue recursiva: UNA pregunta, UNA respuesta. Todo el trabajo lo hizo el Local.',
   },
   {
     from: PC, to: PC, text: 'segunda consulta…', static: true, round2: true,
@@ -90,7 +90,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: LOCAL, to: PC, text: ANS + ' (de caché)', kind: 'ans', round2: true,
-    msg: 'Respuesta instantánea. <strong>Por esto la mayoría de las consultas del mundo jamás llega al root</strong> — el caching sostiene a todo el sistema.',
+    msg: 'Respuesta instantánea. <strong>Por esto la mayoría de las consultas del mundo jamás llega al root</strong>: el caching sostiene a todo el sistema.',
   },
 ];
 
@@ -193,8 +193,8 @@ const ES = {
   tldSub: 'conoce los authoritative',
   cache: 'Caché del Local DNS',
   cols: ['nombre', 'tipo', 'valor'],
-  ttl: (ttl: string) => `TTL: ${ttl} — al vencer, se borra`,
-  cacheEmpty: '(vacía — primera consulta del día)',
+  ttl: (ttl: string) => `TTL: ${ttl}. Al vencer, se borra`,
+  cacheEmpty: '(vacía, primera consulta del día)',
   hier: 'Quién sabe qué (registros NS + A)',
   owners: HIER.map((g) => g.owner),
   hierNote: 'el NS delega el dominio; el A "glue" te da la IP de ese servidor para poder preguntarle',
@@ -209,7 +209,7 @@ const ES = {
     '<strong>El patrón real de Internet</strong>: recursiva del host al Local (delega todo) + iterativas del Local a la jerarquía (referencias) + <strong>caché con TTL</strong> que absorbe casi todo el tráfico. Probá el modo "Recursiva" para ver el contraejemplo.',
   recDone:
     '<strong>Por eso NO se usa recursión completa</strong>: los servidores de arriba (root, TLD) cargarían con el trabajo y el estado de TODA Internet. La respuesta real: recursiva solo host→Local, iterativa hacia arriba. Volvé al modo "Iterativa (real)".',
-  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché de la derecha — en el modo real hay una segunda consulta que ni sale del Local.',
+  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché de la derecha: en el modo real hay una segunda consulta que ni sale del Local.',
 };
 
 const EN: typeof ES = {
@@ -227,8 +227,8 @@ const EN: typeof ES = {
   tldSub: 'knows the authoritatives',
   cache: 'Local DNS cache',
   cols: ['name', 'type', 'value'],
-  ttl: (ttl) => `TTL: ${ttl} — deleted when it expires`,
-  cacheEmpty: "(empty — the day’s first query)",
+  ttl: (ttl) => `TTL: ${ttl}. Deleted when it expires`,
+  cacheEmpty: "(empty, the day’s first query)",
   hier: 'Who knows what (NS + A records)',
   owners: ['The Root knows:', 'The .com TLD knows:', 'The Authoritative knows:'],
   hierNote: "the NS delegates the domain; the \"glue\" A record gives you that server’s IP so you can ask it",
@@ -247,19 +247,19 @@ const EN: typeof ES = {
   iterSteps: [
     'The browser needs the IP of <strong>www.ejemplo.com</strong>. It asks its resolver with a <strong>RECURSIVE</strong> query: "resolve ALL of it for me and bring me the final answer". (UDP, port 53.)',
     'From the host to the <strong>Local DNS</strong> (the ISP’s resolver, which DHCP configured). The host knows nothing about the hierarchy: it delegates.',
-    '<strong>Cache MISS</strong>: the table is empty (look at it on the right). The Local will have to resolve against the hierarchy — and with its peers it uses <strong>ITERATIVE</strong> queries.',
+    '<strong>Cache MISS</strong>: the table is empty (look at it on the right). The Local will have to resolve against the hierarchy, and with its peers it uses <strong>ITERATIVE</strong> queries.',
     'Local → <strong>Root</strong> (13 logical identities, hundreds of replicas via anycast IP).',
-    'The root <strong>does NOT resolve</strong>: it returns a <strong>REFERRAL</strong> — "I don’t know, but ask the .com TLD" (NS + A records). <strong>That is what iterative means</strong>: you get a hint, not the answer.',
+    'The root <strong>does NOT resolve</strong>: it returns a <strong>REFERRAL</strong>. "I don’t know, but ask the .com TLD" (NS + A records). <strong>That is what iterative means</strong>: you get a hint, not the answer.',
     'The Local keeps going, now against the <strong>.com TLD</strong>.',
-    'Another referral: "ask the <strong>authoritative</strong> ns1.ejemplo.com" — the server with the DEFINITIVE records of the domain.',
+    'Another referral: "ask the <strong>authoritative</strong> ns1.ejemplo.com". The server with the DEFINITIVE records of the domain.',
     'Third and last iterative query, to the authoritative.',
     'An answer! The <strong>A</strong> record with the IP… and its <strong>TTL</strong>: how many seconds it may be cached.',
     'The Local <strong>CACHES</strong> the record (new row in the table). Until the TTL expires, it will not bother anyone again. This is why DNS changes "take time to propagate".',
-    'And it returns the <strong>final answer</strong> to the host. For the host it was recursive: ONE question, ONE answer — the Local did all the work.',
+    'And it returns the <strong>final answer</strong> to the host. For the host it was recursive: ONE question, ONE answer. The Local did all the work.',
     '<strong>Minutes later</strong>: another app (or another host of the same ISP) asks for the SAME name…',
     'The query reaches the Local DNS again…',
     '<strong>CACHE HIT!</strong> The record is there and the TTL is still valid (highlighted row) → it answers <strong>RIGHT AWAY</strong>, without touching root, TLD or authoritative.',
-    'Instant answer. <strong>This is why most of the world’s queries never reach the root</strong> — caching holds the whole system up.',
+    'Instant answer. <strong>This is why most of the world’s queries never reach the root</strong>: caching holds the whole system up.',
   ],
   recSteps: [
     'Same goal, but now imagine <strong>the WHOLE chain were recursive</strong>: each server delegates the COMPLETE job to the next one.',
@@ -277,7 +277,7 @@ const EN: typeof ES = {
     '<strong>The real Internet pattern</strong>: recursive from the host to the Local (it delegates everything) + iterative from the Local to the hierarchy (referrals) + a <strong>cache with TTL</strong> that absorbs almost all the traffic. Try the "Recursive" mode to see the counterexample.',
   recDone:
     '<strong>That is why full recursion is NOT used</strong>: the servers at the top (root, TLD) would carry the work and state of the WHOLE Internet. The real answer: recursive only host→Local, iterative upwards. Go back to the "Iterative (real)" mode.',
-  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the cache on the right — in the real mode there is a second query that never even leaves the Local.',
+  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the cache on the right: in the real mode there is a second query that never even leaves the Local.',
 };
 
 @Component({

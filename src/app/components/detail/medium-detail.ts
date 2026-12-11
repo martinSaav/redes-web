@@ -47,7 +47,7 @@ const STEPS: MedStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'El canal inalámbrico: atenuación, SNR, BER y multipath',
-  caption: 'Por qué más lejos = menos tasa y más errores — y qué es el multipath.',
+  caption: 'Por qué más lejos = menos tasa y más errores, y qué es el multipath.',
   obstacle: 'obstáculo',
   distance: '← distancia →',
   snr: 'SNR (señal / ruido)',
@@ -66,7 +66,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'The wireless channel: attenuation, SNR, BER and multipath',
-  caption: 'Why farther away = lower rate and more errors — and what multipath is.',
+  caption: 'Why farther away = lower rate and more errors, and what multipath is.',
   obstacle: 'obstacle',
   distance: '← distance →',
   snr: 'SNR (signal / noise)',

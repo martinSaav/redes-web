@@ -61,17 +61,17 @@ const STATES: SeqState[] = [
 ];
 
 const ANNS: SeqAnn[] = [
-  { t: 0, text: '<strong>Fase 1 — Three-way handshake</strong>: sincronizar los números de secuencia iniciales (ISN) de ambos lados.' },
+  { t: 0, text: '<strong>Fase 1: Three-way handshake</strong>: sincronizar los números de secuencia iniciales (ISN) de ambos lados.' },
   { t: 500, text: '1. <strong>SYN</strong> con ISN aleatorio (seq=100). El cliente pasa a <strong>SYN_SENT</strong>. El ISN aleatorio dificulta que un atacante inyecte segmentos.' },
   { t: 2600, text: '2. <strong>SYN-ACK</strong>: seq=300 (ISN del server), ack=101. El server reserva buffers y variables → <strong>SYN_RCVD</strong> (esto es lo que explota el SYN flood).' },
   { t: 4700, text: '3. <strong>ACK</strong> (ack=301): ambos <strong>ESTABLISHED</strong>. ¿Por qué 3 vías? Cada lado confirma que el otro recibió su ISN, y un SYN viejo duplicado no crea conexiones fantasma.' },
-  { t: 6800, text: '<strong>Fase 2 — Datos</strong>: TCP numera <strong>BYTES</strong>, no segmentos. Dos segmentos de 500 bytes salen pipelined: seq=101 y seq=601.' },
+  { t: 6800, text: '<strong>Fase 2: Datos</strong>: TCP numera <strong>BYTES</strong>, no segmentos. Dos segmentos de 500 bytes salen pipelined: seq=101 y seq=601.' },
   { t: 9100, text: 'ACKs <strong>acumulativos</strong>: ack=601 significa "recibí todo hasta el byte 600, espero el 601". ack=1101 confirma los dos de una.' },
-  { t: 11900, text: '<strong>Fase 3 — Pérdida</strong>: sale seq=1101 y el <strong>timer RTO</strong> arranca a correr (barra ámbar a la izquierda). RTO = EstimatedRTT + 4·DevRTT.' },
-  { t: 13800, text: 'El segmento <strong>se perdió</strong> en la red. El cliente no lo sabe: solo hay silencio — el ACK que no llega. El timer sigue consumiéndose…' },
-  { t: 17000, text: '<strong>TIMEOUT</strong>: venció el RTO. Retransmite el segmento más viejo sin confirmar y <strong>duplica el RTO</strong> (backoff exponencial — si la red anda mal, no la martilles).' },
+  { t: 11900, text: '<strong>Fase 3: Pérdida</strong>: sale seq=1101 y el <strong>timer RTO</strong> arranca a correr (barra ámbar a la izquierda). RTO = EstimatedRTT + 4·DevRTT.' },
+  { t: 13800, text: 'El segmento <strong>se perdió</strong> en la red. El cliente no lo sabe: solo hay silencio. El ACK que no llega. El timer sigue consumiéndose…' },
+  { t: 17000, text: '<strong>TIMEOUT</strong>: venció el RTO. Retransmite el segmento más viejo sin confirmar y <strong>duplica el RTO</strong> (backoff exponencial, si la red anda mal, no la martilles).' },
   { t: 19300, text: 'ack=1601 confirma la retransmisión. Recuperado sin intervención de nadie: eso es <strong>transferencia confiable</strong> sobre una red que pierde paquetes.' },
-  { t: 21500, text: '<strong>Fase 4 — Cierre en 4 vías</strong>: TCP es full-duplex, así que <strong>cada dirección se cierra por separado</strong>. El cliente manda FIN → FIN_WAIT_1.' },
+  { t: 21500, text: '<strong>Fase 4: Cierre en 4 vías</strong>: TCP es full-duplex, así que <strong>cada dirección se cierra por separado</strong>. El cliente manda FIN → FIN_WAIT_1.' },
   { t: 23700, text: 'El server ACKea el FIN y queda en <strong>CLOSE_WAIT</strong>: su dirección sigue abierta, puede terminar de mandar lo que le quede.' },
   { t: 25900, text: 'El server manda su propio <strong>FIN</strong> → <strong>LAST_ACK</strong>.' },
   { t: 28000, text: 'ACK final. El cliente espera en <strong>TIME_WAIT</strong> (~2·MSL): puede re-ACKear si el ACK se pierde, y deja morir segmentos rezagados antes de reusar la cuádrupla.' },
@@ -95,7 +95,7 @@ const ES = {
   retx: 'retransmisión',
   anns: ANNS.map((a) => a.text),
   done: '<strong>Ciclo de vida completo.</strong> Conexión establecida (3 vías), datos numerados por byte con ACKs acumulativos, una pérdida recuperada por timeout, y cierre ordenado en 4 vías con TIME_WAIT. Todo el estado vive SOLO en los extremos: la red nunca se enteró.',
-  idle: 'Presioná Reproducir — o saltá directo a una fase con los botones de arriba. El diagrama se va acumulando: al final tenés la foto completa para repasar.',
+  idle: 'Presioná Reproducir, o saltá directo a una fase con los botones de arriba. El diagrama se va acumulando: al final tenés la foto completa para repasar.',
 };
 
 const EN: typeof ES = {
@@ -109,23 +109,23 @@ const EN: typeof ES = {
   time: 'time ↓',
   retx: 'retransmission',
   anns: [
-    '<strong>Phase 1 — Three-way handshake</strong>: synchronize the initial sequence numbers (ISN) of both sides.',
+    '<strong>Phase 1: Three-way handshake</strong>: synchronize the initial sequence numbers (ISN) of both sides.',
     '1. <strong>SYN</strong> with a random ISN (seq=100). The client moves to <strong>SYN_SENT</strong>. A random ISN makes it harder for an attacker to inject segments.',
     '2. <strong>SYN-ACK</strong>: seq=300 (the server’s ISN), ack=101. The server allocates buffers and variables → <strong>SYN_RCVD</strong> (this is what a SYN flood exploits).',
     '3. <strong>ACK</strong> (ack=301): both <strong>ESTABLISHED</strong>. Why 3 ways? Each side confirms that the other received its ISN, and an old duplicate SYN does not create ghost connections.',
-    '<strong>Phase 2 — Data</strong>: TCP numbers <strong>BYTES</strong>, not segments. Two 500-byte segments go out pipelined: seq=101 and seq=601.',
+    '<strong>Phase 2: Data</strong>: TCP numbers <strong>BYTES</strong>, not segments. Two 500-byte segments go out pipelined: seq=101 and seq=601.',
     '<strong>Cumulative</strong> ACKs: ack=601 means "I got everything up to byte 600, I expect 601". ack=1101 confirms both at once.',
-    '<strong>Phase 3 — Loss</strong>: seq=1101 goes out and the <strong>RTO timer</strong> starts running (amber bar on the left). RTO = EstimatedRTT + 4·DevRTT.',
-    'The segment <strong>was lost</strong> in the network. The client does not know it: there is only silence — the ACK that never comes. The timer keeps running down…',
-    '<strong>TIMEOUT</strong>: the RTO expired. It retransmits the oldest unacknowledged segment and <strong>doubles the RTO</strong> (exponential backoff — if the network is struggling, don’t hammer it).',
+    '<strong>Phase 3: Loss</strong>: seq=1101 goes out and the <strong>RTO timer</strong> starts running (amber bar on the left). RTO = EstimatedRTT + 4·DevRTT.',
+    'The segment <strong>was lost</strong> in the network. The client does not know it: there is only silence. The ACK that never comes. The timer keeps running down…',
+    '<strong>TIMEOUT</strong>: the RTO expired. It retransmits the oldest unacknowledged segment and <strong>doubles the RTO</strong> (exponential backoff, if the network is struggling, don’t hammer it).',
     'ack=1601 confirms the retransmission. Recovered without anyone stepping in: that is <strong>reliable transfer</strong> over a network that loses packets.',
-    '<strong>Phase 4 — 4-way close</strong>: TCP is full-duplex, so <strong>each direction is closed separately</strong>. The client sends FIN → FIN_WAIT_1.',
+    '<strong>Phase 4: 4-way close</strong>: TCP is full-duplex, so <strong>each direction is closed separately</strong>. The client sends FIN → FIN_WAIT_1.',
     'The server ACKs the FIN and stays in <strong>CLOSE_WAIT</strong>: its direction is still open, it can finish sending whatever it has left.',
     'The server sends its own <strong>FIN</strong> → <strong>LAST_ACK</strong>.',
     'Final ACK. The client waits in <strong>TIME_WAIT</strong> (~2·MSL): it can re-ACK if the ACK gets lost, and it lets stray segments die before the 4-tuple is reused.',
   ],
   done: '<strong>Complete life cycle.</strong> Connection established (3-way), data numbered by byte with cumulative ACKs, a loss recovered by timeout, and an orderly 4-way close with TIME_WAIT. All the state lives ONLY at the ends: the network never knew.',
-  idle: 'Press Play — or jump straight to a phase with the buttons above. The diagram builds up: at the end you have the full picture to review.',
+  idle: 'Press Play, or jump straight to a phase with the buttons above. The diagram builds up: at the end you have the full picture to review.',
 };
 
 @Component({

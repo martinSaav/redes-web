@@ -32,7 +32,7 @@ const STEPS: TlsStep[] = [
   },
   {
     from: CLI, to: SRV, text: 'ClientHello · versiones + suites + nonce_C', keys: 1,
-    msg: '1. <strong>Client Hello</strong>: versiones TLS soportadas, cipher suites, y un <strong>nonce de cliente</strong> (número de un solo uso — mirá el panel: primera pieza del material criptográfico).',
+    msg: '1. <strong>Client Hello</strong>: versiones TLS soportadas, cipher suites, y un <strong>nonce de cliente</strong> (número de un solo uso, mirá el panel: primera pieza del material criptográfico).',
   },
   {
     from: SRV, to: CLI, text: 'ServerHello · cert + nonce_S', keys: 2,
@@ -40,7 +40,7 @@ const STEPS: TlsStep[] = [
   },
   {
     from: CLI, to: CLI, text: 'verificando certificado…', static: true, keys: 2, caCheck: true,
-    msg: '3. El cliente <strong>valida la cadena de firmas</strong> hasta una CA raíz de su trust store (mirá la CA iluminada). Sin este paso, cualquiera podría meterse en el medio con una clave propia — es lo que frena el <strong>MITM</strong>.',
+    msg: '3. El cliente <strong>valida la cadena de firmas</strong> hasta una CA raíz de su trust store (mirá la CA iluminada). Sin este paso, cualquiera podría meterse en el medio con una clave propia: es lo que frena el <strong>MITM</strong>.',
   },
   {
     from: CLI, to: SRV, text: 'PMS cifrado con K_pública del server', keys: 3,
@@ -48,7 +48,7 @@ const STEPS: TlsStep[] = [
   },
   {
     from: SRV, to: SRV, text: 'derivando claves…', static: true, keys: 8,
-    msg: '5. AMBOS derivan el <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong> — los nonces evitan reusar material de sesiones viejas (anti-replay entre sesiones). Del MS salen <strong>4 claves</strong>: cifrado + MAC, para CADA sentido. Panel completo →',
+    msg: '5. AMBOS derivan el <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: los nonces evitan reusar material de sesiones viejas (anti-replay entre sesiones). Del MS salen <strong>4 claves</strong>: cifrado + MAC, para CADA sentido. Panel completo →',
   },
   {
     from: CLI, to: SRV, text: 'GET / + MAC + seq', color: 'var(--st-ok)', keys: 8,
@@ -92,7 +92,7 @@ const ES = {
   server: 'Servidor',
   serverSub: 'con certificado X.509 · :443',
   keysHead: 'Material criptográfico (ambos lados)',
-  empty: '(nada todavía — el canal es texto plano)',
+  empty: '(nada todavía, el canal es texto plano)',
   foot: 'TLS 1.3: handshake en 1-RTT (0-RTT al reconectar) + forward secrecy por defecto',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
@@ -111,7 +111,7 @@ const EN: typeof ES = {
   server: 'Server',
   serverSub: 'with an X.509 certificate · :443',
   keysHead: 'Cryptographic material (both sides)',
-  empty: '(nothing yet — the channel is plain text)',
+  empty: '(nothing yet, the channel is plain text)',
   foot: 'TLS 1.3: 1-RTT handshake (0-RTT when reconnecting) + forward secrecy by default',
   words: {
     'quiero HTTPS con el server': 'I want HTTPS with the server',
@@ -126,11 +126,11 @@ const EN: typeof ES = {
   },
   steps: [
     'There is already a TCP connection. Goal: a channel with <strong>confidentiality + integrity + authentication</strong>. The plan: authenticate the server with its certificate and agree on symmetric session keys (hybrid: asymmetric crypto only to get started).',
-    '1. <strong>Client Hello</strong>: supported TLS versions, cipher suites, and a <strong>client nonce</strong> (a single-use number — see the panel: the first piece of cryptographic material).',
+    '1. <strong>Client Hello</strong>: supported TLS versions, cipher suites, and a <strong>client nonce</strong> (a single-use number, see the panel: the first piece of cryptographic material).',
     '2. <strong>Server Hello</strong>: the chosen suite + its <strong>X.509 certificate</strong> (identity + public key, signed by a CA) + the <strong>server nonce</strong>.',
-    '3. The client <strong>validates the chain of signatures</strong> up to a root CA in its trust store (see the CA light up). Without this step, anyone could sit in the middle with their own key — this is what stops <strong>MITM</strong>.',
+    '3. The client <strong>validates the chain of signatures</strong> up to a root CA in its trust store (see the CA light up). Without this step, anyone could sit in the middle with their own key: this is what stops <strong>MITM</strong>.',
     '4. The client generates the <strong>Pre-Master Secret</strong> and sends it encrypted with the <strong>server’s public key</strong>: only the server, with its private key, can decrypt it. Trudy in the middle sees only noise.',
-    '5. BOTH sides derive the <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong> — the nonces prevent reusing material from old sessions (anti-replay across sessions). The MS yields <strong>4 keys</strong>: encryption + MAC, for EACH direction. Full panel →',
+    '5. BOTH sides derive the <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: the nonces prevent reusing material from old sessions (anti-replay across sessions). The MS yields <strong>4 keys</strong>: encryption + MAC, for EACH direction. Full panel →',
     '6. Real data: each record travels <strong>encrypted</strong> and with a <strong>MAC + sequence number</strong> implicit (it stops reordering and replay WITHIN the session).',
     'The response comes back over the same secure channel, with ITS keys (the ones for the server→client direction).',
     '7. Closing is EXPLICIT: <strong>close-notify</strong>. Without it, an attacker could cut the TCP connection and make you believe the message ended there (<strong>truncation attack</strong>).',

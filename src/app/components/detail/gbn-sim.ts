@@ -32,7 +32,7 @@ const ES = {
   send: 'Enviar',
   sender: 'EMISOR',
   window: 'ventana',
-  hint: '— el canal · click en un paquete = se pierde —',
+  hint: 'el canal · click en un paquete = se pierde',
   lose: 'Click para perder este paquete',
   receiver: 'RECEPTOR',
   expect: 'espero',
@@ -65,7 +65,7 @@ const ES = {
   gbnAck: (seq: number) =>
     'Emisor: llega <strong>ACK' + seq + '</strong> acumulativo → la ventana desliza: base=' + (seq + 1) + '.',
   gbnOldAck: (seq: number) =>
-    'Emisor: ACK' + seq + ' duplicado/viejo — no mueve la ventana (en TCP, 3 de estos disparan fast retransmit).',
+    'Emisor: ACK' + seq + ' duplicado/viejo, no mueve la ventana (en TCP, 3 de estos disparan fast retransmit).',
   srAckSlide: (seq: number, b: number) => 'Emisor SR: ACK' + seq + ' individual → base desliza hasta ' + b + '.',
   srAckWait: (seq: number, b: number) =>
     'Emisor SR: ACK' + seq + ' individual → marcado, pero la base espera a pkt' + b + '.',
@@ -80,7 +80,7 @@ const EN: typeof ES = {
   send: 'Send',
   sender: 'SENDER',
   window: 'window',
-  hint: '— the channel · click a packet = it gets lost —',
+  hint: 'the channel · click a packet = it gets lost',
   lose: 'Click to lose this packet',
   receiver: 'RECEIVER',
   expect: 'expecting',
@@ -113,7 +113,7 @@ const EN: typeof ES = {
   gbnAck: (seq) =>
     'Sender: cumulative <strong>ACK' + seq + '</strong> arrives → the window slides: base=' + (seq + 1) + '.',
   gbnOldAck: (seq) =>
-    'Sender: duplicate/old ACK' + seq + ' — it does not move the window (in TCP, 3 of these trigger fast retransmit).',
+    'Sender: duplicate/old ACK' + seq + ': it does not move the window (in TCP, 3 of these trigger fast retransmit).',
   srAckSlide: (seq, b) => 'SR sender: individual ACK' + seq + ' → base slides up to ' + b + '.',
   srAckWait: (seq, b) => 'SR sender: individual ACK' + seq + ' → marked, but the base waits for pkt' + b + '.',
   done: (total, other) =>

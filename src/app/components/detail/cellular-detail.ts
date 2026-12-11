@@ -42,7 +42,7 @@ const ARCH: CStep[] = [
   },
   {
     pkts: [], static: true,
-    msg: '<strong>LTE es all-IP</strong> y separa <strong>control</strong> (MME/HSS) de <strong>datos</strong> (S-GW/PDN-GW) — igual idea que SDN. 5G profundiza esto (núcleo por microservicios, <em>network slicing</em>) para más capacidad y menor latencia.',
+    msg: '<strong>LTE es all-IP</strong> y separa <strong>control</strong> (MME/HSS) de <strong>datos</strong> (S-GW/PDN-GW): igual idea que SDN. 5G profundiza esto (núcleo por microservicios, <em>network slicing</em>) para más capacidad y menor latencia.',
   },
 ];
 
@@ -115,7 +115,7 @@ const EN: typeof ES = {
     'The <strong>UE</strong> (your phone) connects over the radio to the <strong>eNodeB</strong>: the LTE base station. It is the only wireless stretch; from there on it is a wired IP network.',
     '<strong>Control plane</strong>: the <strong>MME</strong> authenticates the UE by querying the <strong>HSS</strong> (the subscriber database), and sets up the <em>bearers</em> (tunnels) for the session. The MME does NOT touch the user’s data.',
     '<strong>Data plane</strong>: the user’s packets go eNodeB → <strong>S-GW</strong> (local anchor, survives handovers) → <strong>PDN-GW</strong> (the edge towards the Internet, assigns the IP and acts as gateway) → Internet.',
-    '<strong>LTE is all-IP</strong> and separates <strong>control</strong> (MME/HSS) from <strong>data</strong> (S-GW/PDN-GW) — the same idea as SDN. 5G takes this further (a microservice-based core, <em>network slicing</em>) for more capacity and lower latency.',
+    '<strong>LTE is all-IP</strong> and separates <strong>control</strong> (MME/HSS) from <strong>data</strong> (S-GW/PDN-GW): the same idea as SDN. 5G takes this further (a microservice-based core, <em>network slicing</em>) for more capacity and lower latency.',
   ],
   hoSteps: [
     'The <strong>UE</strong> is in <strong>cell A</strong>, connected to <strong>eNodeB-A</strong>, receiving data. And it is <strong>moving</strong> towards cell B (a car, the subway…).',

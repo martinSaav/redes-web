@@ -94,12 +94,12 @@ const ES = {
   server: 'Servidor',
   table: 'Tabla NAT',
   cols: ['privado', 'público'],
-  tableEmpty: '(vacía — todavía no salió nada)',
+  tableEmpty: '(vacía, todavía no salió nada)',
   /** packet card titles (Spanish is the key) */
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).',
-  idle: 'Presioná Reproducir — y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.',
+  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst de la tarjeta y la tabla de la derecha.',
 };
 
 const EN: typeof ES = {
@@ -111,7 +111,7 @@ const EN: typeof ES = {
   server: 'Server',
   table: 'NAT table',
   cols: ['private', 'public'],
-  tableEmpty: '(empty — nothing has gone out yet)',
+  tableEmpty: '(empty, nothing has gone out yet)',
   words: {
     'datagrama · host 1': 'datagram · host 1',
     'datagrama · host 2': 'datagram · host 2',
@@ -132,7 +132,7 @@ const EN: typeof ES = {
     'Both connections share the public IP 200.1.2.3 but with different ports: the table resolves all the return traffic.',
   ],
   done: '<strong>That is NAT</strong>: the whole private network multiplexed over one public IP using ports. Exam drawbacks: it breaks the <strong>end-to-end</strong> model (nobody can start a connection inwards without port forwarding) and it <strong>"violates" layering</strong> (a network device manipulating transport ports).',
-  idle: 'Press Play — and keep an eye on the src/dst fields of the card and the table on the right.',
+  idle: 'Press Play, and keep an eye on the src/dst fields of the card and the table on the right.',
 };
 
 @Component({

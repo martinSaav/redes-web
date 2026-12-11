@@ -29,15 +29,15 @@ interface FStep {
 }
 
 const RULES = [
-  { act: 'allow', src: 'interna', dst: 'afuera', proto: 'TCP', sp: '>1023', dp: '80', flag: '—' },
+  { act: 'allow', src: 'interna', dst: 'afuera', proto: 'TCP', sp: '>1023', dp: '80', flag: '-' },
   { act: 'allow', src: 'afuera', dst: 'interna', proto: 'TCP', sp: '80', dp: '>1023', flag: 'ACK' },
-  { act: 'allow', src: 'interna', dst: 'afuera', proto: 'UDP', sp: '>1023', dp: '53', flag: '—' },
-  { act: 'deny', src: 'todo', dst: 'todo', proto: 'todo', sp: 'todo', dp: 'todo', flag: '—' },
+  { act: 'allow', src: 'interna', dst: 'afuera', proto: 'UDP', sp: '>1023', dp: '53', flag: '-' },
+  { act: 'deny', src: 'todo', dst: 'todo', proto: 'todo', sp: 'todo', dp: 'todo', flag: '-' },
 ];
 
 const STATELESS: FStep[] = [
   {
-    msg: 'Un firewall <strong>stateless</strong> (filtro de paquetes) decide mirando <strong>solo los campos del header</strong> de cada paquete: IPs, puertos, protocolo, flags. Cada paquete se evalúa <strong>aislado</strong> — <strong>no tiene memoria</strong> de lo que pasó antes.',
+    msg: 'Un firewall <strong>stateless</strong> (filtro de paquetes) decide mirando <strong>solo los campos del header</strong> de cada paquete: IPs, puertos, protocolo, flags. Cada paquete se evalúa <strong>aislado</strong>, <strong>no tiene memoria</strong> de lo que pasó antes.',
   },
   {
     msg: 'Un host interno navega: sale un paquete TCP hacia el <strong>puerto 80</strong>. Machea la <strong>regla 1</strong> → <strong>ALLOW</strong>.',
@@ -82,7 +82,7 @@ const STATEFUL: FStep[] = [
     conns: ['interno:4512 ↔ web:80 · establecida'],
   },
   {
-    msg: '<strong>DROP</strong>. El firewall busca esa conexión en la tabla y <strong>no la encuentra</strong> — nadie de adentro habló nunca con esa IP. El ataque que colaba en el stateless <strong>acá muere</strong>.',
+    msg: '<strong>DROP</strong>. El firewall busca esa conexión en la tabla y <strong>no la encuentra</strong>: nadie de adentro habló nunca con esa IP. El ataque que colaba en el stateless <strong>acá muere</strong>.',
     pkt: { text: 'DESCARTADO', detail: 'no hay entrada en la tabla', dir: 'in', verdict: 'drop', evil: true },
     conns: ['interno:4512 ↔ web:80 · establecida'],
   },
@@ -102,15 +102,15 @@ const ARQ: FStep[] = [
     hiZone: ['dmz'],
   },
   {
-    msg: '<strong>La razón de la DMZ</strong>: son las máquinas <strong>más expuestas</strong> (tienen que aceptar conexiones de cualquiera). Si comprometen el servidor web, el atacante queda <strong>atrapado en la DMZ</strong> — todavía tiene el <strong>firewall interno</strong> adelante y no llega a la red privada.',
+    msg: '<strong>La razón de la DMZ</strong>: son las máquinas <strong>más expuestas</strong> (tienen que aceptar conexiones de cualquiera). Si comprometen el servidor web, el atacante queda <strong>atrapado en la DMZ</strong>: todavía tiene el <strong>firewall interno</strong> adelante y no llega a la red privada.',
     hiZone: ['dmz', 'fwi'], danger: true,
   },
   {
-    msg: 'El <strong>IDS</strong> (Intrusion Detection System) hace <strong>deep packet inspection</strong>: mira el <strong>contenido</strong> y lo correlaciona entre paquetes. Detecta por <strong>firma</strong> (base de ataques conocidos — <em>Snort</em>) o por <strong>anomalía</strong> (desvíos estadísticos del tráfico normal: pesca ataques nuevos, pero con más falsos positivos).',
+    msg: 'El <strong>IDS</strong> (Intrusion Detection System) hace <strong>deep packet inspection</strong>: mira el <strong>contenido</strong> y lo correlaciona entre paquetes. Detecta por <strong>firma</strong> (base de ataques conocidos, <em>Snort</em>) o por <strong>anomalía</strong> (desvíos estadísticos del tráfico normal: pesca ataques nuevos, pero con más falsos positivos).',
     hiZone: ['ids'],
   },
   {
-    msg: '<strong>IDS vs IPS</strong> — la diferencia que se pregunta: el <strong>IDS es pasivo</strong> (está al costado, observa una copia del tráfico y <strong>avisa</strong>); el <strong>IPS está EN LÍNEA</strong> en el camino del tráfico y <strong>bloquea</strong>. Más poder, pero también más riesgo: un falso positivo del IPS <strong>corta tráfico legítimo</strong>.',
+    msg: '<strong>IDS vs IPS</strong>: la diferencia que se pregunta: el <strong>IDS es pasivo</strong> (está al costado, observa una copia del tráfico y <strong>avisa</strong>); el <strong>IPS está EN LÍNEA</strong> en el camino del tráfico y <strong>bloquea</strong>. Más poder, pero también más riesgo: un falso positivo del IPS <strong>corta tráfico legítimo</strong>.',
     hiZone: ['ids', 'ips'],
   },
 ];
@@ -129,7 +129,7 @@ const ES = {
   ruleCols: ['acción', 'origen', 'destino', 'p.orig', 'p.dest', 'flag'],
   noteStateless: 'Sin memoria: cada paquete se juzga <b>solo</b> por estos campos.',
   connsHead: 'Tabla de conexiones',
-  connsEmpty: '(vacía — ninguna conexión activa)',
+  connsEmpty: '(vacía, ninguna conexión activa)',
   noteStateful: 'Solo entra tráfico que <b>machea una conexión que la red interna inició</b>.',
   fwOuter: 'FW externo',
   fwInner: 'FW interno',
@@ -148,8 +148,8 @@ const ES = {
   statelessSteps: STATELESS.map((s) => s.msg),
   statefulSteps: STATEFUL.map((s) => s.msg),
   arqSteps: ARQ.map((s) => s.msg),
-  statelessDone: '<strong>Stateless</strong>: rápido y simple, pero <strong>sin memoria</strong> — un paquete forjado con los campos "correctos" pasa aunque no corresponda a ninguna conexión real. Pasá a <strong>Stateful</strong> para ver el arreglo.',
-  statefulDone: '<strong>Stateful</strong>: la <strong>tabla de conexiones</strong> le da el contexto que faltaba — solo entra lo que responde a algo que la red interna inició. Es el firewall que se usa hoy. Ahora mirá <strong>DMZ · IDS/IPS</strong>.',
+  statelessDone: '<strong>Stateless</strong>: rápido y simple, pero <strong>sin memoria</strong>. Un paquete forjado con los campos "correctos" pasa aunque no corresponda a ninguna conexión real. Pasá a <strong>Stateful</strong> para ver el arreglo.',
+  statefulDone: '<strong>Stateful</strong>: la <strong>tabla de conexiones</strong> le da el contexto que faltaba. Solo entra lo que responde a algo que la red interna inició. Es el firewall que se usa hoy. Ahora mirá <strong>DMZ · IDS/IPS</strong>.',
   arqDone: '<strong>Defensa en capas</strong>: filtro + proxy + <strong>DMZ</strong> (los servidores expuestos aislados entre dos firewalls) + <strong>IDS/IPS</strong> inspeccionando contenido. Ninguna capa alcanza sola: la seguridad es un <strong>proceso continuo</strong> y el sistema es tan fuerte como su <strong>eslabón más débil</strong>.',
   idle: 'Presioná Reproducir. Mirá primero cómo un paquete forjado burla al filtro stateless, y después cómo el stateful lo frena.',
 };
@@ -168,7 +168,7 @@ const EN: typeof ES = {
   ruleCols: ['action', 'source', 'dest', 'src port', 'dst port', 'flag'],
   noteStateless: 'No memory: each packet is judged <b>only</b> by these fields.',
   connsHead: 'Connection table',
-  connsEmpty: '(empty — no active connections)',
+  connsEmpty: '(empty, no active connections)',
   noteStateful: 'Only traffic that <b>matches a connection the internal network started</b> gets in.',
   fwOuter: 'Outer FW',
   fwInner: 'Inner FW',
@@ -203,7 +203,7 @@ const EN: typeof ES = {
     'no hay entrada en la tabla': 'no entry in the table',
   },
   statelessSteps: [
-    'A <strong>stateless</strong> firewall (packet filter) decides by looking at <strong>only the header fields</strong> of each packet: IPs, ports, protocol, flags. Each packet is evaluated <strong>in isolation</strong> — it <strong>has no memory</strong> of what happened before.',
+    'A <strong>stateless</strong> firewall (packet filter) decides by looking at <strong>only the header fields</strong> of each packet: IPs, ports, protocol, flags. Each packet is evaluated <strong>in isolation</strong>: it <strong>has no memory</strong> of what happened before.',
     'An internal host browses the web: a TCP packet goes out to <strong>port 80</strong>. It matches <strong>rule 1</strong> → <strong>ALLOW</strong>.',
     'The web server’s response comes back: it comes <strong>from port 80</strong>, to a high port, with the <strong>ACK flag</strong>. It matches <strong>rule 2</strong> → <strong>ALLOW</strong>. All good so far.',
     '<strong>Here is the flaw</strong>: Trudy crafts a packet <strong>by hand</strong> with <strong>source port 80</strong> and the <strong>ACK flag</strong> set, even though <strong>no connection ever existed</strong>. To the firewall it looks identical to the previous packet.',
@@ -214,18 +214,18 @@ const EN: typeof ES = {
     'The internal host opens a connection (<strong>SYN</strong>) to the web server. The firewall lets it out <strong>and records the connection in its table</strong>.',
     'The response comes back. The firewall <strong>looks it up in the table</strong>: there is a matching entry → it is legitimate traffic from a connection <strong>we</strong> started → <strong>ALLOW</strong>.',
     'Now <strong>the same attack as before</strong>: Trudy sends her forged packet with source port 80 and ACK…',
-    '<strong>DROP</strong>. The firewall looks for that connection in the table and <strong>doesn’t find it</strong> — nobody inside ever talked to that IP. The attack that slipped through the stateless filter <strong>dies here</strong>.',
+    '<strong>DROP</strong>. The firewall looks for that connection in the table and <strong>doesn’t find it</strong>: nobody inside ever talked to that IP. The attack that slipped through the stateless filter <strong>dies here</strong>.',
     'When the connection closes (<strong>FIN</strong>) or expires by <strong>timeout</strong>, the entry <strong>is removed</strong> from the table and that temporary "hole" closes. The cost: <strong>state must be kept</strong> for every connection (memory and CPU).',
   ],
   arqSteps: [
     'A <strong>packet filter</strong> (stateless or stateful) only looks at <strong>headers</strong>. An <strong>application gateway / proxy</strong> goes further: it <strong>terminates the connection</strong>, inspects the application-layer <strong>content</strong> and opens the connection to the destination itself. It allows <strong>per-user</strong> policies (e.g. "only these users may go out over telnet").',
     '<strong>Public servers</strong> (web, mail, DNS) go neither outside nor on the internal network: they live in a <strong>DMZ</strong> (demilitarized zone), <strong>between two firewalls</strong>.',
-    '<strong>The reason for the DMZ</strong>: these are the <strong>most exposed</strong> machines (they must accept connections from anyone). If the web server is compromised, the attacker is <strong>trapped in the DMZ</strong> — the <strong>inner firewall</strong> still stands in the way and they can’t reach the private network.',
-    'The <strong>IDS</strong> (Intrusion Detection System) does <strong>deep packet inspection</strong>: it looks at the <strong>content</strong> and correlates it across packets. It detects by <strong>signature</strong> (a database of known attacks — <em>Snort</em>) or by <strong>anomaly</strong> (statistical deviations from normal traffic: it catches new attacks, but with more false positives).',
-    '<strong>IDS vs IPS</strong> — the difference exams ask about: the <strong>IDS is passive</strong> (it sits on the side, watches a copy of the traffic and <strong>alerts</strong>); the <strong>IPS sits INLINE</strong> in the traffic’s path and <strong>blocks</strong>. More power, but more risk too: an IPS false positive <strong>cuts legitimate traffic</strong>.',
+    '<strong>The reason for the DMZ</strong>: these are the <strong>most exposed</strong> machines (they must accept connections from anyone). If the web server is compromised, the attacker is <strong>trapped in the DMZ</strong>: the <strong>inner firewall</strong> still stands in the way and they can’t reach the private network.',
+    'The <strong>IDS</strong> (Intrusion Detection System) does <strong>deep packet inspection</strong>: it looks at the <strong>content</strong> and correlates it across packets. It detects by <strong>signature</strong> (a database of known attacks, <em>Snort</em>) or by <strong>anomaly</strong> (statistical deviations from normal traffic: it catches new attacks, but with more false positives).',
+    '<strong>IDS vs IPS</strong>: the difference exams ask about: the <strong>IDS is passive</strong> (it sits on the side, watches a copy of the traffic and <strong>alerts</strong>); the <strong>IPS sits INLINE</strong> in the traffic’s path and <strong>blocks</strong>. More power, but more risk too: an IPS false positive <strong>cuts legitimate traffic</strong>.',
   ],
-  statelessDone: '<strong>Stateless</strong>: fast and simple, but <strong>memoryless</strong> — a forged packet with the "right" fields gets through even if it belongs to no real connection. Move on to <strong>Stateful</strong> to see the fix.',
-  statefulDone: '<strong>Stateful</strong>: the <strong>connection table</strong> gives it the missing context — only what answers something the internal network started gets in. It is the firewall used today. Now look at <strong>DMZ · IDS/IPS</strong>.',
+  statelessDone: '<strong>Stateless</strong>: fast and simple, but <strong>memoryless</strong>. A forged packet with the "right" fields gets through even if it belongs to no real connection. Move on to <strong>Stateful</strong> to see the fix.',
+  statefulDone: '<strong>Stateful</strong>: the <strong>connection table</strong> gives it the missing context. Only what answers something the internal network started gets in. It is the firewall used today. Now look at <strong>DMZ · IDS/IPS</strong>.',
   arqDone: '<strong>Defense in depth</strong>: filter + proxy + <strong>DMZ</strong> (the exposed servers isolated between two firewalls) + <strong>IDS/IPS</strong> inspecting content. No single layer is enough: security is a <strong>continuous process</strong> and the system is only as strong as its <strong>weakest link</strong>.',
   idle: 'Press Play. First watch how a forged packet fools the stateless filter, and then how the stateful one stops it.',
 };

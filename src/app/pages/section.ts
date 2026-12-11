@@ -124,7 +124,7 @@ import { DcDetail } from '../components/detail/dc-detail';
   ],
   template: `
     @if (section(); as sec) {
-      <div class="page" [style.--c]="sec.color">
+      <div class="page" [style.--c]="sec.color" [attr.data-scope]="sec.slug">
         <header class="sec-head">
           <div class="chip">{{ sec.layerTag }}</div>
           <h1><span class="icon">{{ sec.icon }}</span> {{ sec.title }}</h1>

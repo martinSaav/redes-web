@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { EventLog } from '../kit/event-log';
 import { Icon } from '../kit/icon';
 
 interface Flight {
@@ -43,7 +44,6 @@ const ES = {
   intro: 'Elegí el modo, mandá paquetes con Enviar (o activá Auto) y rompé la red haciendo click en los paquetes en vuelo. Compará después con el otro modo.',
   gbnIntro: '<strong>Go-Back-N</strong>: receptor simple (solo acepta EN ORDEN), UN timer, ACKs acumulativos. Ante timeout retransmite TODA la ventana.',
   srIntro: '<strong>Selective Repeat</strong>: el receptor BUFFEREA fuera de orden, ACKs individuales, un timer POR paquete. Retransmite solo lo perdido.',
-  resetMsg: 'Simulación reiniciada. Mandá paquetes con Enviar o activá Auto.',
   sent: (seq: number, inFlight: number, max: number) =>
     'Emisor: sale <strong>pkt' + seq + '</strong>. En vuelo sin confirmar: ' + inFlight + ' (máx ' + max + ').',
   lost: (what: string) => '¡Perdiste <strong>' + what + '</strong>! Ahora mirá cómo se recupera el protocolo…',
@@ -92,7 +92,6 @@ const EN: typeof ES = {
   intro: 'Pick the mode, send packets with Send (or turn on Auto) and break the network by clicking packets in flight. Then compare with the other mode.',
   gbnIntro: '<strong>Go-Back-N</strong>: a simple receiver (it only accepts IN ORDER), ONE timer, cumulative ACKs. On timeout it retransmits the WHOLE window.',
   srIntro: '<strong>Selective Repeat</strong>: the receiver BUFFERS out of order, individual ACKs, one timer PER packet. It retransmits only what was lost.',
-  resetMsg: 'Simulation reset. Send packets with Send or turn on Auto.',
   sent: (seq, inFlight, max) =>
     'Sender: <strong>pkt' + seq + '</strong> goes out. In flight, unacknowledged: ' + inFlight + ' (max ' + max + ').',
   lost: (what) => 'You lost <strong>' + what + '</strong>! Now watch how the protocol recovers…',
@@ -125,7 +124,7 @@ type Text = typeof ES;
 
 @Component({
   selector: 'app-gbn-sim',
-  imports: [Icon],
+  imports: [EventLog, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -240,9 +239,9 @@ type Text = typeof ES;
         <span class="chip want">{{ t().legTmr }}</span>
       </div>
 
-      <div class="status" [class.done]="done()">
-        <span [innerHTML]="log()(t())"></span>
-      </div>
+      <app-event-log [entries]="entries()" [done]="done()">
+        <span empty [innerHTML]="t().intro"></span>
+      </app-event-log>
     </div>
   `,
   styles: `
@@ -289,8 +288,6 @@ type Text = typeof ES;
     .flight:hover:not(.lost) { outline: 2px solid var(--text); }
 
     .legend { margin-top: 10px; }
-
-    .status { margin-top: 10px; min-height: 46px; display: flex; align-items: center; }
   `,
 })
 export class GbnSim implements OnDestroy {
@@ -317,8 +314,12 @@ export class GbnSim implements OnDestroy {
   readonly bufferedV = signal<boolean[]>(Array(TOTAL).fill(false));
 
   readonly flights = signal<Flight[]>([]);
-  /** the log is kept as a function of the texts, so it follows the language */
-  readonly log = signal<(t: Text) => string>((t) => t.intro);
+  /** each line is kept as a function of the texts, so the whole log follows the language */
+  private readonly events = signal<((t: Text) => string)[]>([]);
+  readonly entries = computed(() => {
+    const t = this.t();
+    return this.events().map((e) => e(t));
+  });
   readonly done = signal(false);
 
   // timers
@@ -393,7 +394,7 @@ export class GbnSim implements OnDestroy {
     if (m === this.mode()) return;
     this.mode.set(m);
     this.reset();
-    this.log.set((t) => (m === 'gbn' ? t.gbnIntro : t.srIntro));
+    this.logEv((t) => (m === 'gbn' ? t.gbnIntro : t.srIntro));
   }
 
   reset(): void {
@@ -413,7 +414,7 @@ export class GbnSim implements OnDestroy {
     this.gbnTimer = null;
     this.srTimers.clear();
     this.timerTick.update((v) => v + 1);
-    this.log.set((t) => t.resetMsg);
+    this.events.set([]);
   }
 
   toggleAuto(): void {
@@ -435,7 +436,7 @@ export class GbnSim implements OnDestroy {
       this.srTimers.set(seq, 0);
     }
     const inFlight = seq + 1 - this.base();
-    this.log.set((t) => t.sent(seq, inFlight, N));
+    this.logEv((t) => t.sent(seq, inFlight, N));
     this.ensureLoop();
   }
 
@@ -444,7 +445,7 @@ export class GbnSim implements OnDestroy {
       arr.map((f) => {
         if (f.id === id && !f.lost && f.p < 0.85) {
           const what = (f.kind === 'data' ? 'pkt' : 'ACK') + f.seq;
-          this.log.set((t) => t.lost(what));
+          this.logEv((t) => t.lost(what));
           return { ...f, lost: true };
         }
         return f;
@@ -514,7 +515,7 @@ export class GbnSim implements OnDestroy {
       for (const seq of expired) {
         this.srTimers.set(seq, 0);
         this.spawnData(seq, true);
-        this.log.set((t) => t.srTimeout(seq));
+        this.logEv((t) => t.srTimeout(seq));
       }
     }
     this.timerTick.update((v) => v + 1);
@@ -545,7 +546,7 @@ export class GbnSim implements OnDestroy {
     const to = this.nextSeq();
     this.gbnTimer = 0;
     for (let s = from; s < to; s++) this.spawnData(s, true);
-    this.log.set((t) => t.gbnTimeout(from, to - 1));
+    this.logEv((t) => t.gbnTimeout(from, to - 1));
   }
 
   private onDataArrive(seq: number): void {
@@ -554,17 +555,17 @@ export class GbnSim implements OnDestroy {
       if (seq === exp) {
         this.deliveredV.update((d) => d.map((v, i) => (i === seq ? true : v)));
         this.expected.set(exp + 1);
-        this.log.set((t) => t.gbnInOrder(seq));
+        this.logEv((t) => t.gbnInOrder(seq));
         this.spawnAck(seq);
       } else if (seq < exp) {
-        this.log.set((t) => t.gbnDup(seq, exp - 1));
+        this.logEv((t) => t.gbnDup(seq, exp - 1));
         this.spawnAck(exp - 1);
       } else {
         if (exp > 0) {
-          this.log.set((t) => t.gbnOut(seq, exp));
+          this.logEv((t) => t.gbnOut(seq, exp));
           this.spawnAck(exp - 1);
         } else {
-          this.log.set((t) => t.gbnOutFirst(seq));
+          this.logEv((t) => t.gbnOutFirst(seq));
         }
       }
     } else {
@@ -575,12 +576,12 @@ export class GbnSim implements OnDestroy {
         this.buffered[seq] = true;
         this.bufferedV.set([...this.buffered]);
         if (seq === rb) {
-          this.log.set((t) => t.srInOrder(seq));
+          this.logEv((t) => t.srInOrder(seq));
         } else {
-          this.log.set((t) => t.srOut(seq));
+          this.logEv((t) => t.srOut(seq));
         }
       } else {
-        this.log.set((t) => t.srDup(seq));
+        this.logEv((t) => t.srDup(seq));
       }
       this.spawnAck(seq);
       // entregar contiguos
@@ -599,11 +600,11 @@ export class GbnSim implements OnDestroy {
     if (this.mode() === 'gbn') {
       if (seq >= this.base()) {
         this.base.set(seq + 1);
-        this.log.set((t) => t.gbnAck(seq));
+        this.logEv((t) => t.gbnAck(seq));
         if (this.base() < this.nextSeq()) this.gbnTimer = 0;
         else this.gbnTimer = null;
       } else {
-        this.log.set((t) => t.gbnOldAck(seq));
+        this.logEv((t) => t.gbnOldAck(seq));
       }
     } else {
       this.acked[seq] = true;
@@ -613,10 +614,10 @@ export class GbnSim implements OnDestroy {
       while (b < TOTAL && this.acked[b]) b++;
       if (b !== this.base()) {
         this.base.set(b);
-        this.log.set((t) => t.srAckSlide(seq, b));
+        this.logEv((t) => t.srAckSlide(seq, b));
       } else {
         const wait = this.base();
-        this.log.set((t) => t.srAckWait(seq, wait));
+        this.logEv((t) => t.srAckWait(seq, wait));
       }
     }
   }
@@ -631,8 +632,12 @@ export class GbnSim implements OnDestroy {
       this.gbnTimer = null;
       this.srTimers.clear();
       const other = this.mode() === 'gbn' ? 'SR' : 'GBN';
-      this.log.set((t) => t.done(TOTAL, other));
+      this.logEv((t) => t.done(TOTAL, other));
     }
+  }
+
+  private logEv(e: (t: Text) => string): void {
+    this.events.update((l) => [...l.slice(-199), e]);
   }
 
   ngOnDestroy(): void {

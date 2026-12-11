@@ -11,8 +11,8 @@ const ES = {
     con <strong>animaciones interactivas</strong> de los protocolos clave: DNS, TCP, DHCP, NAT,
     ARP, traceroute, TLS y el viaje completo de una petición web.`,
   all: 'Todas las secciones',
-  topics: (n: number) => `${n} temas`,
-  anims: (n: number) => `${n} animación${n > 1 ? 'es' : ''}`,
+  topics: (n: number) => `${n} tema${n === 1 ? '' : 's'}`,
+  anims: (n: number) => `${n} ${n === 1 ? 'animación' : 'animaciones'}`,
 };
 const EN: typeof ES = {
   tag: 'Kurose &amp; Ross · Computer Networking, 8th ed. · FIUBA oral final',
@@ -22,8 +22,8 @@ const EN: typeof ES = {
     with <strong>interactive animations</strong> of the key protocols: DNS, TCP, DHCP, NAT,
     ARP, traceroute, TLS and the full journey of a web request.`,
   all: 'All sections',
-  topics: (n: number) => `${n} topics`,
-  anims: (n: number) => `${n} animation${n > 1 ? 's' : ''}`,
+  topics: (n: number) => `${n} topic${n === 1 ? '' : 's'}`,
+  anims: (n: number) => `${n} animation${n === 1 ? '' : 's'}`,
 };
 
 @Component({

@@ -433,23 +433,8 @@ import { Refs } from '../components/refs';
     .toc-item:hover { color: var(--c); border-color: var(--c); }
 
     .topic { margin-bottom: 36px; scroll-margin-top: 20px; }
-
-    /* Placeholder mientras el diagrama (lazy) entra en viewport.
-       El min-height evita que el scroll salte cuando se carga. */
-    .wph {
-      min-height: 420px;
-      margin: 18px 0;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background:
-        linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.035) 50%, transparent 70%),
-        var(--panel);
-      background-size: 220% 100%, auto;
-      animation: wph-shimmer 1.6s ease-in-out infinite;
-    }
-    @keyframes wph-shimmer { from { background-position: 180% 0, 0 0; } to { background-position: -80% 0, 0 0; } }
-    @media (prefers-reduced-motion: reduce) { .wph { animation: none; } }
-
+    /* space kept while a deferred widget loads, so the scroll doesn't jump */
+    .wph { min-height: 420px; margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
     .topic h2 {
       display: flex;
       align-items: center;

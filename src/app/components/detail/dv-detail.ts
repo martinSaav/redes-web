@@ -84,7 +84,7 @@ const BAD_STEPS: DvStep[] = [
   },
   {
     static: true, rows: 2, costLabel: '60', loop: true,
-    msg: 'y: D<sub>y</sub>(x) = min( 60, c(y,z)+D<sub>z</sub>(x) = 1+5 = <strong>6</strong> ) → ¡elige <strong>VÍA Z</strong>! El problema: ese "5" de z es información <strong>VIEJA</strong> — el camino de z pasaba POR y. Se armó un <strong>loop de ruteo</strong>: los paquetes hacia x rebotan entre y y z.',
+    msg: 'y: D<sub>y</sub>(x) = min( 60, c(y,z)+D<sub>z</sub>(x) = 1+5 = <strong>6</strong> ) → ¡elige <strong>VÍA Z</strong>! El problema: ese "5" de z es información <strong>VIEJA</strong>. El camino de z pasaba POR y. Se armó un <strong>loop de ruteo</strong>: los paquetes hacia x rebotan entre y y z.',
   },
   {
     card: { from: Y, to: Z, text: 'vector: Dy(x)=6', color: 'var(--st-dead)' }, rows: 2, costLabel: '60', loop: true,
@@ -104,14 +104,14 @@ const BAD_STEPS: DvStep[] = [
   },
   {
     static: true, rows: 6, costLabel: '60', poison: true,
-    msg: '<strong>Poisoned reverse</strong>: como z rutea hacia x A TRAVÉS de y, le miente a y: "D<sub>z</sub>(x) = <strong>∞</strong>". Con eso, en el paso del desastre y habría hecho min(60, 1+∞) = <strong>60 directo</strong>, sin loop. Resuelve loops de <strong>2 nodos</strong> — los de 3 o más siguen siendo posibles.',
+    msg: '<strong>Poisoned reverse</strong>: como z rutea hacia x A TRAVÉS de y, le miente a y: "D<sub>z</sub>(x) = <strong>∞</strong>". Con eso, en el paso del desastre y habría hecho min(60, 1+∞) = <strong>60 directo</strong>, sin loop. Resuelve loops de <strong>2 nodos</strong>: los de 3 o más siguen siendo posibles.',
   },
 ];
 
 const ES = {
   ...COMMON_ES,
   title: 'Distance-Vector: buenas noticias rápidas, malas noticias lentas',
-  caption: 'Bellman-Ford con información de segunda mano — y el famoso count-to-infinity.',
+  caption: 'Bellman-Ford con información de segunda mano, y el famoso count-to-infinity.',
   goodBtn: 'Buena noticia',
   badBtn: 'Mala noticia',
   loop: 'loop: los paquetes a x rebotan y ↔ z',
@@ -133,7 +133,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Distance-vector: good news travels fast, bad news travels slow',
-  caption: 'Bellman-Ford with second-hand information — and the famous count-to-infinity.',
+  caption: 'Bellman-Ford with second-hand information, and the famous count-to-infinity.',
   goodBtn: 'Good news',
   badBtn: 'Bad news',
   loop: 'loop: packets to x bounce y ↔ z',
@@ -159,12 +159,12 @@ const EN: typeof ES = {
   badSteps: [
     'Same converged state: D<sub>y</sub>(x)=4 (direct), D<sub>z</sub>(x)=5 (via y). Now the <strong>bad news</strong>…',
     'The x–y link <strong>gets worse, from 4 to 60</strong>. y has to recompute its path to x.',
-    'y: D<sub>y</sub>(x) = min( 60, c(y,z)+D<sub>z</sub>(x) = 1+5 = <strong>6</strong> ) → it picks <strong>VIA Z</strong>! The problem: that "5" from z is <strong>STALE</strong> information — z’s path went THROUGH y. A <strong>routing loop</strong> has formed: packets to x bounce between y and z.',
+    'y: D<sub>y</sub>(x) = min( 60, c(y,z)+D<sub>z</sub>(x) = 1+5 = <strong>6</strong> ) → it picks <strong>VIA Z</strong>! The problem: that "5" from z is <strong>STALE</strong> information. Z’s path went THROUGH y. A <strong>routing loop</strong> has formed: packets to x bounce between y and z.',
     'y advertises its new vector (6) to z…',
     'z recomputes: D<sub>z</sub>(x) = min( 50, 1+6 ) = <strong>7</strong> (still via y). Its direct link of 50 isn’t worth it yet.',
     'z advertises; y recomputes: min(60, 1+7) = <strong>8</strong>. See the pattern? They go up <strong>by 1</strong>, exchange after exchange…',
     '<strong>Count-to-infinity</strong>: it takes <strong>~44 exchanges</strong> until D<sub>z</sub>(x) reaches 50 and z finally prefers its <strong>direct</strong> link. Only then does y take min(60, 1+50)=51 via z, and the loop is undone. That’s why <strong>RIP defines 16 = ∞</strong>: it bounds the damage.',
-    '<strong>Poisoned reverse</strong>: since z routes to x THROUGH y, it lies to y: "D<sub>z</sub>(x) = <strong>∞</strong>". With that, at the disaster step y would have computed min(60, 1+∞) = <strong>60 direct</strong>, with no loop. It solves <strong>2-node</strong> loops — loops of 3 or more are still possible.',
+    '<strong>Poisoned reverse</strong>: since z routes to x THROUGH y, it lies to y: "D<sub>z</sub>(x) = <strong>∞</strong>". With that, at the disaster step y would have computed min(60, 1+∞) = <strong>60 direct</strong>, with no loop. It solves <strong>2-node</strong> loops: loops of 3 or more are still possible.',
   ],
   goodDone: '<strong>Good news, fast</strong>: the improvement propagated in 2 exchanges. Try the "Bad news" mode to see the dark side.',
   badDone: '<strong>DV’s asymmetry</strong>: improvements in a few exchanges, deteriorations counting to infinity (44 here). Mitigations: <strong>poisoned reverse</strong> (2-node loops) and RIP’s <strong>16 = ∞</strong>. The real cure is link-state: a complete map, no second-hand information.',
@@ -316,7 +316,7 @@ export class DvDetail extends SteppedAnim implements OnDestroy {
   readonly x = X;
   readonly y = Y;
   readonly z = Z;
-  // arco x—z por abajo
+  // x-z arc along the bottom
   readonly arcPath = `M ${X.x} ${X.y + 6} Q 50 95 ${Z.x} ${Z.y + 6}`;
 
   readonly mode = signal<'good' | 'bad'>('bad');

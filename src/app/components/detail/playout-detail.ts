@@ -52,7 +52,7 @@ const ES = {
   tooMuch: (lat: number) =>
     'Cero cortes… pero con <strong>' + lat + ' ms</strong> de latencia la conversación ya se pisa (el umbral incómodo ronda los 400 ms). Probá achicar el buffer: ¿cuánto podés bajar sin que aparezcan cortes?',
   late: (g: number) =>
-    '<strong>' + g + ' paquete' + (g > 1 ? 's llegan' : ' llega') + ' tarde</strong> (la cruz roja): al momento de reproducirlos no habían llegado → glitch/silencio. Subí el buffer para absorber el jitter — el retardo de COLA variable en los routers es quien lo genera. Trade-off puro: <strong>+ buffer = − cortes, + latencia</strong>.',
+    '<strong>' + g + ' paquete' + (g > 1 ? 's llegan' : ' llega') + ' tarde</strong> (la cruz roja): al momento de reproducirlos no habían llegado → glitch/silencio. Subí el buffer para absorber el jitter: el retardo de COLA variable en los routers es quien lo genera. Trade-off puro: <strong>+ buffer = − cortes, + latencia</strong>.',
 };
 
 const EN: typeof ES = {
@@ -76,7 +76,7 @@ const EN: typeof ES = {
   tooMuch: (lat) =>
     'Zero glitches… but with <strong>' + lat + ' ms</strong> of latency people already talk over each other (the awkward threshold is around 400 ms). Try shrinking the buffer: how low can you go before glitches appear?',
   late: (g) =>
-    '<strong>' + g + ' packet' + (g > 1 ? 's arrive' : ' arrives') + ' late</strong> (the red cross): when it was time to play them they had not arrived → glitch/silence. Raise the buffer to absorb the jitter — the variable QUEUING delay in the routers is what causes it. Pure trade-off: <strong>+ buffer = − glitches, + latency</strong>.',
+    '<strong>' + g + ' packet' + (g > 1 ? 's arrive' : ' arrives') + ' late</strong> (the red cross): when it was time to play them they had not arrived → glitch/silence. Raise the buffer to absorb the jitter: the variable QUEUING delay in the routers is what causes it. Pure trade-off: <strong>+ buffer = − glitches, + latency</strong>.',
 };
 
 @Component({

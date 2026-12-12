@@ -35,11 +35,11 @@ const SIM: CStep[] = [
     alice: ['K'], bob: ['K', 'm'], trudy: 'ruido inútil',
   },
   {
-    msg: '<strong>Ventaja: es RÁPIDA</strong> — órdenes de magnitud más que la asimétrica. Es la que se usa para cifrar el <strong>volumen</strong> de datos.',
+    msg: '<strong>Ventaja: es RÁPIDA</strong>. Órdenes de magnitud más que la asimétrica. Es la que se usa para cifrar el <strong>volumen</strong> de datos.',
     alice: ['K'], bob: ['K', 'm'],
   },
   {
-    msg: '<strong>El problema difícil: distribuir la clave.</strong> ¿Cómo le hacés llegar K a Bob si nunca lo viste? Si la mandás por el mismo canal, Trudy la agarra. Y con <strong>N usuarios</strong> hacen falta <strong>N(N−1)/2</strong> claves distintas — no escala.',
+    msg: '<strong>El problema difícil: distribuir la clave.</strong> ¿Cómo le hacés llegar K a Bob si nunca lo viste? Si la mandás por el mismo canal, Trudy la agarra. Y con <strong>N usuarios</strong> hacen falta <strong>N(N−1)/2</strong> claves distintas: no escala.',
     alice: ['K'], bob: ['K'], wire: { text: 'K … ¿cómo?', kind: 'key', dir: 'ab' }, trudy: '¡se roba la clave!', danger: true,
   },
 ];
@@ -50,7 +50,7 @@ const ASIM: CStep[] = [
     bob: ['pub-B', 'priv-B'],
   },
   {
-    msg: 'Bob <strong>publica su clave pública</strong>. Que Trudy la tenga <strong>no importa</strong>: con la pública solo se puede <em>cifrar</em>, no descifrar. Ahí está la magia — no hay que compartir ningún secreto de antemano.',
+    msg: 'Bob <strong>publica su clave pública</strong>. Que Trudy la tenga <strong>no importa</strong>: con la pública solo se puede <em>cifrar</em>, no descifrar. Ahí está la magia: no hay que compartir ningún secreto de antemano.',
     alice: ['pub-B'], bob: ['pub-B', 'priv-B'], trudy: 'pub-B (inútil)',
   },
   {
@@ -69,11 +69,11 @@ const ASIM: CStep[] = [
 
 const HIB: CStep[] = [
   {
-    msg: 'La solución real: el <strong>esquema HÍBRIDO</strong>. Idea: usar <strong>cada una para lo que es buena</strong> — la asimétrica (lenta pero resuelve la distribución) <strong>solo</strong> para poner de acuerdo una clave, y la simétrica (rápida) para todo el resto.',
+    msg: 'La solución real: el <strong>esquema HÍBRIDO</strong>. Idea: usar <strong>cada una para lo que es buena</strong>. La asimétrica (lenta pero resuelve la distribución) <strong>solo</strong> para poner de acuerdo una clave, y la simétrica (rápida) para todo el resto.',
     bob: ['pub-B', 'priv-B'],
   },
   {
-    msg: '1. Alice genera una <strong>clave de sesión simétrica Ks</strong> — al azar, y <strong>solo para esta conversación</strong>.',
+    msg: '1. Alice genera una <strong>clave de sesión simétrica Ks</strong>: al azar, y <strong>solo para esta conversación</strong>.',
     alice: ['Ks (nueva)'], bob: ['pub-B', 'priv-B'],
   },
   {
@@ -81,7 +81,7 @@ const HIB: CStep[] = [
     alice: ['Ks'], bob: ['pub-B', 'priv-B'], wire: { text: 'pub-B(Ks)', kind: 'key', dir: 'ab' },
   },
   {
-    msg: '3. Bob la abre con su <strong>privada</strong> y recupera Ks. <strong>Ahora los dos comparten una clave simétrica</strong> — y Trudy, que vio todo pasar, <strong>no la tiene</strong>.',
+    msg: '3. Bob la abre con su <strong>privada</strong> y recupera Ks. <strong>Ahora los dos comparten una clave simétrica</strong>, y Trudy, que vio todo pasar, <strong>no la tiene</strong>.',
     alice: ['Ks'], bob: ['Ks'], trudy: 'vio pasar algo cifrado',
   },
   {
@@ -89,7 +89,7 @@ const HIB: CStep[] = [
     alice: ['Ks'], bob: ['Ks'], wire: { text: 'AES-Ks(datos)', kind: 'cipher', dir: 'ab' }, bulk: true,
   },
   {
-    msg: '<strong>Esto es exactamente lo que hace TLS/HTTPS</strong> cada vez que entrás a una web. Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong> — sin eso, MITM.',
+    msg: '<strong>Esto es exactamente lo que hace TLS/HTTPS</strong> cada vez que entrás a una web. Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong>. Sin eso, MITM.',
     alice: ['Ks'], bob: ['Ks'], bulk: true,
   },
 ];
@@ -97,7 +97,7 @@ const HIB: CStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'Simétrica vs asimétrica vs híbrida',
-  caption: 'Por qué ninguna alcanza sola — y por qué TLS usa las dos juntas.',
+  caption: 'Por qué ninguna alcanza sola, y por qué TLS usa las dos juntas.',
   sym: 'Simétrica',
   asym: 'Asimétrica',
   hyb: 'Híbrida',
@@ -126,7 +126,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Symmetric vs asymmetric vs hybrid',
-  caption: 'Why neither is enough on its own — and why TLS uses both together.',
+  caption: 'Why neither is enough on its own, and why TLS uses both together.',
   sym: 'Symmetric',
   asym: 'Asymmetric',
   hyb: 'Hybrid',
@@ -156,23 +156,23 @@ const EN: typeof ES = {
     'In <strong>symmetric cryptography</strong> Alice and Bob share <strong>ONE SAME secret key K</strong>. The same key encrypts and decrypts. The standard algorithm today is <strong>AES</strong>.',
     'Alice encrypts the message with K: <span class="f">c = K(m)</span>. What comes out is indistinguishable from noise.',
     'Trudy is listening on the channel, but <strong>without K she can’t do anything</strong> with what she captured. Bob decrypts with the same K: <span class="f">m = K(c)</span>.',
-    '<strong>Advantage: it is FAST</strong> — orders of magnitude faster than asymmetric. It is what is used to encrypt the <strong>bulk</strong> of the data.',
-    '<strong>The hard problem: distributing the key.</strong> How do you get K to Bob if you’ve never met him? If you send it over the same channel, Trudy grabs it. And with <strong>N users</strong> you need <strong>N(N−1)/2</strong> different keys — it doesn’t scale.',
+    '<strong>Advantage: it is FAST</strong>. Orders of magnitude faster than asymmetric. It is what is used to encrypt the <strong>bulk</strong> of the data.',
+    '<strong>The hard problem: distributing the key.</strong> How do you get K to Bob if you’ve never met him? If you send it over the same channel, Trudy grabs it. And with <strong>N users</strong> you need <strong>N(N−1)/2</strong> different keys: it doesn’t scale.',
   ],
   asimSteps: [
     'In <strong>asymmetric</strong> cryptography each party has a <strong>key pair</strong>: the <strong>public</strong> key (published, anyone knows it) and the <strong>private</strong> key (secret, it never leaves its owner). What is encrypted with one can <strong>only</strong> be decrypted with the other.',
-    'Bob <strong>publishes his public key</strong>. Trudy having it <strong>doesn’t matter</strong>: with the public key you can only <em>encrypt</em>, not decrypt. That’s the magic — no secret has to be shared beforehand.',
+    'Bob <strong>publishes his public key</strong>. Trudy having it <strong>doesn’t matter</strong>: with the public key you can only <em>encrypt</em>, not decrypt. That’s the magic: no secret has to be shared beforehand.',
     'For <strong>confidentiality</strong>, Alice encrypts with the <strong>receiver’s PUBLIC key</strong>: <span class="f">c = pub-B(m)</span>. <strong>RSA</strong> relies on the fact that <strong>factoring the product of two large primes is infeasible</strong>.',
     'Only Bob can open it, with <strong>his private key</strong>: <span class="f">m = priv-B(c)</span>. Trudy has the public key and still can’t.',
     '<strong>It solves key distribution</strong>, and with <strong>N users</strong> only <strong>2N</strong> keys are needed. But it is <strong>VERY SLOW</strong> (~1000× slower than AES): encrypting a whole video with RSA would be infeasible.',
   ],
   hibSteps: [
-    'The real solution: the <strong>HYBRID scheme</strong>. The idea: use <strong>each one for what it’s good at</strong> — asymmetric (slow but solves distribution) <strong>only</strong> to agree on a key, and symmetric (fast) for everything else.',
-    '1. Alice generates a <strong>symmetric session key Ks</strong> — at random, and <strong>only for this conversation</strong>.',
+    'The real solution: the <strong>HYBRID scheme</strong>. The idea: use <strong>each one for what it’s good at</strong>. Asymmetric (slow but solves distribution) <strong>only</strong> to agree on a key, and symmetric (fast) for everything else.',
+    '1. Alice generates a <strong>symmetric session key Ks</strong>: at random, and <strong>only for this conversation</strong>.',
     '2. She encrypts <strong>that small key</strong> with <strong>Bob’s public key</strong> and sends it to him. Since Ks is short, the cost of asymmetric crypto <strong>is paid only ONCE</strong>.',
-    '3. Bob opens it with his <strong>private key</strong> and recovers Ks. <strong>Now both share a symmetric key</strong> — and Trudy, who saw everything go by, <strong>doesn’t have it</strong>.',
+    '3. Bob opens it with his <strong>private key</strong> and recovers Ks. <strong>Now both share a symmetric key</strong>, and Trudy, who saw everything go by, <strong>doesn’t have it</strong>.',
     '4. From here on, <strong>all the traffic goes with AES using Ks</strong>: fast and secure. The data flows back and forth at full speed.',
-    '<strong>This is exactly what TLS/HTTPS does</strong> every time you open a website. And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong> — without it, MITM.',
+    '<strong>This is exactly what TLS/HTTPS does</strong> every time you open a website. And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong>. Without it, MITM.',
   ],
   simDone: '<strong>Symmetric</strong>: fast and perfect for the bulk, but it runs into <strong>how to distribute the key</strong> and doesn’t scale to many users. Look at <strong>Asymmetric</strong> to see how that gets solved.',
   asimDone: '<strong>Asymmetric</strong>: it solves key distribution (nobody shares secrets), but it is <strong>too slow</strong> to encrypt everything. Now look at <strong>Hybrid</strong>: the combination that is actually used.',
@@ -206,7 +206,7 @@ const EN: typeof ES = {
           <div class="pav">Alice</div>
           <div class="bag">
             @for (b of aliceBag(); track b) { <span class="kb">{{ word(b) }}</span> }
-            @if (aliceBag().length === 0) { <span class="kb empty">—</span> }
+            @if (aliceBag().length === 0) { <span class="kb empty">-</span> }
           </div>
         </div>
 
@@ -228,7 +228,7 @@ const EN: typeof ES = {
           <div class="pav">Bob</div>
           <div class="bag">
             @for (b of bobBag(); track b) { <span class="kb">{{ word(b) }}</span> }
-            @if (bobBag().length === 0) { <span class="kb empty">—</span> }
+            @if (bobBag().length === 0) { <span class="kb empty">-</span> }
           </div>
         </div>
       </div>

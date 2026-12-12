@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { EventLog } from '../kit/event-log';
 import { Icon } from '../kit/icon';
 
 interface Flight {
@@ -17,13 +18,17 @@ const RCVBUF = 10; // capacidad del buffer del receptor (celdas)
 const SEG = 2; // tamaño de cada segmento
 const TRAVEL = 2200;
 const AUTO_GAP = 700;
-const PROBE_GAP = 2600; // cada cuánto manda una sonda si rwnd=0
+const PROBE_GAP = 2600; // how often it sends a probe while rwnd = 0
+/** segments of one automatic run of the sender: after them it pauses on its own */
+const BATCH = 12;
+/** window probes in a row with rwnd = 0 before the sender pauses on its own */
+const MAX_PROBES = 4;
 
 const ES = {
   ...COMMON_ES,
   title: 'Control de flujo TCP: rwnd y el buffer del receptor',
   caption:
-    'Vos sos la app lenta: apretá <strong>leer</strong> para consumir del buffer. Mirá cómo <strong>rwnd</strong> frena al emisor (esto NO es congestión — es no desbordar al RECEPTOR).',
+    'Vos sos la app lenta: apretá <strong>leer</strong> para consumir del buffer. El emisor manda 12 segmentos y se pausa. Mirá cómo <strong>rwnd</strong> frena al emisor (esto NO es congestión, es no desbordar al RECEPTOR).',
   read: 'leer',
   sender: 'emisor',
   slowApp: 'app lenta',
@@ -37,6 +42,7 @@ const ES = {
   senderSub: 'manda mientras enVuelo &lt; rwnd',
   blocked: 'FRENADO (rwnd = 0)',
   sending: 'enviando…',
+  stopped: 'en pausa',
   probe: 'sonda 1B',
   data: 'datos',
   receiver: 'Receptor',
@@ -57,14 +63,19 @@ const ES = {
   full: 'Receptor: buffer <strong>LLENO</strong> → anuncia <strong>rwnd = 0</strong>. El emisor debe FRENAR (si no, desbordaría al receptor).',
   stored: (n: number, rwnd: number) =>
     'Receptor: guardó ' + n + ' bytes. Espacio libre → anuncia <strong>rwnd = ' + rwnd + '</strong>.',
-  resetMsg: 'Reiniciado. Prendé emisor + app lenta y mirá cómo rwnd cae a 0; después leé con para reabrir la ventana.',
+  again: (n: number) => 'El emisor arranca otra tanda de ' + n + ' segmentos.',
+  batchDone: (n: number, left: number) =>
+    '<span class="evlog-end"><strong>Se pausó solo</strong>: el emisor mandó sus ' + n + ' segmentos y llegaron todos los ACK. ' +
+    (left > 0 ? 'En el buffer quedan ' + left + ' bytes sin leer.' : 'La app vació el buffer.') + ' El botón del emisor manda otra tanda.</span>',
+  probesDone: (n: number) =>
+    '<span class="evlog-end"><strong>Se pausó solo</strong>: ' + n + ' sondas seguidas y rwnd sigue en 0, porque la app no lee. Tocá <strong>leer</strong> y volvé a prender el emisor.</span>',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'TCP flow control: rwnd and the receiver’s buffer',
   caption:
-    'You are the slow app: press <strong>read</strong> to consume from the buffer. Watch how <strong>rwnd</strong> holds the sender back (this is NOT congestion — it is about not overflowing the RECEIVER).',
+    'You are the slow app: press <strong>read</strong> to consume from the buffer. The sender sends 12 segments and pauses. Watch how <strong>rwnd</strong> holds the sender back (this is NOT congestion, it is about not overflowing the RECEIVER).',
   read: 'read',
   sender: 'sender',
   slowApp: 'slow app',
@@ -78,6 +89,7 @@ const EN: typeof ES = {
   senderSub: 'sends while inFlight &lt; rwnd',
   blocked: 'STALLED (rwnd = 0)',
   sending: 'sending…',
+  stopped: 'paused',
   probe: '1B probe',
   data: 'data',
   receiver: 'Receiver',
@@ -98,14 +110,19 @@ const EN: typeof ES = {
   full: 'Receiver: buffer <strong>FULL</strong> → advertises <strong>rwnd = 0</strong>. The sender must STOP (otherwise it would overflow the receiver).',
   stored: (n, rwnd) =>
     'Receiver: stored ' + n + ' bytes. Free space → advertises <strong>rwnd = ' + rwnd + '</strong>.',
-  resetMsg: 'Reset. Turn on sender + slow app and watch rwnd drop to 0; then read with to reopen the window.',
+  again: (n) => 'The sender starts another batch of ' + n + ' segments.',
+  batchDone: (n, left) =>
+    '<span class="evlog-end"><strong>Paused on its own</strong>: the sender sent its ' + n + ' segments and every ACK came back. ' +
+    (left > 0 ? left + ' unread bytes are left in the buffer.' : 'The app emptied the buffer.') + ' The sender button sends another batch.</span>',
+  probesDone: (n) =>
+    '<span class="evlog-end"><strong>Paused on its own</strong>: ' + n + ' probes in a row and rwnd is still 0, because the app is not reading. Press <strong>read</strong> and turn the sender on again.</span>',
 };
 
 type Text = typeof ES;
 
 @Component({
   selector: 'app-flowctl-detail',
-  imports: [Icon],
+  imports: [EventLog, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -157,8 +174,8 @@ type Text = typeof ES;
         <div class="endp sender">
           <div class="ehead">{{ t().senderHead }}</div>
           <div class="esub" [innerHTML]="t().senderSub"></div>
-          <span class="chip ebadge" [class.act]="rwnd() > 0" [class.want]="rwnd() === 0">
-            {{ rwnd() === 0 ? t().blocked : t().sending }}
+          <span class="chip ebadge" [class.act]="autoSend() && rwnd() > 0" [class.want]="rwnd() === 0">
+            {{ rwnd() === 0 ? t().blocked : autoSend() ? t().sending : t().stopped }}
           </span>
         </div>
 
@@ -189,9 +206,9 @@ type Text = typeof ES;
         </div>
       </div>
 
-      <div class="status" [class.bad]="rwnd() === 0">
-        <span [innerHTML]="log()(t())"></span>
-      </div>
+      <app-event-log [entries]="entries()">
+        <span empty [innerHTML]="t().intro"></span>
+      </app-event-log>
     </div>
   `,
   styles: `
@@ -228,7 +245,6 @@ type Text = typeof ES;
     .legend { flex-direction: column; align-items: flex-start; }
     .apptag { font-size: 0.66rem; color: var(--st-idle); text-align: center; margin-top: auto; }
 
-    .status { display: flex; align-items: center; min-height: 46px; }
 
     @media (max-width: 720px) { .board { flex-direction: column; align-items: center; } .channel { width: 100%; } }
   `,
@@ -251,8 +267,12 @@ export class FlowctlDetail implements OnDestroy {
   readonly lastByteAcked = signal(0);
 
   readonly flights = signal<Flight[]>([]);
-  /** the log is kept as a function of the texts, so it follows the language */
-  readonly log = signal<(t: Text) => string>((t) => t.intro);
+  /** each line is kept as a function of the texts, so the whole log follows the language */
+  private readonly events = signal<((t: Text) => string)[]>([]);
+  readonly entries = computed(() => {
+    const t = this.t();
+    return this.events().map((e) => e(t));
+  });
 
   readonly occupied = computed(() => this.lastByteRcvd() - this.lastByteRead());
   readonly rwnd = computed(() => Math.max(RCVBUF - this.occupied(), 0));
@@ -265,6 +285,10 @@ export class FlowctlDetail implements OnDestroy {
   private sendAcc = 0;
   private readAcc = 0;
   private probeAcc = 0;
+  /** segments the sender still has to send in this batch */
+  private batchLeft = BATCH;
+  /** probes sent in a row while rwnd = 0 */
+  private probes = 0;
   private loopOn = false;
 
   readonly bufCells = computed(() => {
@@ -298,11 +322,13 @@ export class FlowctlDetail implements OnDestroy {
     this.nextSeq += SEG;
     this.lastByteSent.update((v) => v + SEG);
     this.flights.update((a) => [...a, { id: this.nextId++, bytes: SEG, kind: 'data', p: 0, seq }]);
+    this.batchLeft--;
   }
 
   private sendProbe(): void {
     this.flights.update((a) => [...a, { id: this.nextId++, bytes: 1, kind: 'data', p: 0, seq: this.nextSeq, probe: true }]);
-    this.log.set((t) => t.probeMsg);
+    this.probes++;
+    this.logEv((t) => t.probeMsg);
   }
 
   appRead(): void {
@@ -311,16 +337,24 @@ export class FlowctlDetail implements OnDestroy {
     this.lastByteRead.update((v) => Math.min(v + SEG, this.lastByteRcvd()));
     const after = this.rwnd();
     if (before === 0 && after > 0) {
-      this.log.set((t) => t.reopened(SEG, after));
+      this.logEv((t) => t.reopened(SEG, after));
     } else {
-      this.log.set((t) => t.consumed(SEG, after));
+      this.logEv((t) => t.consumed(SEG, after));
     }
     this.ensureLoop();
   }
 
   toggleSend(): void {
     this.autoSend.update((v) => !v);
-    if (this.autoSend()) { this.sendAcc = AUTO_GAP; this.ensureLoop(); }
+    if (!this.autoSend()) return;
+    // the previous batch is over: another BATCH segments
+    if (this.batchLeft === 0) {
+      this.batchLeft = BATCH;
+      this.logEv((t) => t.again(BATCH));
+    }
+    this.probes = 0;
+    this.sendAcc = AUTO_GAP;
+    this.ensureLoop();
   }
   toggleRead(): void {
     this.autoRead.update((v) => !v);
@@ -359,14 +393,32 @@ export class FlowctlDetail implements OnDestroy {
       this.sendAcc += dt;
       if (this.sendAcc >= AUTO_GAP) {
         this.sendAcc = 0;
-        if (this.canSend()) this.doSend();
+        if (this.batchLeft > 0 && this.canSend()) this.doSend();
       }
-      // sondas de ventana si rwnd=0
-      if (this.rwnd() === 0 && this.inFlight() === 0) {
+      // window probes while rwnd = 0
+      if (this.rwnd() === 0 && this.inFlight() === 0 && this.batchLeft > 0) {
         this.probeAcc += dt;
-        if (this.probeAcc >= PROBE_GAP) { this.probeAcc = 0; this.sendProbe(); }
+        if (this.probeAcc >= PROBE_GAP) {
+          this.probeAcc = 0;
+          if (this.probes >= MAX_PROBES) {
+            this.autoSend.set(false);
+            const n = this.probes;
+            this.logEv((t) => t.probesDone(n));
+          } else {
+            this.sendProbe();
+          }
+        }
       } else {
         this.probeAcc = 0;
+        if (this.rwnd() > 0) this.probes = 0;
+      }
+      // batch sent and acknowledged: the sender stops; a reading app empties the buffer first
+      const drained = !this.autoRead() || this.occupied() === 0;
+      if (this.batchLeft === 0 && this.flights().length === 0 && drained) {
+        this.autoSend.set(false);
+        this.autoRead.set(false);
+        const left = this.occupied();
+        this.logEv((t) => t.batchDone(BATCH, left));
       }
     }
     // app lenta automática
@@ -395,11 +447,11 @@ export class FlowctlDetail implements OnDestroy {
     this.lastByteRcvd.update((v) => v + store);
     const rwnd = this.rwnd();
     if (store < f.bytes) {
-      this.log.set((t) => t.partial(rwnd));
+      this.logEv((t) => t.partial(rwnd));
     } else if (this.rwnd() === 0) {
-      this.log.set((t) => t.full);
+      this.logEv((t) => t.full);
     } else {
-      this.log.set((t) => t.stored(store, rwnd));
+      this.logEv((t) => t.stored(store, rwnd));
     }
     this.spawnAck();
   }
@@ -424,11 +476,17 @@ export class FlowctlDetail implements OnDestroy {
     this.lastByteAcked.set(0);
     this.flights.set([]);
     this.nextSeq = 0;
-    this.log.set((t) => t.resetMsg);
+    this.batchLeft = BATCH;
+    this.probes = 0;
+    this.events.set([]);
   }
 
   private ease(t: number): number {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  private logEv(e: (t: Text) => string): void {
+    this.events.update((l) => [...l.slice(-199), e]);
   }
 
   ngOnDestroy(): void {

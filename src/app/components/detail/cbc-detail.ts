@@ -10,7 +10,7 @@ import { StepFooter } from '../kit/step-footer';
 
 interface Blk { m: string; c: string; same?: boolean; }
 
-/* m1 y m3 son el MISMO texto plano — ahí está la gracia */
+/* m1 y m3 son el MISMO texto plano: ahí está la gracia */
 const PLAIN = ['HOLA', 'BOB!', 'HOLA', 'CHAU'];
 
 const ECB_C = ['9F2A', 'C471', '9F2A', 'E08D']; // c1 === c3
@@ -28,7 +28,7 @@ interface Step {
 
 const ECB: Step[] = [
   {
-    msg: 'Un cifrador de bloque (como <strong>AES</strong>) cifra de a <strong>bloques de tamaño fijo</strong>. El mensaje se parte: acá <strong>m1 y m3 son el MISMO texto</strong> ("HOLA") — fijate qué pasa con ellos.',
+    msg: 'Un cifrador de bloque (como <strong>AES</strong>) cifra de a <strong>bloques de tamaño fijo</strong>. El mensaje se parte: acá <strong>m1 y m3 son el MISMO texto</strong> ("HOLA"). Fijate qué pasa con ellos.',
     upto: 0, hi: [0, 2],
   },
   {
@@ -40,7 +40,7 @@ const ECB: Step[] = [
     upto: 4, hi: [0, 2], leak: true,
   },
   {
-    msg: '<strong>El problema</strong>: el atacante no descifra nada, pero <strong>ve la ESTRUCTURA</strong> del mensaje — qué partes se repiten y dónde. Con una imagen se ve dramático: <strong>el pingüino sigue siendo reconocible</strong> aunque esté "cifrado".',
+    msg: '<strong>El problema</strong>: el atacante no descifra nada, pero <strong>ve la ESTRUCTURA</strong> del mensaje. Qué partes se repiten y dónde. Con una imagen se ve dramático: <strong>el pingüino sigue siendo reconocible</strong> aunque esté "cifrado".',
     upto: 4, hi: [0, 2], leak: true, showImg: true,
   },
 ];
@@ -75,11 +75,11 @@ const CBC: Step[] = [
 const ES = {
   ...COMMON_ES,
   title: 'Modos de cifrado: ECB (roto) vs CBC (encadenado)',
-  caption: 'Por qué cifrar bloque por bloque filtra información — el problema del pingüino.',
+  caption: 'Por qué cifrar bloque por bloque filtra información: el problema del pingüino.',
   iv: 'IV aleatorio (viaja en claro)',
   plain: 'texto plano',
   cipher: 'cifrado',
-  chainNote: '↩ cada bloque se mezcla (XOR) con el <b>cifrado anterior</b> — o con el <b>IV</b> el primero',
+  chainNote: '↩ cada bloque se mezcla (XOR) con el <b>cifrado anterior</b>, o con el <b>IV</b> el primero',
   leak: '<b>c1 = c3</b> → bloques iguales producen cifrados iguales → <b>se filtra la estructura</b>',
   imgHead: 'La imagen "cifrada"',
   ecbImg: 'ECB: el dibujo se sigue viendo. No cifra la estructura.',
@@ -95,21 +95,21 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Cipher modes: ECB (broken) vs CBC (chained)',
-  caption: 'Why encrypting block by block leaks information — the penguin problem.',
+  caption: 'Why encrypting block by block leaks information: the penguin problem.',
   iv: 'random IV (travels in the clear)',
   plain: 'plaintext',
   cipher: 'ciphertext',
-  chainNote: '↩ each block is mixed (XOR) with the <b>previous ciphertext</b> — or with the <b>IV</b> for the first one',
+  chainNote: '↩ each block is mixed (XOR) with the <b>previous ciphertext</b>, or with the <b>IV</b> for the first one',
   leak: '<b>c1 = c3</b> → equal blocks produce equal ciphertexts → <b>the structure leaks</b>',
   imgHead: 'The "encrypted" image',
   ecbImg: 'ECB: the drawing is still visible. It doesn’t encrypt the structure.',
   cbcImg: 'CBC: noise. Nothing of the original can be made out.',
   warn: '<b>Golden rule:</b> <b>NEVER reuse an IV with the same key.</b> If the IV repeats, the patterns come back and the encryption becomes attackable. It is exactly <b>what broke WEP</b> (a 24-bit IV that repeated after a few hours).',
   ecbSteps: [
-    'A block cipher (like <strong>AES</strong>) encrypts in <strong>fixed-size blocks</strong>. The message is split up: here <strong>m1 and m3 are the SAME text</strong> ("HOLA") — watch what happens to them.',
+    'A block cipher (like <strong>AES</strong>) encrypts in <strong>fixed-size blocks</strong>. The message is split up: here <strong>m1 and m3 are the SAME text</strong> ("HOLA"). Watch what happens to them.',
     '<strong>ECB (Electronic Code Book)</strong> is the most obvious thing: encrypt <strong>each block separately</strong> with the same key, with no relation between them. <span class="f">c_i = K(m_i)</span>.',
     'Everything gets encrypted… and here is the disaster: since m1 = m3 and the function is the same, <strong>c1 and c3 come out IDENTICAL</strong>.',
-    '<strong>The problem</strong>: the attacker decrypts nothing, but <strong>sees the STRUCTURE</strong> of the message — which parts repeat and where. With an image it’s dramatic: <strong>the penguin is still recognizable</strong> even though it is "encrypted".',
+    '<strong>The problem</strong>: the attacker decrypts nothing, but <strong>sees the STRUCTURE</strong> of the message, which parts repeat and where. With an image it’s dramatic: <strong>the penguin is still recognizable</strong> even though it is "encrypted".',
   ],
   cbcSteps: [
     '<strong>CBC (Cipher Block Chaining)</strong> fixes this by <strong>chaining</strong> the blocks. It starts with a <strong>random</strong> <strong>IV</strong> (initialization vector), which travels <strong>in the clear</strong> along with the message.',

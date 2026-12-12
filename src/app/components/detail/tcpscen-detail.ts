@@ -31,7 +31,7 @@ const XB = 320;
 const LOST: Step[] = [
   {
     state: { sendBase: '92', nextSeq: '92', timer: 'apagado', timeout: '0,75 s' },
-    msg: '<strong>Fig. 3.34 — ACK perdido.</strong> A tiene 8 bytes para mandar, empezando en el byte 92. Mirá el panel del emisor: <strong>SendBase</strong> es el byte más viejo sin confirmar.',
+    msg: '<strong>Fig. 3.34: ACK perdido.</strong> A tiene 8 bytes para mandar, empezando en el byte 92. Mirá el panel del emisor: <strong>SendBase</strong> es el byte más viejo sin confirmar.',
   },
   {
     add: [{ from: 'A', y0: 40, y1: 92, label: 'Seq=92, 8 bytes', kind: 'data' }],
@@ -81,7 +81,7 @@ const LOST: Step[] = [
 const PREMATURE: Step[] = [
   {
     state: { sendBase: '92', nextSeq: '92', timer: 'apagado', timeout: '0,75 s' },
-    msg: '<strong>Fig. 3.35 — Timeout prematuro.</strong> Ahora A manda <strong>dos</strong> segmentos seguidos. Nada se va a perder: el problema va a ser <strong>el tiempo</strong>.',
+    msg: '<strong>Fig. 3.35: Timeout prematuro.</strong> Ahora A manda <strong>dos</strong> segmentos seguidos. Nada se va a perder: el problema va a ser <strong>el tiempo</strong>.',
   },
   {
     add: [
@@ -136,7 +136,7 @@ const PREMATURE: Step[] = [
 const CUMULATIVE: Step[] = [
   {
     state: { sendBase: '92', nextSeq: '92', timer: 'apagado', timeout: '0,75 s' },
-    msg: '<strong>Fig. 3.36 — El ACK acumulativo salva la situación.</strong> Mismo arranque que el escenario anterior: dos segmentos seguidos.',
+    msg: '<strong>Fig. 3.36: El ACK acumulativo salva la situación.</strong> Mismo arranque que el escenario anterior: dos segmentos seguidos.',
   },
   {
     add: [
@@ -161,14 +161,14 @@ const CUMULATIVE: Step[] = [
     brackets: [{ y0: 36, y1: 164, label: 'timeout seq 92', tone: 'stop' }],
     marks: [{ side: 'A', y: 164, text: 'SendBase = 120', tone: 'good' }],
     state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '0,75 s' },
-    msg: '<strong>ACK=120 significa "recibí TODO hasta el byte 119"</strong> — incluido lo que confirmaba el ACK perdido. A no retransmite <strong>ninguno</strong> de los dos segmentos. Esa es la ventaja del <strong>ACK acumulativo</strong>: un ACK posterior tapa la pérdida de uno anterior.',
+    msg: '<strong>ACK=120 significa "recibí TODO hasta el byte 119"</strong>: incluido lo que confirmaba el ACK perdido. A no retransmite <strong>ninguno</strong> de los dos segmentos. Esa es la ventaja del <strong>ACK acumulativo</strong>: un ACK posterior tapa la pérdida de uno anterior.',
   },
 ];
 
 const FAST: Step[] = [
   {
     state: { sendBase: '92', nextSeq: '92', timer: 'apagado', timeout: '0,75 s', dup: 0 },
-    msg: '<strong>Fig. 3.37 — Fast retransmit.</strong> El problema del timeout es que <strong>es largo</strong>: esperar a que venza agrega mucha demora. Veamos cómo TCP detecta la pérdida antes.',
+    msg: '<strong>Fig. 3.37: Fast retransmit.</strong> El problema del timeout es que <strong>es largo</strong>: esperar a que venza agrega mucha demora. Veamos cómo TCP detecta la pérdida antes.',
   },
   {
     add: [
@@ -207,7 +207,7 @@ const FAST: Step[] = [
     brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
     marks: [{ side: 'A', y: 184, text: 'fast retransmit', tone: 'bad' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 3 },
-    msg: 'Con el <strong>tercer ACK duplicado</strong>, A <strong>retransmite seq=100 de inmediato</strong> — mirá el corchete: el timeout todavía está lejísimos. ¿Por qué 3 y no 1? Porque un duplicado suelto puede ser solo un <strong>reordenamiento</strong>.',
+    msg: 'Con el <strong>tercer ACK duplicado</strong>, A <strong>retransmite seq=100 de inmediato</strong>: mirá el corchete: el timeout todavía está lejísimos. ¿Por qué 3 y no 1? Porque un duplicado suelto puede ser solo un <strong>reordenamiento</strong>.',
   },
   {
     add: [{ from: 'B', y0: 242, y1: 294, label: 'ack=157', kind: 'ack' }],
@@ -238,7 +238,7 @@ const ES = {
   loss: '(pérdida)',
   sender: 'Estado del emisor (A)',
   dupAcks: 'ACKs duplicados',
-  tableHead: 'Tabla 3.2 — cuándo ACKea el receptor (RFC 5681)',
+  tableHead: 'Tabla 3.2: cuándo ACKea el receptor (RFC 5681)',
   table: TABLE,
   /** state values and marks that change with the language (Spanish is the key) */
   words: {} as Record<string, string>,
@@ -261,7 +261,7 @@ const EN: typeof ES = {
   loss: '(loss)',
   sender: 'Sender state (A)',
   dupAcks: 'Duplicate ACKs',
-  tableHead: 'Table 3.2 — when the receiver ACKs (RFC 5681)',
+  tableHead: 'Table 3.2, when the receiver ACKs (RFC 5681)',
   table: [
     ['Arrives in order, everything before already ACKed', 'Delayed ACK: waits up to 500 ms for another segment'],
     ['Arrives in order and another one is waiting for its ACK', 'Sends a single cumulative ACK for both RIGHT AWAY'],
@@ -289,7 +289,7 @@ const EN: typeof ES = {
   },
   steps: {
     lost: [
-      '<strong>Fig. 3.34 — Lost ACK.</strong> A has 8 bytes to send, starting at byte 92. Look at the sender panel: <strong>SendBase</strong> is the oldest unacknowledged byte.',
+      '<strong>Fig. 3.34: Lost ACK.</strong> A has 8 bytes to send, starting at byte 92. Look at the sender panel: <strong>SendBase</strong> is the oldest unacknowledged byte.',
       'A sends <strong>Seq=92 with 8 bytes</strong> (bytes 92 to 99) and <strong>starts the timer</strong>. NextSeqNum becomes 100.',
       'B receives the data fine and replies <strong>ACK=100</strong> ("I expect byte 100")… but <strong>the ACK gets lost</strong> in the network.',
       'A never got the ACK → <strong>the timer expires and it retransmits Seq=92</strong>. Watch the panel: the <strong>TimeoutInterval DOUBLES</strong> (0.75 → 1.5 s). After a timeout it is not recomputed from EstimatedRTT: it doubles, because there is probably congestion.',
@@ -297,7 +297,7 @@ const EN: typeof ES = {
       'ACK=100 arrives: <strong>SendBase = 100</strong>, nothing is left unacknowledged and <strong>the timer is turned off</strong>. Moral: sequence numbers are what make it possible to <strong>retransmit without duplicating data</strong> at the receiver.',
     ],
     premature: [
-      '<strong>Fig. 3.35 — Premature timeout.</strong> Now A sends <strong>two</strong> segments back to back. Nothing will be lost: the problem will be <strong>timing</strong>.',
+      '<strong>Fig. 3.35: Premature timeout.</strong> Now A sends <strong>two</strong> segments back to back. Nothing will be lost: the problem will be <strong>timing</strong>.',
       'A sends <strong>Seq=92 (8 bytes)</strong> and <strong>Seq=100 (20 bytes)</strong>. There is <strong>a single timer</strong>, the one for the oldest unacknowledged segment (92).',
       'B receives everything fine and sends <strong>ACK=100</strong> and <strong>ACK=120</strong>. But the ACKs are <strong>delayed</strong> (queues along the way): notice they will arrive <strong>after</strong> the timer expires.',
       'The timer expires <strong>before</strong> the ACKs arrive → A <strong>retransmits ONLY the oldest segment</strong> (Seq=92), restarts the timer and <strong>doubles</strong> it. It is an <strong>unnecessary</strong> retransmission: nothing had been lost.',
@@ -305,17 +305,17 @@ const EN: typeof ES = {
       'The duplicate 92 reaches B: it discards it and replies with the <strong>cumulative ACK it already had, ACK=120</strong>. A ignores it: nothing advances. Total cost of the premature timeout: <strong>8 bytes retransmitted for nothing</strong>, not the whole window.',
     ],
     cumulative: [
-      '<strong>Fig. 3.36 — The cumulative ACK saves the day.</strong> Same start as the previous scenario: two segments back to back.',
+      '<strong>Fig. 3.36: The cumulative ACK saves the day.</strong> Same start as the previous scenario: two segments back to back.',
       'A sends Seq=92 and Seq=100, with the timer for 92 running.',
       'B sends ACK=100 and ACK=120. <strong>ACK=100 gets lost</strong>… but ACK=120 arrives <strong>before the timeout</strong>.',
-      '<strong>ACK=120 means "I got EVERYTHING up to byte 119"</strong> — including what the lost ACK confirmed. A retransmits <strong>neither</strong> of the two segments. That is the advantage of the <strong>cumulative ACK</strong>: a later ACK covers the loss of an earlier one.',
+      '<strong>ACK=120 means "I got EVERYTHING up to byte 119"</strong>: including what the lost ACK confirmed. A retransmits <strong>neither</strong> of the two segments. That is the advantage of the <strong>cumulative ACK</strong>: a later ACK covers the loss of an earlier one.',
     ],
     fast: [
-      '<strong>Fig. 3.37 — Fast retransmit.</strong> The problem with the timeout is that <strong>it is long</strong>: waiting for it to expire adds a lot of delay. Let’s see how TCP detects the loss sooner.',
+      '<strong>Fig. 3.37: Fast retransmit.</strong> The problem with the timeout is that <strong>it is long</strong>: waiting for it to expire adds a lot of delay. Let’s see how TCP detects the loss sooner.',
       'A sends <strong>five segments back to back</strong> (pipelining). The second one, <strong>seq=100</strong>, <strong>gets lost</strong>.',
       'B receives 92 in order → <strong>ack=100</strong>. A moves SendBase to 100 and the timer is now for segment 100.',
       '120, 135 and 141 arrive <strong>out of order</strong>: there is a <strong>gap</strong>. TCP has no NAK, so B <strong>re-ACKs the last in-order byte</strong>: <strong>ack=100</strong> three more times → <strong>3 duplicate ACKs</strong> (row 3 of Table 3.2). B keeps them in the buffer, it does not throw them away.',
-      'With the <strong>third duplicate ACK</strong>, A <strong>retransmits seq=100 immediately</strong> — look at the bracket: the timeout is still far away. Why 3 and not 1? Because a single duplicate may just be a <strong>reordering</strong>.',
+      'With the <strong>third duplicate ACK</strong>, A <strong>retransmits seq=100 immediately</strong>: look at the bracket: the timeout is still far away. Why 3 and not 1? Because a single duplicate may just be a <strong>reordering</strong>.',
       'The 100 <strong>fills the gap</strong> and B already had everything else in the buffer → it replies <strong>ack=157</strong> (141 + 16): a single cumulative ACK confirms <strong>all five segments</strong>. Only 20 bytes were retransmitted, and long before the timeout.',
     ],
   },

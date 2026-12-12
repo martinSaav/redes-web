@@ -127,7 +127,7 @@ const ES = {
   fwdCols: ['destino', 'camino mínimo', 'salto', 'costo'],
   legend: ['origen u', 'recién agregado', 'en N′ (definitivo)', 'arista del árbol'],
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Dijkstra terminó.</strong> El árbol verde son los caminos mínimos desde u; siguiendo los p(·) hacia atrás se arma la <strong>forwarding table</strong> (solo importa el PRÓXIMO salto). Complejidad O(n²) — o O(n·log n) con heap. Es <strong>link-state</strong>: cada nodo conoce el mapa COMPLETO (por flooding) y calcula solo.',
+  done: '<strong>Dijkstra terminó.</strong> El árbol verde son los caminos mínimos desde u; siguiendo los p(·) hacia atrás se arma la <strong>forwarding table</strong> (solo importa el PRÓXIMO salto). Complejidad O(n²), o O(n·log n) con heap. Es <strong>link-state</strong>: cada nodo conoce el mapa COMPLETO (por flooding) y calcula solo.',
   idle: 'Presioná Reproducir: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla de la derecha.',
 };
 
@@ -148,7 +148,7 @@ const EN: typeof ES = {
     '<strong>w (D=3)</strong> joins, with predecessor y. Relaxing z is tried: min(4, 3+5=8) → stays 4. No changes. Only z is left outside.',
     'Last one: <strong>z (D=4)</strong> joins. N′ now contains <strong>all</strong> the nodes → the algorithm ends. The D(·) values are the final least-cost path costs.',
   ],
-  done: '<strong>Dijkstra is done.</strong> The green tree is the set of shortest paths from u; following the p(·) pointers backwards builds the <strong>forwarding table</strong> (only the NEXT hop matters). Complexity O(n²) — or O(n·log n) with a heap. It is <strong>link-state</strong>: every node knows the COMPLETE map (via flooding) and computes on its own.',
+  done: '<strong>Dijkstra is done.</strong> The green tree is the set of shortest paths from u; following the p(·) pointers backwards builds the <strong>forwarding table</strong> (only the NEXT hop matters). Complexity O(n²), or O(n·log n) with a heap. It is <strong>link-state</strong>: every node knows the COMPLETE map (via flooding) and computes on its own.',
   idle: 'Press Play: we start at source u and at each step add the closest node, updating the table on the right.',
 };
 

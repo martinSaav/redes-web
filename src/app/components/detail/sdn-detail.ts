@@ -44,7 +44,7 @@ const STEPS: SStep[] = [
   },
   {
     cards: [{ from: S1, to: CTRL, text: 'PACKET-IN ⤴' }], table: 'none',
-    msg: '<strong>PACKET-IN</strong>: le manda el paquete al controlador por el canal OpenFlow — "¿qué hago con esto?". (Solo pasa con el PRIMER paquete del flujo.)',
+    msg: '<strong>PACKET-IN</strong>: le manda el paquete al controlador por el canal OpenFlow: "¿qué hago con esto?". (Solo pasa con el PRIMER paquete del flujo.)',
   },
   {
     cards: [], static: true, appHot: true, table: 'none',
@@ -77,7 +77,7 @@ const STEPS: SStep[] = [
   },
   {
     cards: [], static: true, appHot: true, linkDown: true, table: 'v1',
-    msg: 'La app de ruteo <strong>recalcula</strong> con la topología nueva: el camino ahora es <strong>s1 → s3 → s4</strong>. Un programa con la foto completa — sin negociación distribuida.',
+    msg: 'La app de ruteo <strong>recalcula</strong> con la topología nueva: el camino ahora es <strong>s1 → s3 → s4</strong>. Un programa con la foto completa, sin negociación distribuida.',
   },
   {
     cards: [
@@ -117,7 +117,7 @@ const ES = {
   globalView: 'vista global · ONOS / OpenDaylight',
   tableHead: 'Flow table de s1 (OpenFlow)',
   counters: 'cont.',
-  empty: '(vacía — todo paquete nuevo genera packet-in)',
+  empty: '(vacía, todo paquete nuevo genera packet-in)',
   foot: 'match sobre campos de <b>L2/L3/L4</b> (con wildcards) · actions: <b>forward · drop · modify-field · al controlador</b>',
   msgsHead: 'Mensajes OpenFlow',
   msgs: ['switch → controlador: "no sé qué hacer"', 'switch → controlador: "se cayó un puerto"', 'controlador → switch: "instalá esta regla"'],
@@ -138,7 +138,7 @@ const EN: typeof ES = {
   globalView: 'global view · ONOS / OpenDaylight',
   tableHead: 's1’s flow table (OpenFlow)',
   counters: 'count.',
-  empty: '(empty — every new packet triggers a packet-in)',
+  empty: '(empty, every new packet triggers a packet-in)',
   foot: 'match on <b>L2/L3/L4</b> fields (with wildcards) · actions: <b>forward · drop · modify-field · to the controller</b>',
   msgsHead: 'OpenFlow messages',
   msgs: ['switch → controller: "I don’t know what to do"', 'switch → controller: "a port went down"', 'controller → switch: "install this rule"'],
@@ -150,14 +150,14 @@ const EN: typeof ES = {
   steps: [
     'The SDN architecture in three floors: at the bottom, <strong>"dumb" switches</strong> that only do match+action; in the middle, the logically centralized <strong>controller</strong> (physically replicated) with the <strong>global view</strong>; on top, the <strong>network apps</strong> (Dijkstra as an app!) over the northbound API. The dashed purple lines are the <strong>OpenFlow (southbound)</strong> channel.',
     'A packet arrives at <strong>s1</strong>… and its flow table is <strong>EMPTY</strong>: no entry matches. What does a switch that doesn’t know do?',
-    '<strong>PACKET-IN</strong>: it sends the packet to the controller over the OpenFlow channel — "what do I do with this?". (It only happens with the FIRST packet of the flow.)',
+    '<strong>PACKET-IN</strong>: it sends the packet to the controller over the OpenFlow channel: "what do I do with this?" (It only happens with the FIRST packet of the flow.)',
     'The controller checks its <strong>global view of the topology</strong> and the <strong>routing app</strong> (northbound) runs Dijkstra: the best path to 10.0.4/24 is <strong>s1 → s2 → s4</strong>.',
     '<strong>FLOW-MOD</strong>: it installs the rule <code>match: dst 10.0.4/24 → action: forward</code> on <strong>ALL the switches along the path</strong> in one go. Look at s1’s flow table →',
     'Now the packet (and ALL the following ones in the flow) <strong>match in hardware</strong> and fly through without bothering the controller…',
     '…s2 → s4 and out. Conceptual bonus: with other rules, the <strong>same box</strong> is a router (match IP), a switch (match MAC), a firewall (action: drop) or a NAT (action: modify-field).',
     '<strong>The s2–s4 link goes down!</strong> In the classic world, OSPF’s distributed reconvergence would now kick in. Here…',
     '…the switch reports it with <strong>PORT-STATUS</strong>: "one of my ports died". The controller updates its view of the topology.',
-    'The routing app <strong>recomputes</strong> with the new topology: the path is now <strong>s1 → s3 → s4</strong>. One program with the full picture — no distributed negotiation.',
+    'The routing app <strong>recomputes</strong> with the new topology: the path is now <strong>s1 → s3 → s4</strong>. One program with the full picture, no distributed negotiation.',
     'New <strong>flow-mods</strong>: on s1 the rule <strong>changes its action</strong> (it now goes out the port towards s3) and s3 gets its own. s1’s table is updated →',
     'Traffic keeps flowing along the new path…',
     '…s3 → s4. Failure detected, route recomputed and installed, <strong>without any switch having "talked" to another switch</strong>. What a thousand negotiating routers used to do, one program did.',

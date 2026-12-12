@@ -31,8 +31,8 @@ const OTRO: Pos = { x: 74, y: 78 };
 
 const STEPS: DhcpStep[] = [
   {
-    cards: [{ from: CLI, to: CLI, text: 'src 0.0.0.0 — sin identidad' }], static: true, cfg: 'none',
-    msg: 'El cliente se acaba de conectar: <strong>no tiene IP</strong> (mirá su panel: todo vacío). Solo puede hablar en <strong>broadcast</strong> — y eso hace.',
+    cards: [{ from: CLI, to: CLI, text: 'src 0.0.0.0, sin identidad' }], static: true, cfg: 'none',
+    msg: 'El cliente se acaba de conectar: <strong>no tiene IP</strong> (mirá su panel: todo vacío). Solo puede hablar en <strong>broadcast</strong>, y eso hace.',
   },
   {
     cards: [
@@ -56,10 +56,10 @@ const STEPS: DhcpStep[] = [
       { from: CLI, to: OTRO, text: 'REQUEST (broadcast)', color: 'var(--st-idle-line)' },
     ],
     cfg: 'offered',
-    msg: '3. <strong>REQUEST</strong>, también en broadcast: el cliente elige UNA oferta y la pide formalmente — y de paso los otros servidores DHCP se enteran de que no fueron elegidos y liberan sus ofertas.',
+    msg: '3. <strong>REQUEST</strong>, también en broadcast: el cliente elige UNA oferta y la pide formalmente, y de paso los otros servidores DHCP se enteran de que no fueron elegidos y liberan sus ofertas.',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'ACK — configuración confirmada', color: 'var(--st-ok)' }], cfg: 'confirmed',
+    cards: [{ from: SRV, to: CLI, text: 'ACK: configuración confirmada', color: 'var(--st-ok)' }], cfg: 'confirmed',
     msg: '4. <strong>ACK</strong>: ¡confirmado! El panel se completa: <strong>IP + máscara + gateway + DNS local</strong>, todo lo necesario para empezar a hablar. DORA terminado, sin tocar un solo cable.',
   },
 ];
@@ -93,7 +93,7 @@ const ES = {
   /** card texts and config labels that change with the language (Spanish is the key) */
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>DORA</strong>: Discover, Offer, Request, Ack — todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones — por eso los servers usan IP fija o DNS dinámico.',
+  done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. Todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones. Por eso los servers usan IP fija o DNS dinámico.',
   idle: 'Presioná Reproducir y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.',
 };
 
@@ -111,23 +111,23 @@ const EN: typeof ES = {
   offered: '(offered)',
   noIp: 'no IP (0.0.0.0)',
   words: {
-    'src 0.0.0.0 — sin identidad': 'src 0.0.0.0 — no identity',
+    'src 0.0.0.0, sin identidad': 'src 0.0.0.0, no identity',
     'no soy servidor DHCP': 'I’m not a DHCP server',
     'REQUEST · "quiero 192.168.1.10"': 'REQUEST · "I want 192.168.1.10"',
-    'ACK — configuración confirmada': 'ACK — configuration confirmed',
+    'ACK: configuración confirmada': 'ACK: configuration confirmed',
     máscara: 'mask',
     'DNS local': 'local DNS',
     '24 h (renovable)': '24 h (renewable)',
   },
   steps: [
-    'The client just connected: <strong>it has no IP</strong> (look at its panel: all empty). It can only speak in <strong>broadcast</strong> — and that is what it does.',
+    'The client just connected: <strong>it has no IP</strong> (look at its panel: all empty). It can only speak in <strong>broadcast</strong>, and that is what it does.',
     '1. <strong>DISCOVER</strong>: UDP 68→67, source IP 0.0.0.0, destination 255.255.255.255, MAC FF:FF:FF:FF:FF:FF + a <strong>transaction ID</strong> to match replies. It reaches EVERYONE on the LAN.',
     'The other host receives it (it was a broadcast), sees it is not a DHCP server and <strong>drops</strong> it. The server, on the other hand, prepares an offer…',
     '2. <strong>OFFER</strong>: an IP with its <strong>lease</strong> (a loan for a limited time) + mask + gateway + DNS. Look at the panel: these are <strong>offered</strong> values, not confirmed yet. There could be SEVERAL servers making offers.',
-    '3. <strong>REQUEST</strong>, also in broadcast: the client picks ONE offer and formally requests it — and along the way the other DHCP servers learn they were not chosen and release their offers.',
+    '3. <strong>REQUEST</strong>, also in broadcast: the client picks ONE offer and formally requests it, and along the way the other DHCP servers learn they were not chosen and release their offers.',
     '4. <strong>ACK</strong>: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
   ],
-  done: '<strong>DORA</strong>: Discover, Offer, Request, Ack — all over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions — that is why servers use a fixed IP or dynamic DNS.',
+  done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. All over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions. That is why servers use a fixed IP or dynamic DNS.',
   idle: 'Press Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
 };
 
@@ -276,7 +276,7 @@ export class DhcpDetail extends SteppedAnim implements OnDestroy {
     const justConfirmed = !this.finished() && i >= 0 && STEPS[i].cfg === 'confirmed' && this.progress() >= 1;
     return CFG_ROWS.map((r) => ({
       k: r.k,
-      v: st === 'none' ? '—' : (t.words[r.v] ?? r.v) + (st === 'offered' ? ' ' + t.offered : ''),
+      v: st === 'none' ? '-' : (t.words[r.v] ?? r.v) + (st === 'offered' ? ' ' + t.offered : ''),
       offered: st === 'offered',
       flash: justConfirmed,
     }));

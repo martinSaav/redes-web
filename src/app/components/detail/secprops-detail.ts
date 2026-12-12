@@ -67,16 +67,16 @@ interface SStep { prop: number; phase: 'garantiza' | 'ataque' | 'mecanismo' | 'c
 const STEPS: SStep[] = [
   {
     prop: -1, phase: 'cierre',
-    msg: 'La seguridad no es <strong>una</strong> cosa: son <strong>cinco propiedades distintas e independientes</strong>. El error clásico de oral es creer que <strong>cifrar</strong> las resuelve todas — cada una necesita <strong>su propio mecanismo</strong>.',
+    msg: 'La seguridad no es <strong>una</strong> cosa: son <strong>cinco propiedades distintas e independientes</strong>. El error clásico de oral es creer que <strong>cifrar</strong> las resuelve todas: cada una necesita <strong>su propio mecanismo</strong>.',
   },
   ...PROPS.flatMap((p, i): SStep[] => [
-    { prop: i, phase: 'garantiza', msg: `<strong>${p.name}</strong> — ${p.garantiza}` },
+    { prop: i, phase: 'garantiza', msg: `<strong>${p.name}</strong>: ${p.garantiza}` },
     { prop: i, phase: 'ataque', msg: `<strong>Si falta</strong>: ${p.ataqueEj} <em>(${p.ataque})</em>` },
     { prop: i, phase: 'mecanismo', msg: `<strong>Se consigue con ${p.mecanismo}</strong>. ${p.mecEj}` },
   ]),
   {
     prop: -1, phase: 'cierre',
-    msg: '<strong>Las tres confusiones que se preguntan</strong>: <strong>(1)</strong> integridad ≠ confidencialidad — un mensaje puede llegar íntegro pero leído por todos, o cifrado pero alterado; <strong>(2)</strong> <strong>cifrar no autentica</strong> — cifrar el mensaje no prueba quién lo mandó; <strong>(3)</strong> <strong>HMAC no da no repudio</strong>, porque los dos extremos comparten el secreto y ambos pueden generarlo: para eso hace falta la <strong>firma digital</strong>.',
+    msg: '<strong>Las tres confusiones que se preguntan</strong>: <strong>(1)</strong> integridad ≠ confidencialidad: un mensaje puede llegar íntegro pero leído por todos, o cifrado pero alterado; <strong>(2)</strong> <strong>cifrar no autentica</strong>: cifrar el mensaje no prueba quién lo mandó; <strong>(3)</strong> <strong>HMAC no da no repudio</strong>, porque los dos extremos comparten el secreto y ambos pueden generarlo: para eso hace falta la <strong>firma digital</strong>.',
   },
 ];
 
@@ -126,7 +126,7 @@ const PROPS_EN: Prop[] = [
 const ES = {
   ...COMMON_ES,
   title: 'Las 5 propiedades: qué ataca a cada una y con qué se logra',
-  caption: 'Son independientes — cifrar no resuelve todo.',
+  caption: 'Son independientes: cifrar no resuelve todo.',
   props: PROPS,
   guarantees: 'garantiza',
   ifMissing: 'si falta',
@@ -139,20 +139,20 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'The 5 properties: what attacks each one and how it is achieved',
-  caption: 'They are independent — encryption doesn’t solve everything.',
+  caption: 'They are independent: encryption doesn’t solve everything.',
   props: PROPS_EN,
   guarantees: 'guarantees',
   ifMissing: 'if missing',
   mechanism: 'mechanism',
   mh: ['property', 'attacked by…', 'achieved with…'],
   steps: [
-    'Security is not <strong>one</strong> thing: it is <strong>five distinct, independent properties</strong>. The classic oral exam mistake is believing that <strong>encryption</strong> solves them all — each one needs <strong>its own mechanism</strong>.',
+    'Security is not <strong>one</strong> thing: it is <strong>five distinct, independent properties</strong>. The classic oral exam mistake is believing that <strong>encryption</strong> solves them all: each one needs <strong>its own mechanism</strong>.',
     ...PROPS_EN.flatMap((p) => [
-      `<strong>${p.name}</strong> — ${p.garantiza}`,
+      `<strong>${p.name}</strong>: ${p.garantiza}`,
       `<strong>If it is missing</strong>: ${p.ataqueEj} <em>(${p.ataque})</em>`,
       `<strong>Achieved with ${p.mecanismo}</strong>. ${p.mecEj}`,
     ]),
-    '<strong>The three mix-ups they ask about</strong>: <strong>(1)</strong> integrity ≠ confidentiality — a message can arrive intact but read by everyone, or encrypted but altered; <strong>(2)</strong> <strong>encryption doesn’t authenticate</strong> — encrypting the message doesn’t prove who sent it; <strong>(3)</strong> <strong>HMAC doesn’t give non-repudiation</strong>, because both ends share the secret and either of them could produce it: that takes a <strong>digital signature</strong>.',
+    '<strong>The three mix-ups they ask about</strong>: <strong>(1)</strong> integrity ≠ confidentiality: a message can arrive intact but read by everyone, or encrypted but altered; <strong>(2)</strong> <strong>encryption doesn’t authenticate</strong>: encrypting the message doesn’t prove who sent it; <strong>(3)</strong> <strong>HMAC doesn’t give non-repudiation</strong>, because both ends share the secret and either of them could produce it: that takes a <strong>digital signature</strong>.',
   ],
   idle: 'Press Play: one by one, what each property guarantees, which attack breaks it and which mechanism achieves it.',
 };
@@ -191,11 +191,11 @@ const EN: typeof ES = {
           </div>
           <div class="drow bad" [class.on]="phaseAt('ataque')">
             <span class="dl">{{ t().ifMissing }}</span>
-            <span class="dv"><b>{{ p.ataque }}</b> — {{ p.ataqueEj }}</span>
+            <span class="dv"><b>{{ p.ataque }}</b>: {{ p.ataqueEj }}</span>
           </div>
           <div class="drow good" [class.on]="phaseAt('mecanismo')">
             <span class="dl">{{ t().mechanism }}</span>
-            <span class="dv"><b>{{ p.mecanismo }}</b> — {{ p.mecEj }}</span>
+            <span class="dv"><b>{{ p.mecanismo }}</b>: {{ p.mecEj }}</span>
           </div>
         </div>
       } @else {

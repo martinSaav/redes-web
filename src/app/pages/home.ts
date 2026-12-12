@@ -33,7 +33,7 @@ const EN: typeof ES = {
   template: `
     <div class="hero">
       <div class="hero-tag" [innerHTML]="t().tag"></div>
-      <h1>{{ t().title }} <span class="grad">{{ t().titleHi }}</span></h1>
+      <h1>{{ t().title }} <span class="hi">{{ t().titleHi }}</span></h1>
       <p class="sub" [innerHTML]="t().sub"></p>
       <div class="stack">
         @for (s of layers(); track s.slug) {
@@ -84,12 +84,7 @@ const EN: typeof ES = {
       margin-bottom: 18px;
     }
     h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 14px; line-height: 1.15; }
-    .grad {
-      background: linear-gradient(90deg, #58a6ff, #a78bfa, #ec4899);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
+    .hi { color: var(--accent); }
     .sub { color: var(--text-dim); font-size: 1.05rem; max-width: 640px; margin: 0 auto 28px; }
     .sub strong { color: var(--text); }
 

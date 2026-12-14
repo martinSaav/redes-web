@@ -502,7 +502,8 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
 
   readonly marks = computed(() => {
     const T = this.now();
-    return this.started() ? MARKS.filter((m) => T >= m.t && (m.t > 0 || T > 0)) : [];
+    // strictly after: a step that ends exactly at an event's time belongs to the step before it
+    return this.started() ? MARKS.filter((m) => T > m.t) : [];
   });
 
   readonly stations = computed(() => {
@@ -510,7 +511,7 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
     const t = this.t();
     const go = this.started();
     const a: St = !go || T <= SA ? 'idle' : T < DA ? 'act' : T < EA ? 'dead' : 'wait';
-    const b: St = !go || T <= SB ? 'idle' : T < DB ? 'act' : T < EB ? 'dead' : T < SB2 ? 'wait' : T < EB2 ? 'act' : 'ok';
+    const b: St = !go || T <= SB ? 'idle' : T < DB ? 'act' : T < EB ? 'dead' : T <= SB2 ? 'wait' : T < EB2 ? 'act' : 'ok';
     const aLabel = a === 'wait' && T >= WAKE_A ? t.aBusy : t.st.a[a];
     return [
       { id: 'A', x: px(0), st: a, label: aLabel },

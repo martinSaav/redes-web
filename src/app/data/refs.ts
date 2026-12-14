@@ -7,7 +7,7 @@
  * RFC titles go as published. The book's section titles are kept in English, as in the edition
  * cited, with a Spanish rendering for the Spanish pages.
  */
-export type RefKind = 'book' | 'rfc';
+export type RefKind = 'book' | 'rfc' | 'video';
 
 export interface Ref {
   kind: RefKind;
@@ -17,7 +17,9 @@ export interface Ref {
   by?: string;
   /** the same title in Spanish */
   byEs?: string;
-  /** only RFCs link out: the book has no free online version to point to */
+  /** for the book: the section numbers alone, to find the author's videos for them */
+  sections?: string[];
+  /** RFCs and videos link out: the book has no free online version to point to */
   url?: string;
 }
 
@@ -85,6 +87,7 @@ const kr = (sections: string[], section: string): Ref => ({
   title: sections.map((s) => '§' + s).join(', '),
   by: section,
   byEs: KR_ES[section],
+  sections,
 });
 const rfc = (n: number, title: string): Ref => ({
   kind: 'rfc',
@@ -194,3 +197,63 @@ export const REFS = {
     day: [kr(['6.7'], 'Retrospective: A Day in the Life of a Web Page Request')],
   },
 } satisfies Record<string, Record<string, Ref[]>>;
+
+/**
+ * Jim Kurose's own lecture videos (youtube.com/@JimKurose), one per book section, for chapters
+ * 1 to 6. Each lists the sections it covers, taken from the reading its description cites; a
+ * section split across two videos (HTTP, rdt, TCP, the router, IP, routing) names the part.
+ */
+const VIDEOS: { covers: string[]; id: string; title: string }[] = [
+  { covers: ['1.1'], id: '74sEFYBBRAY', title: '1.1 What is the Internet' },
+  { covers: ['1.2'], id: 'k8NmM-hImBU', title: '1.2 The network edge' },
+  { covers: ['1.3'], id: 'f1nUcCdQJ8Y', title: '1.3 The network core' },
+  { covers: ['1.4'], id: 'hm1y4LsphQQ', title: '1.4 Performance: delay, loss, throughput' },
+  { covers: ['1.5'], id: 'IZ_PnVXtMeY', title: '1.5 Layering, encapsulation' },
+  { covers: ['1.6'], id: 'yukwBqSwAkg', title: '1.6 Networks under attack' },
+  { covers: ['2.1'], id: 'abeupgK5z48', title: '2.1 Principles of the application layer' },
+  { covers: ['2.2.1', '2.2.2', '2.2.3', '2.2.4'], id: 'S9GEPaQ1lFs', title: '2.2 The Web and HTTP (part 1)' },
+  { covers: ['2.2.5', '2.2.6'], id: '4M39gEPWPYs', title: '2.2 The Web and HTTP (part 2)' },
+  { covers: ['2.3'], id: 'D3GMrOMR2dk', title: '2.3 Email' },
+  { covers: ['2.4'], id: '6lRcMh5Yphg', title: '2.4 The Domain Name System (DNS)' },
+  { covers: ['2.6'], id: 'ak5bbb-xHLI', title: '2.6 Video streaming and CDNs' },
+  { covers: ['2.7'], id: '_iHMMo7SDfQ', title: '2.7 Socket programming' },
+  { covers: ['3.1'], id: 'lAvhH0XJLNE', title: '3.1 Transport-layer services' },
+  { covers: ['3.2'], id: 'CekW6ipRrGA', title: '3.2 Multiplexing and demultiplexing' },
+  { covers: ['3.3'], id: 'VjBDgcNno-Q', title: '3.3 Connectionless transport: UDP' },
+  { covers: ['3.4.1'], id: 'nyUHUtmxWg0', title: '3.4 Reliable data transfer (part 1)' },
+  { covers: ['3.4.1', '3.4.2', '3.4.3', '3.4.4'], id: 'vxgH6r-II2Q', title: '3.4 Reliable data transfer (part 2)' },
+  { covers: ['3.5.1', '3.5.2', '3.5.3', '3.5.4'], id: 'UYJP-6mhF6E', title: '3.5 TCP: reliability, RTT and timeout (part 1)' },
+  { covers: ['3.5.5', '3.5.6'], id: 'E4I6t0mI_is', title: '3.5 TCP: flow control and connections (part 2)' },
+  { covers: ['3.6'], id: 'Fm92xvIp6JY', title: '3.6 Principles of congestion control' },
+  { covers: ['3.7'], id: 'cIHiSR4j3g4', title: '3.7 TCP congestion control' },
+  { covers: ['3.8'], id: 'oRUIEmpzk0Y', title: '3.8 Evolution of transport-layer functionality' },
+  { covers: ['4.1'], id: 'olbr3WZwrdU', title: '4.1 Introduction to the network layer' },
+  { covers: ['4.2.1', '4.2.2', '4.2.3'], id: 'NfHR94JAO-s', title: '4.2 What’s inside a router (part 1)' },
+  { covers: ['4.2.4', '4.2.5'], id: 'zfzzz9KQOog', title: '4.2 What’s inside a router (part 2)' },
+  { covers: ['4.3.1', '4.3.2'], id: 'sdIpLuIR1ZY', title: '4.3 The Internet Protocol (part 1)' },
+  { covers: ['4.3.3', '4.3.4'], id: 'H9DivCEFuUg', title: '4.3 The Internet Protocol (part 2)' },
+  { covers: ['4.4'], id: 'HIPVDxTrHqI', title: '4.4 Generalized forwarding' },
+  { covers: ['4.5'], id: 'kKZlPeyef0k', title: '4.5 Middleboxes, Internet architecture' },
+  { covers: ['5.1'], id: 'Aeb80Q_mJp4', title: '5.1 The network-layer control plane' },
+  { covers: ['5.2.1'], id: 'bdh2kfgxVuw', title: '5.2 Routing algorithms: link state' },
+  { covers: ['5.2.2'], id: 'jJU2AVX6gpU', title: '5.2 Routing algorithms: distance vector' },
+  { covers: ['5.3'], id: 'iUQmn3nNjaI', title: '5.3 OSPF' },
+  { covers: ['5.4'], id: '2rV4tJkP-CQ', title: '5.4 BGP' },
+  { covers: ['5.6'], id: 'EHV0Q0R--Ns', title: '5.6 ICMP' },
+  { covers: ['6.1'], id: 'lMGWJZLTulY', title: '6.1 Introduction to the link layer' },
+  { covers: ['6.2'], id: 'x-rQ3RiI7I0', title: '6.2 Error detection and correction' },
+  { covers: ['6.3'], id: 'X2cLpzFRMT4', title: '6.3 Multiple access links and protocols' },
+];
+
+/** a section and a video's covered section match when one is the other or contains it */
+const overlaps = (a: string, b: string) => a === b || a.startsWith(b + '.') || b.startsWith(a + '.');
+
+/** the references with the author's videos for their book sections added at the end */
+export function withVideos(refs: Ref[]): Ref[] {
+  const sections = refs.flatMap((r) => r.sections ?? []);
+  const videos = VIDEOS.filter((v) => v.covers.some((c) => sections.some((s) => overlaps(s, c))));
+  return [
+    ...refs,
+    ...videos.map((v): Ref => ({ kind: 'video', title: v.title, url: `https://www.youtube.com/watch?v=${v.id}` })),
+  ];
+}

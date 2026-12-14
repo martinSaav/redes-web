@@ -41,19 +41,19 @@ const STEPS: DStep[] = [
   },
   {
     active: 'proc', revealUpTo: 1,
-    msg: '<strong>1 · Procesamiento (d_proc)</strong>: el router examina el header, chequea errores de bit y decide por qué interfaz sacarlo (lookup). Del orden de <strong>microsegundos</strong> — casi nada.',
+    msg: '<strong>1 · Procesamiento (d_proc)</strong>: el router examina el header, chequea errores de bit y decide por qué interfaz sacarlo (lookup). Del orden de <strong>microsegundos</strong>: casi nada.',
   },
   {
     active: 'queue', revealUpTo: 2, queueDrain: true,
-    msg: '<strong>2 · Cola (d_queue)</strong>: el paquete espera en el <strong>buffer de salida</strong> detrás de 2 paquetes que llegaron antes. Es el <strong>ÚNICO retardo variable</strong> — depende de la congestión → causa del <strong>jitter</strong>. Se caracteriza con la intensidad de tráfico <strong>La/R</strong>: si → 1, esta espera explota.',
+    msg: '<strong>2 · Cola (d_queue)</strong>: el paquete espera en el <strong>buffer de salida</strong> detrás de 2 paquetes que llegaron antes. Es el <strong>ÚNICO retardo variable</strong>: depende de la congestión → causa del <strong>jitter</strong>. Se caracteriza con la intensidad de tráfico <strong>La/R</strong>: si → 1, esta espera explota.',
   },
   {
     active: 'trans', revealUpTo: 3, streaming: true,
-    msg: '<strong>3 · Transmisión (d_trans = L/R)</strong>: le toca el turno. El router <strong>empuja los L bits al enlace</strong>, del primero al último. Depende del <strong>tamaño del paquete</strong> y del <strong>ancho de banda R</strong> — NO de la distancia.',
+    msg: '<strong>3 · Transmisión (d_trans = L/R)</strong>: le toca el turno. El router <strong>empuja los L bits al enlace</strong>, del primero al último. Depende del <strong>tamaño del paquete</strong> y del <strong>ancho de banda R</strong>, NO de la distancia.',
   },
   {
     active: 'prop', revealUpTo: 4, onLink: true,
-    msg: '<strong>4 · Propagación (d_prop = d/s)</strong>: ya en el enlace, cada bit <strong>recorre la distancia física</strong> hasta B a ~2×10⁸ m/s. Depende de la <strong>distancia</strong> — NO del ancho de banda. Acá está la trampa clásica: un enlace satelital tiene d_prop enorme aunque R sea gigante.',
+    msg: '<strong>4 · Propagación (d_prop = d/s)</strong>: ya en el enlace, cada bit <strong>recorre la distancia física</strong> hasta B a ~2×10⁸ m/s. Depende de la <strong>distancia</strong>, NO del ancho de banda. Acá está la trampa clásica: un enlace satelital tiene d_prop enorme aunque R sea gigante.',
   },
 ];
 
@@ -67,11 +67,11 @@ const LINK_START = 50; // borde derecho del router A (salida)
 const ES = {
   ...COMMON_ES,
   title: 'El retardo nodal en el router A',
-  caption: 'd_nodal = d_proc + d_queue + d_trans + d_prop — cada etiqueta apunta a dónde ocurre.',
+  caption: 'd_nodal = d_proc + d_queue + d_trans + d_prop: cada etiqueta apunta a dónde ocurre.',
   timer: 'Cronómetro del retardo nodal',
   timerEmpty: '(el cronómetro arranca con el primer retardo)',
   total: 'd_nodal acumulado',
-  note: 'La <b>cola</b> es la tajada más grande — y la única que cambia paquete a paquete.',
+  note: 'La <b>cola</b> es la tajada más grande, y la única que cambia paquete a paquete.',
   formulas: Object.fromEntries(ORDER.map((id) => [id, SEGS[id].formula])) as Record<DelayId, string>,
   short: {
     proc: 'procesamiento',
@@ -81,18 +81,18 @@ const ES = {
   } as Record<DelayId, string>,
   steps: STEPS.map((s) => s.msg),
   done: (total: string) =>
-    '<strong>d_nodal = ' + total + ' ms</strong> — mirá la barra: la <b>cola</b> se comió más de la mitad, y es la única que no podés calcular de antemano. La distinción de examen: <strong>d_trans</strong> (ancho de banda + tamaño) vs <strong>d_prop</strong> (distancia). No se mezclan.',
+    '<strong>d_nodal = ' + total + ' ms</strong>: mirá la barra: la <b>cola</b> se comió más de la mitad, y es la única que no podés calcular de antemano. La distinción de examen: <strong>d_trans</strong> (ancho de banda + tamaño) vs <strong>d_prop</strong> (distancia). No se mezclan.',
   idle: 'Presioná Reproducir: seguí el paquete atravesando el router A mientras el cronómetro suma cada retardo con su fórmula.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'The nodal delay at router A',
-  caption: 'd_nodal = d_proc + d_queue + d_trans + d_prop — each label points to where it happens.',
+  caption: 'd_nodal = d_proc + d_queue + d_trans + d_prop: each label points to where it happens.',
   timer: 'Nodal delay stopwatch',
   timerEmpty: '(the stopwatch starts with the first delay)',
   total: 'd_nodal so far',
-  note: 'The <b>queue</b> is the biggest slice — and the only one that changes from packet to packet.',
+  note: 'The <b>queue</b> is the biggest slice, and the only one that changes from packet to packet.',
   formulas: {
     proc: 'examine header + checksum + lookup',
     queue: '2 packets ahead in the buffer',
@@ -107,13 +107,13 @@ const EN: typeof ES = {
   },
   steps: [
     'A packet reaches <strong>router A</strong> from the host. We are going to time the <strong>4 delays</strong> it suffers at this node before it is on the other side, at B. Each label below points to <strong>where</strong> each one happens.',
-    '<strong>1 · Processing (d_proc)</strong>: the router examines the header, checks for bit errors and decides which interface to send it out of (lookup). On the order of <strong>microseconds</strong> — almost nothing.',
-    '<strong>2 · Queuing (d_queue)</strong>: the packet waits in the <strong>output buffer</strong> behind 2 packets that arrived earlier. It is the <strong>ONLY variable delay</strong> — it depends on congestion → the cause of <strong>jitter</strong>. It is characterized by the traffic intensity <strong>La/R</strong>: as it → 1, this wait blows up.',
-    '<strong>3 · Transmission (d_trans = L/R)</strong>: its turn comes. The router <strong>pushes the L bits onto the link</strong>, from the first to the last. It depends on the <strong>packet size</strong> and the <strong>bandwidth R</strong> — NOT on the distance.',
-    '<strong>4 · Propagation (d_prop = d/s)</strong>: once on the link, each bit <strong>travels the physical distance</strong> to B at ~2×10⁸ m/s. It depends on the <strong>distance</strong> — NOT on the bandwidth. Here is the classic trap: a satellite link has a huge d_prop even if R is gigantic.',
+    '<strong>1 · Processing (d_proc)</strong>: the router examines the header, checks for bit errors and decides which interface to send it out of (lookup). On the order of <strong>microseconds</strong>: almost nothing.',
+    '<strong>2 · Queuing (d_queue)</strong>: the packet waits in the <strong>output buffer</strong> behind 2 packets that arrived earlier. It is the <strong>ONLY variable delay</strong>: it depends on congestion → the cause of <strong>jitter</strong>. It is characterized by the traffic intensity <strong>La/R</strong>: as it → 1, this wait blows up.',
+    '<strong>3 · Transmission (d_trans = L/R)</strong>: its turn comes. The router <strong>pushes the L bits onto the link</strong>, from the first to the last. It depends on the <strong>packet size</strong> and the <strong>bandwidth R</strong>, NOT on the distance.',
+    '<strong>4 · Propagation (d_prop = d/s)</strong>: once on the link, each bit <strong>travels the physical distance</strong> to B at ~2×10⁸ m/s. It depends on the <strong>distance</strong>, NOT on the bandwidth. Here is the classic trap: a satellite link has a huge d_prop even if R is gigantic.',
   ],
   done: (total) =>
-    '<strong>d_nodal = ' + total + ' ms</strong> — look at the bar: the <b>queue</b> ate more than half, and it is the only one you cannot compute in advance. The exam distinction: <strong>d_trans</strong> (bandwidth + size) vs <strong>d_prop</strong> (distance). They do not mix.',
+    '<strong>d_nodal = ' + total + ' ms</strong>: look at the bar: the <b>queue</b> ate more than half, and it is the only one you cannot compute in advance. The exam distinction: <strong>d_trans</strong> (bandwidth + size) vs <strong>d_prop</strong> (distance). They do not mix.',
   idle: 'Press Play: follow the packet through router A while the stopwatch adds up each delay with its formula.',
 };
 
@@ -398,7 +398,7 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
     }
     if (st.active === 'proc') return { x: 33, w: 0, stream: false };
     if (st.active === 'queue') {
-      // ocupa el slot de "mine" — lo dibuja el buffer, ocultamos el emoji suelto
+      // ocupa el slot de "mine": lo dibuja el buffer, ocultamos el emoji suelto
       return null;
     }
     if (st.streaming) {

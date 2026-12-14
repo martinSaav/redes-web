@@ -13,7 +13,7 @@ export const INTEGRADOR: Section = {
       title: 'The story that ties it all together',
       widget: 'day-detail',
       html: `
-<p>Scenario: you plug a laptop into a network and type <code>www.google.com</code>. In 30 seconds of browsing, <strong>the entire course syllabus</strong> goes by. Press play and follow each step naming the layer and the protocol — that's what impresses in the oral exam.</p>`,
+<p>Scenario: you plug a laptop into a network and type <code>www.google.com</code>. In 30 seconds of browsing, <strong>the entire course syllabus</strong> goes by. Press play and follow each step naming the layer and the protocol: that's what impresses in the oral exam.</p>`,
     },
     {
       title: 'The story checklist (to review without the animation)',
@@ -26,9 +26,9 @@ export const INTEGRADOR: Section = {
 <li><strong>5. TCP</strong> (transport): three-way handshake, then reliability + congestion control.</li>
 <li><strong>6. TLS</strong> (if HTTPS): certificate → root CA, PMS → session keys.</li>
 <li><strong>7. HTTP</strong>: GET → 200 OK, and the browser renders.</li>
-<li><strong>At every router</strong>: LPM, TTL−1 (ICMP if it dies), MACs rewritten — the IP never changes. Routes pre-built by OSPF (intra) and BGP (inter).</li>
+<li><strong>At every router</strong>: LPM, TTL−1 (ICMP if it dies), MACs rewritten. The IP never changes. Routes pre-built by OSPF (intra) and BGP (inter).</li>
 </ul>
-<span class="tip">If you tell this straight through and with confidence, you show you understand how EVERYTHING fits together — exactly what an integrating oral exam is looking for.</span>`,
+<span class="tip">If you tell this straight through and with confidence, you show you understand how EVERYTHING fits together: exactly what an integrating oral exam is looking for.</span>`,
     },
   ],
 };

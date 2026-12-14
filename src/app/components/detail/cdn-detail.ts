@@ -42,11 +42,11 @@ const STEPS: CdnStep[] = [
   },
   {
     from: AUTH, to: LOCAL, text: 'CNAME: a1105.kingcdn.com',
-    msg: '<strong>Acá está el truco</strong>: el authoritative NO devuelve una IP. Devuelve un <strong>CNAME</strong> — un alias que apunta a un nombre <strong>del dominio de la CDN</strong>. Con eso, NetCinema le "pasa la posta" a KingCDN.',
+    msg: '<strong>Acá está el truco</strong>: el authoritative NO devuelve una IP. Devuelve un <strong>CNAME</strong>: un alias que apunta a un nombre <strong>del dominio de la CDN</strong>. Con eso, NetCinema le "pasa la posta" a KingCDN.',
   },
   {
     from: LOCAL, to: KING, text: '¿A de a1105.kingcdn.com?',
-    msg: 'La resolución sigue, pero ahora contra el <strong>DNS de KingCDN</strong> — que es de la CDN y puede decidir qué responder.',
+    msg: 'La resolución sigue, pero ahora contra el <strong>DNS de KingCDN</strong>, que es de la CDN y puede decidir qué responder.',
   },
   {
     from: KING, to: KING, text: 'eligiendo cluster…', static: true, choose: true,
@@ -86,7 +86,7 @@ const ES = {
   dropped: 'DESCARTADO',
   texts: STEPS.map((s) => s.text),
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>La cadena completa</strong>: CNAME delega en la CDN → el DNS de la CDN elige el cluster por cercanía y carga → DASH adapta la calidad chunk a chunk. Dos filosofías de despliegue: <strong>enter deep</strong> (miles de clusters chicos dentro de los ISPs — Akamai) vs <strong>bring home</strong> (clusters grandes en IXPs — Limelight).',
+  done: '<strong>La cadena completa</strong>: CNAME delega en la CDN → el DNS de la CDN elige el cluster por cercanía y carga → DASH adapta la calidad chunk a chunk. Dos filosofías de despliegue: <strong>enter deep</strong> (miles de clusters chicos dentro de los ISPs, como Akamai) vs <strong>bring home</strong> (clusters grandes en IXPs, como Limelight).',
   idle: 'Presioná Reproducir y prestá atención al paso del CNAME: es el momento exacto en que NetCinema le pasa el control a la CDN.',
 };
 
@@ -120,15 +120,15 @@ const EN: typeof ES = {
     'You want to watch a <strong>NetCinema</strong> video. But NetCinema does not serve the videos itself: <strong>it hired KingCDN</strong>, which has replicated clusters all over the world. How do you reach the right cluster? With DNS.',
     '<strong>Recursive</strong> query to the Local DNS, as always.',
     "The Local resolves iteratively (root → TLD → …) down to <strong>NetCinema’s authoritative</strong>.",
-    "<strong>Here is the trick</strong>: the authoritative does NOT return an IP. It returns a <strong>CNAME</strong> — an alias pointing to a name <strong>in the CDN’s domain</strong>. With that, NetCinema \"hands the baton\" to KingCDN.",
-    "Resolution continues, but now against <strong>KingCDN’s DNS</strong> — which belongs to the CDN and can decide what to answer.",
+    "<strong>Here is the trick</strong>: the authoritative does NOT return an IP. It returns a <strong>CNAME</strong>: an alias pointing to a name <strong>in the CDN’s domain</strong>. With that, NetCinema \"hands the baton\" to KingCDN.",
+    "Resolution continues, but now against <strong>KingCDN’s DNS</strong>, which belongs to the CDN and can decide what to answer.",
     "The CDN’s DNS looks at <strong>the IP of the resolver asking</strong> (it assumes you are close to your resolver) + <strong>real-time measurements</strong> of load and delay… and picks the cluster <strong>FOR YOU</strong>: the nearby one, not the one on another continent.",
     'It answers with the IP of the <strong>chosen cluster</strong>. It is DNS doing <strong>global load balancing</strong> on the side. (Some CDNs also use IP anycast: the same IP announced over BGP from many points.)',
     'The Local caches it (with a short TTL, so it can re-balance) and delivers it. The browser never even noticed all the delegation.',
     'A direct TCP connection with the nearby cluster and a request for the <strong>manifest</strong>: the file that describes at which <strong>bit rates</strong> the video is encoded and where each chunk is.',
     '<strong>DASH</strong>: the CLIENT measures its bandwidth and requests, <strong>chunk by chunk</strong>, the version it can handle at that moment. The intelligence is in the client → plain HTTP servers are enough and it gets through NATs without trouble.',
   ],
-  done: '<strong>The whole chain</strong>: the CNAME delegates to the CDN → the CDN’s DNS picks the cluster by proximity and load → DASH adapts the quality chunk by chunk. Two deployment philosophies: <strong>enter deep</strong> (thousands of small clusters inside ISPs — Akamai) vs <strong>bring home</strong> (large clusters at IXPs — Limelight).',
+  done: '<strong>The whole chain</strong>: the CNAME delegates to the CDN → the CDN’s DNS picks the cluster by proximity and load → DASH adapts the quality chunk by chunk. Two deployment philosophies: <strong>enter deep</strong> (thousands of small clusters inside ISPs, like Akamai) vs <strong>bring home</strong> (large clusters at IXPs, like Limelight).',
   idle: 'Press Play and pay attention to the CNAME step: it is the exact moment NetCinema hands control over to the CDN.',
 };
 

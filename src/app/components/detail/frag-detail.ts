@@ -33,11 +33,11 @@ const STEPS: FragStep[] = [
   },
   {
     from: SRC, to: R1, text: '4.000 B', frags: 0, arrived: 0,
-    msg: 'Viaja entero hasta R1. Pero el <strong>PRÓXIMO enlace es Ethernet: MTU 1.500</strong> — el datagrama no entra.',
+    msg: 'Viaja entero hasta R1. Pero el <strong>PRÓXIMO enlace es Ethernet: MTU 1.500</strong>. El datagrama no entra.',
   },
   {
     from: R1, to: R1, text: 'fragmentando…', static: true, frags: 3, arrived: 0,
-    msg: 'R1 <strong>FRAGMENTA</strong> en 3 datagramas (tabla →): todos con el <strong>mismo identifier 777</strong>, cada uno con su <strong>offset</strong> (posición de sus datos, en unidades de 8 bytes: 1480/8 = 185) y el flag <strong>MF</strong> (more fragments) en 1 — salvo el último.',
+    msg: 'R1 <strong>FRAGMENTA</strong> en 3 datagramas (tabla →): todos con el <strong>mismo identifier 777</strong>, cada uno con su <strong>offset</strong> (posición de sus datos, en unidades de 8 bytes: 1480/8 = 185) y el flag <strong>MF</strong> (more fragments) en 1, salvo el último.',
   },
   {
     from: R1, to: DST, text: 'frag 1 · offset 0 · MF=1', frags: 3, arrived: 1,
@@ -53,7 +53,7 @@ const STEPS: FragStep[] = [
   },
   {
     from: DST, to: DST, text: 'reensamblando…', static: true, frags: 3, arrived: 3, reassembled: true,
-    msg: 'El <strong>reensamblado se hace ÚNICAMENTE en el host destino</strong> — nunca en routers intermedios (no cargar al núcleo con estado y trabajo: complejidad a los extremos). Junta los 3 por identifier=777, los ordena por offset…',
+    msg: 'El <strong>reensamblado se hace ÚNICAMENTE en el host destino</strong>: nunca en routers intermedios (no cargar al núcleo con estado y trabajo: complejidad a los extremos). Junta los 3 por identifier=777, los ordena por offset…',
   },
 ];
 
@@ -66,7 +66,7 @@ const FRAG_ROWS = [
 const ES = {
   ...COMMON_ES,
   title: 'Fragmentación IP: 4.000 bytes contra un MTU de 1.500',
-  caption: 'Identifier + offset + flag MF — y la regla de oro: reensambla SOLO el destino.',
+  caption: 'Identifier + offset + flag MF, y la regla de oro: reensambla SOLO el destino.',
   mtu1: 'MTU 4.000',
   mtu2: 'MTU 1.500',
   src: 'Origen',
@@ -82,14 +82,14 @@ const ES = {
     'offset en unidades de <strong>8 bytes</strong> (1480 ÷ 8 = 185) · si falta UN fragmento, se descarta TODO (y TCP repone) · <strong>IPv6 no fragmenta en routers</strong>: ICMPv6 "Packet Too Big" → el origen ajusta (Path MTU Discovery)',
   texts: STEPS.map((s) => s.text),
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Reensamblado completo en el destino.</strong> Los 3 campos que lo hacen posible: <strong>identifier</strong> (mismo datagrama), <strong>offset</strong> (posición, en unidades de 8 bytes) y <strong>MF</strong> (¿viene más?). Si un fragmento se pierde, se descarta el datagrama ENTERO — y TCP lo repone completo. <strong>IPv6 eliminó la fragmentación en routers</strong>: el origen ajusta con Path MTU Discovery.',
-  idle: 'Presioná Reproducir: un datagrama de 4.000 bytes se topa con un enlace de MTU 1.500 — mirá la tabla de fragmentos que arma R1.',
+  done: '<strong>Reensamblado completo en el destino.</strong> Los 3 campos que lo hacen posible: <strong>identifier</strong> (mismo datagrama), <strong>offset</strong> (posición, en unidades de 8 bytes) y <strong>MF</strong> (¿viene más?). Si un fragmento se pierde, se descarta el datagrama ENTERO, y TCP lo repone completo. <strong>IPv6 eliminó la fragmentación en routers</strong>: el origen ajusta con Path MTU Discovery.',
+  idle: 'Presioná Reproducir: un datagrama de 4.000 bytes se topa con un enlace de MTU 1.500. Mirá la tabla de fragmentos que arma R1.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'IP fragmentation: 4,000 bytes against an MTU of 1,500',
-  caption: 'Identifier + offset + MF flag — and the golden rule: ONLY the destination reassembles.',
+  caption: 'Identifier + offset + MF flag, and the golden rule: ONLY the destination reassembles.',
   mtu1: 'MTU 4,000',
   mtu2: 'MTU 1,500',
   src: 'Source',
@@ -114,15 +114,15 @@ const EN: typeof ES = {
   ],
   steps: [
     'The source builds a <strong>4,000-byte</strong> datagram (20 of header + 3,980 of data), with <strong>identifier = 777</strong>. The first link can carry it (MTU 4,000)…',
-    'It travels whole up to R1. But the <strong>NEXT link is Ethernet: MTU 1,500</strong> — the datagram does not fit.',
-    'R1 <strong>FRAGMENTS</strong> it into 3 datagrams (table →): all with the <strong>same identifier 777</strong>, each with its <strong>offset</strong> (position of its data, in units of 8 bytes: 1480/8 = 185) and the <strong>MF</strong> (more fragments) flag set to 1 — except the last one.',
+    'It travels whole up to R1. But the <strong>NEXT link is Ethernet: MTU 1,500</strong>. The datagram does not fit.',
+    'R1 <strong>FRAGMENTS</strong> it into 3 datagrams (table →): all with the <strong>same identifier 777</strong>, each with its <strong>offset</strong> (position of its data, in units of 8 bytes: 1480/8 = 185) and the <strong>MF</strong> (more fragments) flag set to 1, except the last one.',
     'Fragment 1: bytes 0–1479, offset 0, MF=1 ("more to come"). Each fragment is a <strong>complete IP datagram</strong> with its own header.',
     'Fragment 2: bytes 1480–2959, offset 185 (× 8 = byte 1480), MF=1. Fragments can travel over <strong>different paths</strong> and arrive out of order.',
     'Fragment 3 (last): offset 370, <strong>MF=0</strong> ("this is the end"). With offset + MF + length, the destination knows exactly how to put it back together.',
-    '<strong>Reassembly happens ONLY at the destination host</strong> — never at intermediate routers (don’t burden the core with state and work: complexity at the edges). It gathers the 3 by identifier=777, sorts them by offset…',
+    '<strong>Reassembly happens ONLY at the destination host</strong>: never at intermediate routers (don’t burden the core with state and work: complexity at the edges). It gathers the 3 by identifier=777, sorts them by offset…',
   ],
-  done: '<strong>Reassembly complete at the destination.</strong> The 3 fields that make it possible: <strong>identifier</strong> (same datagram), <strong>offset</strong> (position, in units of 8 bytes) and <strong>MF</strong> (more coming?). If a fragment is lost, the WHOLE datagram is discarded — and TCP resends it in full. <strong>IPv6 removed fragmentation at routers</strong>: the source adjusts with Path MTU Discovery.',
-  idle: 'Press Play: a 4,000-byte datagram runs into a link with an MTU of 1,500 — watch the fragment table R1 builds.',
+  done: '<strong>Reassembly complete at the destination.</strong> The 3 fields that make it possible: <strong>identifier</strong> (same datagram), <strong>offset</strong> (position, in units of 8 bytes) and <strong>MF</strong> (more coming?). If a fragment is lost, the WHOLE datagram is discarded, and TCP resends it in full. <strong>IPv6 removed fragmentation at routers</strong>: the source adjusts with Path MTU Discovery.',
+  idle: 'Press Play: a 4,000-byte datagram runs into a link with an MTU of 1,500. Watch the fragment table R1 builds.',
 };
 
 @Component({

@@ -58,11 +58,11 @@ const UP: FStep[] = [
     addrs: { a1: 'AP', a2: 'H1', a3: 'R1' },
   },
   {
-    msg: 'El <strong>AP hace de puente</strong>: saca el payload y arma una trama <strong>Ethernet</strong> con solo <strong>2 direcciones</strong> — destino <strong>R1</strong> (lo sacó del Address 3) y origen <strong>H1</strong> (del Address 2). El AP <strong>desaparece</strong> del encabezado: es transparente en capa 3.',
+    msg: 'El <strong>AP hace de puente</strong>: saca el payload y arma una trama <strong>Ethernet</strong> con solo <strong>2 direcciones</strong>. Destino <strong>R1</strong> (lo sacó del Address 3) y origen <strong>H1</strong> (del Address 2). El AP <strong>desaparece</strong> del encabezado: es transparente en capa 3.',
     kind: 'eth', at: 'ap', pos: 0, eth: { dst: 'R1', src: 'H1' },
   },
   {
-    msg: 'La trama Ethernet llega a <strong>R1</strong>. Moraleja: la <strong>3ª dirección es el pegamento</strong> entre la red inalámbrica y la cableada — permite que el AP sea un <strong>puente de capa 2</strong> sin que las puntas se enteren.',
+    msg: 'La trama Ethernet llega a <strong>R1</strong>. Moraleja: la <strong>3ª dirección es el pegamento</strong> entre la red inalámbrica y la cableada. Permite que el AP sea un <strong>puente de capa 2</strong> sin que las puntas se enteren.',
     kind: 'eth', pos: 1, eth: { dst: 'R1', src: 'H1' },
   },
 ];
@@ -91,12 +91,12 @@ const DOWN: FStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'La trama 802.11: por qué necesita 3 direcciones (y no 2)',
-  caption: 'El AP como puente entre el aire y el cable — la pregunta clásica de oral.',
+  caption: 'El AP como puente entre el aire y el cable: la pregunta clásica de oral.',
   upBtn: 'Subida H1→R1',
   downBtn: 'Bajada R1→H1',
   format: 'Formato de la trama 802.11',
   bytes: '(bytes de cada campo)',
-  fnote: '<b>Address 4</b> se usa <b>solo en modo ad hoc</b> (sin AP, entre APs de un sistema de distribución). En modo infraestructura —el normal— van <b>3 direcciones</b>.',
+  fnote: '<b>Address 4</b> se usa <b>solo en modo ad hoc</b> (sin AP, entre APs de un sistema de distribución). En modo infraestructura (el normal) van <b>3 direcciones</b>.',
   air: 'aire · 802.11',
   cable: 'cable · Ethernet',
   wifiHost: 'host WiFi',
@@ -110,7 +110,7 @@ const ES = {
   ],
   upSteps: UP.map((s) => s.msg),
   downSteps: DOWN.map((s) => s.msg),
-  upDone: '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque el enlace es punto a punto lógico; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong> — hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.',
+  upDone: '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque el enlace es punto a punto lógico; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong>. Hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.',
   downDone: '<strong>En la bajada</strong> el addr2 pasa a ser el <strong>AP</strong> (es quien transmite por radio) y el addr3 sigue siendo <strong>R1</strong>, el origen real. Sin addr3, H1 creería que todo viene del AP. Esa es la función del tercer campo: <strong>preservar la punta del otro lado del puente</strong>.',
   idle: 'Presioná Reproducir: mirá qué MAC va en cada dirección y cómo el AP traduce entre 802.11 (3 direcciones) y Ethernet (2).',
 };
@@ -118,12 +118,12 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'The 802.11 frame: why it needs 3 addresses (and not 2)',
-  caption: 'The AP as a bridge between the air and the cable — the classic oral exam question.',
+  caption: 'The AP as a bridge between the air and the cable: the classic oral exam question.',
   upBtn: 'Uplink H1→R1',
   downBtn: 'Downlink R1→H1',
   format: '802.11 frame format',
   bytes: '(bytes per field)',
-  fnote: '<b>Address 4</b> is used <b>only in ad hoc mode</b> (no AP, between the APs of a distribution system). In infrastructure mode —the normal one— there are <b>3 addresses</b>.',
+  fnote: '<b>Address 4</b> is used <b>only in ad hoc mode</b> (no AP, between the APs of a distribution system). In infrastructure mode (the normal one) there are <b>3 addresses</b>.',
   air: 'air · 802.11',
   cable: 'cable · Ethernet',
   wifiHost: 'WiFi host',
@@ -141,8 +141,8 @@ const EN: typeof ES = {
     '<strong>Address 2 = H1’s MAC</strong>: the <strong>transmitter</strong>. The AP needs it to know who to send the layer-2 <strong>ACK</strong> to (remember: in WiFi every frame is acknowledged).',
     '<strong>Address 3 = R1’s MAC</strong>: the <strong>final destination on the other side of the AP</strong>. <strong>This is the one Ethernet doesn’t need</strong>: without it, the AP would receive the frame and <strong>wouldn’t know who to forward it to</strong> on the wired LAN.',
     'The <strong>802.11 frame travels through the air</strong> to the AP, with its three addresses on board.',
-    'The <strong>AP acts as a bridge</strong>: it takes out the payload and builds an <strong>Ethernet</strong> frame with only <strong>2 addresses</strong> — destination <strong>R1</strong> (taken from Address 3) and source <strong>H1</strong> (from Address 2). The AP <strong>disappears</strong> from the header: it is transparent at layer 3.',
-    'The Ethernet frame reaches <strong>R1</strong>. The moral: the <strong>3rd address is the glue</strong> between the wireless and the wired network — it lets the AP be a <strong>layer-2 bridge</strong> without the ends noticing.',
+    'The <strong>AP acts as a bridge</strong>: it takes out the payload and builds an <strong>Ethernet</strong> frame with only <strong>2 addresses</strong>. Destination <strong>R1</strong> (taken from Address 3) and source <strong>H1</strong> (from Address 2). The AP <strong>disappears</strong> from the header: it is transparent at layer 3.',
+    'The Ethernet frame reaches <strong>R1</strong>. The moral: the <strong>3rd address is the glue</strong> between the wireless and the wired network. It lets the AP be a <strong>layer-2 bridge</strong> without the ends noticing.',
   ],
   downSteps: [
     'Now the other way round: <strong>R1 → H1</strong>. R1 sends an ordinary <strong>Ethernet</strong> frame: destination <strong>H1</strong>, source <strong>R1</strong>. Only <strong>2 addresses</strong>; R1 doesn’t even know H1 is wireless.',
@@ -150,7 +150,7 @@ const EN: typeof ES = {
     'The AP turns it into <strong>802.11</strong>: <strong>Address 1 = H1</strong> (the receiver over the air), <strong>Address 2 = AP</strong> (now <em>the AP</em> is the one transmitting over the radio), <strong>Address 3 = R1</strong> (where it originally came from).',
     'It reaches <strong>H1</strong>. Thanks to <strong>Address 3</strong>, H1 knows the packet <strong>came from R1</strong> and not from the AP. Without that third address, the real source would be lost along the way.',
   ],
-  upDone: '<strong>The short answer</strong>: Ethernet uses 2 addresses because the link is logically point-to-point; 802.11 needs a <strong>third</strong> one because the AP is a <strong>bridge</strong> — you have to say <em>who picks up the frame over the air</em> (addr1) and also <em>who it is for on the other side</em> (addr3). Try the <strong>Downlink</strong> view.',
+  upDone: '<strong>The short answer</strong>: Ethernet uses 2 addresses because the link is logically point-to-point; 802.11 needs a <strong>third</strong> one because the AP is a <strong>bridge</strong>. You have to say <em>who picks up the frame over the air</em> (addr1) and also <em>who it is for on the other side</em> (addr3). Try the <strong>Downlink</strong> view.',
   downDone: '<strong>On the downlink</strong> addr2 becomes the <strong>AP</strong> (it’s the one transmitting over the radio) and addr3 is still <strong>R1</strong>, the real source. Without addr3, H1 would think everything comes from the AP. That is the job of the third field: <strong>preserving the end on the other side of the bridge</strong>.',
   idle: 'Press Play: watch which MAC goes in each address and how the AP translates between 802.11 (3 addresses) and Ethernet (2).',
 };

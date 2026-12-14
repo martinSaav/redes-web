@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { EventLog } from '../kit/event-log';
 import { Icon } from '../kit/icon';
 
 interface Flight {
@@ -36,7 +37,7 @@ const ES = {
   dupAcks: 'ACKs duplicados',
   spark: 'cwnd en el tiempo',
   client: 'CLIENTE',
-  hint: '— el canal · click en un segmento o ACK = se pierde —',
+  hint: 'el canal · click en un segmento o ACK = se pierde',
   lose: 'Click para perder',
   server: 'SERVIDOR',
   expects: 'espera',
@@ -67,12 +68,11 @@ const ES = {
   inflate: (d: number, cwnd: number) =>
     'Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
   dup: (ack: number, d: number) =>
-    'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit — todavía falta.',
+    'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit: todavía falta.',
   timeout: (base: number, nss: number) =>
     '<strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.',
   done: (n: number) =>
     '<strong>Transferencia completa</strong>: los ' + n + ' segmentos entregados en orden. Fijate en la curva de cwnd: el arranque exponencial (slow start) y los "dientes de sierra" que dejó cada pérdida (AIMD).',
-  resetMsg: 'Reiniciado. Arrancá con Auto y, cuando la ventana crezca, tirá un segmento para ver fast retransmit vs timeout.',
 };
 
 const EN: typeof ES = {
@@ -86,7 +86,7 @@ const EN: typeof ES = {
   dupAcks: 'duplicate ACKs',
   spark: 'cwnd over time',
   client: 'CLIENT',
-  hint: '— the channel · click a segment or ACK = it gets lost —',
+  hint: 'the channel · click a segment or ACK = it gets lost',
   lose: 'Click to lose it',
   server: 'SERVER',
   expects: 'expects',
@@ -117,19 +117,18 @@ const EN: typeof ES = {
   inflate: (d, cwnd) =>
     'Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
   dup: (ack, d) =>
-    'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires — not there yet.',
+    'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires, not there yet.',
   timeout: (base, nss) =>
     '<strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). Not enough ACKs arrived for fast retransmit.',
   done: (n) =>
     '<strong>Transfer complete</strong>: all ' + n + ' segments delivered in order. Look at the cwnd curve: the exponential start (slow start) and the "sawtooth" each loss left behind (AIMD).',
-  resetMsg: 'Reset. Start with Auto and, once the window grows, drop a segment to see fast retransmit vs timeout.',
 };
 
 type Text = typeof ES;
 
 @Component({
   selector: 'app-tcp-sim',
-  imports: [Icon],
+  imports: [EventLog, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -266,9 +265,9 @@ type Text = typeof ES;
         <span class="chip want">{{ t().legTmr }}</span>
       </div>
 
-      <div class="status" [class.done]="done()">
-        <span [innerHTML]="log()(t())"></span>
-      </div>
+      <app-event-log [entries]="entries()" [done]="done()">
+        <span empty [innerHTML]="t().intro"></span>
+      </app-event-log>
     </div>
   `,
   styles: `
@@ -337,8 +336,6 @@ type Text = typeof ES;
     .flight:hover:not(.lost) { outline: 2px solid var(--text); }
 
     .legend { margin-top: 10px; }
-
-    .status { margin-top: 10px; min-height: 46px; display: flex; align-items: center; }
   `,
 })
 export class TcpSim implements OnDestroy {
@@ -366,8 +363,12 @@ export class TcpSim implements OnDestroy {
 
   readonly flights = signal<Flight[]>([]);
   readonly cwndHist = signal<CwndPoint[]>([{ cwnd: 1, ss: SSTHRESH0 }]);
-  /** the log is kept as a function of the texts, so it follows the language */
-  readonly log = signal<(t: Text) => string>((t) => t.intro);
+  /** each line is kept as a function of the texts, so the whole log follows the language */
+  private readonly events = signal<((t: Text) => string)[]>([]);
+  readonly entries = computed(() => {
+    const t = this.t();
+    return this.events().map((e) => e(t));
+  });
   readonly done = signal(false);
 
   private rtoTimer: number | null = null; // ms del timer del segmento más viejo sin ACK
@@ -494,7 +495,7 @@ export class TcpSim implements OnDestroy {
     if (this.rtoTimer === null) this.rtoTimer = 0;
     const inFlight = seq + 1 - this.sendBase();
     const win = this.windowSize();
-    this.log.set((t) => t.sent(seq, inFlight, win));
+    this.logEv((t) => t.sent(seq, inFlight, win));
     this.ensureLoop();
   }
 
@@ -503,7 +504,7 @@ export class TcpSim implements OnDestroy {
       arr.map((f) => {
         if (f.id === id && !f.lost && f.p < 0.85) {
           const what = (f.kind === 'data' ? 'seq ' : 'ack ') + f.seq;
-          this.log.set((t) => t.lost(what));
+          this.logEv((t) => t.lost(what));
           return { ...f, lost: true };
         }
         return f;
@@ -601,9 +602,9 @@ export class TcpSim implements OnDestroy {
     this.deliveredV.set(del);
     this.rcvBase.set(r);
     if (seq === rb) {
-      this.log.set((t) => t.inOrder(seq, r));
+      this.logEv((t) => t.inOrder(seq, r));
     } else {
-      this.log.set((t) => t.outOfOrder(seq, r));
+      this.logEv((t) => t.outOfOrder(seq, r));
     }
     this.spawnAck(r); // ACK = próximo esperado
   }
@@ -619,20 +620,20 @@ export class TcpSim implements OnDestroy {
         this.cwnd.set(this.ssthresh());
         this.phase.set('ca');
         const ss = this.ssthreshInt();
-        this.log.set((t) => t.leaveFr(ack, ss));
+        this.logEv((t) => t.leaveFr(ack, ss));
       } else {
         if (this.cwnd() < this.ssthresh()) {
           // slow start: +1 MSS por ACK (exponencial por RTT)
           this.cwnd.update((c) => c + 1);
           if (this.cwnd() >= this.ssthresh()) this.phase.set('ca');
           const cw = this.cwndInt();
-          this.log.set((t) => t.ss(ack, cw));
+          this.logEv((t) => t.ss(ack, cw));
         } else {
           // congestion avoidance: +1 MSS por RTT ≈ +1/cwnd por ACK
           this.cwnd.update((c) => c + 1 / c);
           this.phase.set('ca');
           const cw = this.cwnd().toFixed(2);
-          this.log.set((t) => t.ca(ack, cw.replace('.', t.decimal)));
+          this.logEv((t) => t.ca(ack, cw.replace('.', t.decimal)));
         }
       }
       this.pushCwnd();
@@ -651,15 +652,15 @@ export class TcpSim implements OnDestroy {
         this.rtoTimer = 0;
         this.pushCwnd('fr');
         const cw = this.cwndInt();
-        this.log.set((t) => t.fastRetx(base, nss, cw));
+        this.logEv((t) => t.fastRetx(base, nss, cw));
       } else if (d > 3) {
         // inflar ventana en fast recovery
         this.cwnd.update((c) => c + 1);
         this.pushCwnd();
         const cw = this.cwndInt();
-        this.log.set((t) => t.inflate(d, cw));
+        this.logEv((t) => t.inflate(d, cw));
       } else {
-        this.log.set((t) => t.dup(ack, d));
+        this.logEv((t) => t.dup(ack, d));
       }
     }
     // ack < base: viejo, se ignora
@@ -679,7 +680,7 @@ export class TcpSim implements OnDestroy {
     this.spawnData(base, true);
     this.rtoTimer = 0;
     this.pushCwnd('to');
-    this.log.set((t) => t.timeout(base, nss));
+    this.logEv((t) => t.timeout(base, nss));
   }
 
   private checkDone(): void {
@@ -688,7 +689,7 @@ export class TcpSim implements OnDestroy {
       this.done.set(true);
       this.auto.set(false);
       this.rtoTimer = null;
-      this.log.set((t) => t.done(N));
+      this.logEv((t) => t.done(N));
     }
   }
 
@@ -710,7 +711,11 @@ export class TcpSim implements OnDestroy {
     this.cwndHist.set([{ cwnd: 1, ss: SSTHRESH0 }]);
     this.rtoTimer = null;
     this.timerTick.update((v) => v + 1);
-    this.log.set((t) => t.resetMsg);
+    this.events.set([]);
+  }
+
+  private logEv(e: (t: Text) => string): void {
+    this.events.update((l) => [...l.slice(-199), e]);
   }
 
   ngOnDestroy(): void {

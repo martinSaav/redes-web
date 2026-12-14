@@ -60,6 +60,7 @@ const ES = {
   subnetsOf: 'Subredes de',
   cols: ['#', 'red / CIDR', 'rango de hosts', 'broadcast'],
   more: (n: number) => `… y ${n} subredes más (mismo patrón)`,
+  rowLabel: (i: number, net: string) => `Subred ${i}: ${net}`,
   tip: 'Para el oral: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta con la máscara más larga (la más específica).',
 };
 
@@ -91,6 +92,7 @@ const EN: typeof ES = {
   subnetsOf: 'Subnets of',
   cols: ['#', 'network / CIDR', 'host range', 'broadcast'],
   more: (n) => `… and ${n} more subnets (same pattern)`,
+  rowLabel: (i, net) => `Subnet ${i}: ${net}`,
   tip: 'For the oral exam: subnetting is <b>stealing bits from the host to create hierarchy</b>. Each borrowed bit <b>doubles</b> the number of subnets and <b>halves</b> the hosts. The router uses <b>Longest Prefix Match</b>: the route with the longest mask (the most specific one) wins.',
 };
 
@@ -173,10 +175,12 @@ const EN: typeof ES = {
                 <div class="tphead">{{ t().subnetsOf }} {{ base.a }}.{{ base.b }}.{{ base.c }}.{{ base.d }}/{{ base.prefix }}</div>
                 <div class="srow th">@for (h of t().cols; track h) {<span>{{ h }}</span>}</div>
                 @for (r of visibleRows(c); track r.idx) {
-                  <div class="srow" [class.sel]="r.idx === sel()" (click)="sel.set(r.idx)">
+                  <div class="srow" role="button" tabindex="0" [class.sel]="r.idx === sel()" [attr.aria-pressed]="r.idx === sel()"
+                       [attr.aria-label]="t().rowLabel(r.idx, r.network + '/' + c.newPrefix)"
+                       (click)="sel.set(r.idx)" (keydown.enter)="sel.set(r.idx)" (keydown.space)="$event.preventDefault(); sel.set(r.idx)">
                     <span class="si">{{ r.idx }}</span>
                     <span class="sc">{{ r.network }}/{{ c.newPrefix }}</span>
-                    <span class="sr">{{ c.hosts > 0 ? r.firstHost + ' – ' + r.lastHost : '—' }}</span>
+                    <span class="sr">{{ c.hosts > 0 ? r.firstHost + ' – ' + r.lastHost : '-' }}</span>
                     <span class="sb">{{ r.broadcast }}</span>
                   </div>
                 }
@@ -234,6 +238,7 @@ const EN: typeof ES = {
     .srow:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
     .srow:not(.th):hover { border-color: var(--st-idle-line); }
     .srow.sel { border-color: var(--st-act); background: var(--st-act-bg); }
+    .srow:focus-visible { outline: 2px solid var(--st-act-fg); outline-offset: 1px; }
     .si { color: var(--st-idle); text-align: center; }
     .sc { color: var(--text); font-weight: 700; }
     .sr { color: var(--text-dim); }

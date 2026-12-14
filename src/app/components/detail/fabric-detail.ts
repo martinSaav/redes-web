@@ -35,11 +35,11 @@ const MEM: FStep[] = [
     hi: ['cpu', 'mem'],
   },
   {
-    msg: '<strong>Paso 1</strong>: llega un paquete al puerto de entrada. El <strong>procesador lo copia a la memoria del sistema</strong> — el paquete <strong>cruza el bus del sistema</strong> (primera pasada).',
+    msg: '<strong>Paso 1</strong>: llega un paquete al puerto de entrada. El <strong>procesador lo copia a la memoria del sistema</strong>: el paquete <strong>cruza el bus del sistema</strong> (primera pasada).',
     pkts: [{ id: 'p1', inp: 0, out: 1, seg: 0 }], hi: ['cpu', 'mem', 'bus1'],
   },
   {
-    msg: '<strong>Paso 2</strong>: el procesador consulta la tabla, decide el puerto de salida y <strong>copia el paquete de la memoria al puerto de salida</strong> — <strong>segunda pasada por el mismo bus</strong>.',
+    msg: '<strong>Paso 2</strong>: el procesador consulta la tabla, decide el puerto de salida y <strong>copia el paquete de la memoria al puerto de salida</strong>. <strong>Segunda pasada por el mismo bus</strong>.',
     pkts: [{ id: 'p1', inp: 0, out: 1, seg: 1 }], hi: ['mem', 'bus1'],
   },
   {
@@ -60,7 +60,7 @@ const BUS: FStep[] = [
     hi: ['bus2'],
   },
   {
-    msg: 'El paquete sale de la entrada, viaja por el <strong>bus compartido</strong> y llega directo a su puerto de salida. <strong>Una sola pasada</strong> — bastante más rápido que por memoria.',
+    msg: 'El paquete sale de la entrada, viaja por el <strong>bus compartido</strong> y llega directo a su puerto de salida. <strong>Una sola pasada</strong>: bastante más rápido que por memoria.',
     pkts: [{ id: 'p1', inp: 0, out: 1, seg: 0 }], hi: ['bus2'],
   },
   {
@@ -77,7 +77,7 @@ const BUS: FStep[] = [
 
 const XBAR: FStep[] = [
   {
-    msg: '<strong>Tercera generación</strong>: la <strong>red de interconexión</strong> o <strong>crossbar</strong>. Es una <strong>matriz de 2N buses</strong> — N horizontales (uno por entrada) y N verticales (uno por salida) — que se cruzan en <strong>puntos de cruce</strong> que el controlador abre y cierra.',
+    msg: '<strong>Tercera generación</strong>: la <strong>red de interconexión</strong> o <strong>crossbar</strong>. Es una <strong>matriz de 2N buses</strong> (N horizontales (uno por entrada) y N verticales (uno por salida)) que se cruzan en <strong>puntos de cruce</strong> que el controlador abre y cierra.',
     hi: ['grid'],
   },
   {
@@ -101,7 +101,7 @@ const XBAR: FStep[] = [
     hi: ['grid'], parallel: true,
   },
   {
-    msg: '<strong>El matiz que se pregunta</strong>: "no bloqueante" <strong>NO</strong> quiere decir que nunca haya conflictos. Si <strong>dos paquetes van a la MISMA salida</strong>, uno tiene que <strong>esperar igual</strong> — el bus vertical es uno solo.',
+    msg: '<strong>El matiz que se pregunta</strong>: "no bloqueante" <strong>NO</strong> quiere decir que nunca haya conflictos. Si <strong>dos paquetes van a la MISMA salida</strong>, uno tiene que <strong>esperar igual</strong>: el bus vertical es uno solo.',
     pkts: [{ id: 'p1', inp: 0, out: 1, seg: 1 }],
     waiting: [{ id: 'p2', inp: 2, why: 'quiere la MISMA salida 2' }],
     hi: ['grid'], conflict: true,
@@ -142,7 +142,7 @@ const ES = {
   done: {
     mem: '<strong>Por memoria</strong>: el paquete cruza el bus del sistema <strong>dos veces</strong> y todo pasa por un único procesador → tasa limitada a <strong>B/2</strong> y sin paralelismo. Pasá a <strong>2· Bus</strong>.',
     bus: '<strong>Por bus</strong>: se elimina al procesador del camino (una sola pasada), pero el bus <strong>compartido</strong> deja pasar <strong>un paquete a la vez</strong> → la velocidad del bus es el techo del router. Pasá a <strong>3· Crossbar</strong>.',
-    xbar: '<strong>Crossbar</strong>: la matriz de 2N buses permite <strong>transferencias en paralelo</strong> → es <strong>no bloqueante</strong>, con la salvedad clave de que <strong>dos paquetes hacia la MISMA salida siguen compitiendo</strong> — y de ahí sale el <strong>HOL blocking</strong> cuando las colas quedan en la entrada.',
+    xbar: '<strong>Crossbar</strong>: la matriz de 2N buses permite <strong>transferencias en paralelo</strong> → es <strong>no bloqueante</strong>, con la salvedad clave de que <strong>dos paquetes hacia la MISMA salida siguen compitiendo</strong>, y de ahí sale el <strong>HOL blocking</strong> cuando las colas quedan en la entrada.',
   },
   idle: 'Presioná Reproducir. Recorré las tres generaciones en orden: cada una arregla el cuello de botella de la anterior.',
 };
@@ -177,30 +177,30 @@ const EN: typeof ES = {
   steps: {
     mem: [
       '<strong>First-generation</strong> routers were, literally, <strong>computers with a CPU</strong>. The fabric "is" the <strong>system processor and memory</strong>: there is no dedicated hardware to move packets.',
-      '<strong>Step 1</strong>: a packet arrives at the input port. The <strong>processor copies it to system memory</strong> — the packet <strong>crosses the system bus</strong> (first pass).',
-      '<strong>Step 2</strong>: the processor looks up the table, decides the output port and <strong>copies the packet from memory to the output port</strong> — <strong>a second pass over the same bus</strong>.',
+      '<strong>Step 1</strong>: a packet arrives at the input port. The <strong>processor copies it to system memory</strong>: the packet <strong>crosses the system bus</strong> (first pass).',
+      '<strong>Step 2</strong>: the processor looks up the table, decides the output port and <strong>copies the packet from memory to the output port</strong>. <strong>A second pass over the same bus</strong>.',
       '<strong>The bottleneck</strong>: each packet <strong>crosses the system bus TWICE</strong>. If the memory bandwidth is <strong>B</strong>, the total switching rate cannot exceed <strong>B/2</strong>.',
       'On top of that, <strong>two transfers cannot happen at once</strong>: there is a single processor and a single memory. The second packet <strong>waits</strong>, even though its output is free.',
     ],
     bus: [
       '<strong>Second generation</strong>: the processor is taken out of the path. Now the input port transfers the packet <strong>DIRECTLY</strong> to the output over a <strong>shared bus</strong>, <strong>without the routing processor stepping in</strong>.',
-      'The packet leaves the input, travels over the <strong>shared bus</strong> and goes straight to its output port. <strong>A single pass</strong> — quite a bit faster than via memory.',
+      'The packet leaves the input, travels over the <strong>shared bus</strong> and goes straight to its output port. <strong>A single pass</strong>: quite a bit faster than via memory.',
       '<strong>But there is ONLY ONE bus and it is shared.</strong> A second packet arrives, from another input and to a <em>different</em> output… and even so it <strong>has to wait</strong>: the bus is already busy.',
       'Only when the bus is released does the second one go through. Conclusion: <strong>only one packet at a time</strong> → <strong>the router’s speed is limited by the bus speed</strong>.',
     ],
     xbar: [
-      '<strong>Third generation</strong>: the <strong>interconnection network</strong> or <strong>crossbar</strong>. It is a <strong>matrix of 2N buses</strong> — N horizontal (one per input) and N vertical (one per output) — that meet at <strong>crosspoints</strong> the controller opens and closes.',
+      '<strong>Third generation</strong>: the <strong>interconnection network</strong> or <strong>crossbar</strong>. It is a <strong>matrix of 2N buses</strong> (N horizontal (one per input) and N vertical (one per output)) that meet at <strong>crosspoints</strong> the controller opens and closes.',
       'A packet from <strong>input 1</strong> to <strong>output 2</strong>: it travels along its horizontal bus to column 2, there <strong>crosspoint (1,2) closes</strong> and it goes down the vertical bus to its output.',
       '<strong>And here is the advantage</strong>: <strong>at the same time</strong>, a packet from <strong>input 3</strong> can go to <strong>output 1</strong> using <strong>another crosspoint</strong>. Both advance <strong>IN PARALLEL</strong> without getting in each other’s way.',
       'That is why the crossbar is called <strong>NON-BLOCKING</strong>: a packet is <strong>never</strong> blocked by another… <strong>as long as they go to DIFFERENT output ports</strong>.',
-      '<strong>The nuance exams ask about</strong>: "non-blocking" does <strong>NOT</strong> mean there are never conflicts. If <strong>two packets go to the SAME output</strong>, one of them <strong>has to wait anyway</strong> — there is only one vertical bus.',
+      '<strong>The nuance exams ask about</strong>: "non-blocking" does <strong>NOT</strong> mean there are never conflicts. If <strong>two packets go to the SAME output</strong>, one of them <strong>has to wait anyway</strong>: there is only one vertical bus.',
       'And when that conflict makes queues build up <strong>at the input</strong>, <strong>HOL blocking</strong> appears: the one in front waits for its busy output and <strong>blocks the ones behind</strong>, even though their output is free.',
     ],
   },
   done: {
     mem: '<strong>Via memory</strong>: the packet crosses the system bus <strong>twice</strong> and everything goes through a single processor → rate limited to <strong>B/2</strong> and no parallelism. Move on to <strong>2· Bus</strong>.',
     bus: '<strong>Via a bus</strong>: the processor is removed from the path (a single pass), but the <strong>shared</strong> bus lets through <strong>one packet at a time</strong> → the bus speed is the router’s ceiling. Move on to <strong>3· Crossbar</strong>.',
-    xbar: '<strong>Crossbar</strong>: the matrix of 2N buses allows <strong>parallel transfers</strong> → it is <strong>non-blocking</strong>, with the key caveat that <strong>two packets to the SAME output still compete</strong> — and that is where <strong>HOL blocking</strong> comes from when queues stay at the input.',
+    xbar: '<strong>Crossbar</strong>: the matrix of 2N buses allows <strong>parallel transfers</strong> → it is <strong>non-blocking</strong>, with the key caveat that <strong>two packets to the SAME output still compete</strong>, and that is where <strong>HOL blocking</strong> comes from when queues stay at the input.',
   },
   idle: 'Press Play. Go through the three generations in order: each one fixes the bottleneck of the previous one.',
 };

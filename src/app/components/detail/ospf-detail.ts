@@ -125,7 +125,7 @@ const ES = {
   floodSteps: FLOOD.map((s) => s.msg),
   areaSteps: AREA_STEPS.map((s) => s.msg),
   floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router "mentiroso" solo daña su propia tabla (a diferencia de DV, donde el error se propaga). Probá la vista <strong>Jerarquía de áreas</strong>.',
-  areasDone: '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía — la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.',
+  areasDone: '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía: la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.',
   idle: 'Presioná Reproducir. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.',
 };
 
@@ -155,7 +155,7 @@ const EN: typeof ES = {
     '<strong>Internal</strong> routers only know their own area in depth; to get out, they send towards their ABR. <strong>Flooding and Dijkstra stay contained per area</strong> → it scales to huge ASes. OSPF extras: LSA authentication and ECMP (splitting over equal-cost paths).',
   ],
   floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a "lying" router only damages its own table (unlike DV, where the error propagates). Try the <strong>Area hierarchy</strong> view.',
-  areasDone: '<strong>Areas = OSPF scales</strong>: flooding and Dijkstra contained per area, ABRs summarizing towards the backbone (area 0). It is link-state with hierarchy — the reason OSPF runs huge ASes that RIP (distance-vector, max 15 hops) can’t reach.',
+  areasDone: '<strong>Areas = OSPF scales</strong>: flooding and Dijkstra contained per area, ABRs summarizing towards the backbone (area 0). It is link-state with hierarchy: the reason OSPF runs huge ASes that RIP (distance-vector, max 15 hops) can’t reach.',
   idle: 'Press Play. In "Flooding", watch the LSA spread until EVERYONE has it; in "Areas", how it is contained per region.',
 };
 

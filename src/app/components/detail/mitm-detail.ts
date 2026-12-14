@@ -37,15 +37,15 @@ const SIN_STEPS: MitmStep[] = [
   },
   {
     from: TRUDY, to: BOB, text: '¿tu clave pública, Bob?',
-    msg: 'Trudy la <strong>deja pasar</strong> tal cual. Nadie sospecha nada — un buen MITM es invisible.',
+    msg: 'Trudy la <strong>deja pasar</strong> tal cual. Nadie sospecha nada: un buen MITM es invisible.',
   },
   {
     from: BOB, to: TRUDY, text: 'K_B (mi clave pública)',
     msg: 'Bob responde con su clave real… pero la respuesta <strong>muere en Trudy</strong>: la intercepta y la guarda para después.',
   },
   {
-    from: TRUDY, to: ALICE, text: 'K_T — "soy Bob"', color: 'var(--st-dead)',
-    msg: 'Trudy la <strong>REEMPLAZA por SU propia clave</strong>. Alice no tiene forma de distinguirlas: una clave pública es solo un número — <strong>nada la liga a la identidad de Bob</strong>.',
+    from: TRUDY, to: ALICE, text: 'K_T: "soy Bob"', color: 'var(--st-dead)',
+    msg: 'Trudy la <strong>REEMPLAZA por SU propia clave</strong>. Alice no tiene forma de distinguirlas: una clave pública es solo un número. <strong>Nada la liga a la identidad de Bob</strong>.',
   },
   {
     from: ALICE, to: TRUDY, text: 'secreto cifrado con K_T',
@@ -76,7 +76,7 @@ const CON_STEPS: MitmStep[] = [
   },
   {
     from: BOB, to: TRUDY, text: '[Bob, K_B] + firma CA',
-    msg: 'Bob manda su certificado. Trudy lo agarra… y acá se le complica: si <strong>cambia K_B por K_T, la firma de la CA deja de verificar</strong> — y no puede re-firmar porque <strong>no tiene la privada de la CA</strong>.',
+    msg: 'Bob manda su certificado. Trudy lo agarra… y acá se le complica: si <strong>cambia K_B por K_T, la firma de la CA deja de verificar</strong>, y no puede re-firmar porque <strong>no tiene la privada de la CA</strong>.',
   },
   {
     from: TRUDY, to: ALICE, text: '[Bob, K_T] firma FALSA', color: 'var(--st-dead)',
@@ -111,9 +111,9 @@ const ES = {
   words: {} as Record<string, string>,
   sinSteps: SIN_STEPS.map((s) => s.msg),
   conSteps: CON_STEPS.map((s) => s.msg),
-  sinDone: '<strong>Ataque exitoso</strong>: Trudy lee y modifica todo, y el canal "funciona" — indetectable. La raíz del problema: <strong>nada liga una clave pública a una identidad</strong>. La solución: que alguien de confianza la firme → probá el modo <strong>"Con PKI"</strong>.',
-  conDone: '<strong>Ataque frustrado</strong>: la PKI convierte "confiá en esta clave" en "confiá en la CA que la firmó". Esto es EXACTAMENTE el paso de verificación del certificado en el <strong>handshake TLS</strong> — y también por qué Diffie-Hellman a secas (sin autenticación) sigue siendo vulnerable a MITM.',
-  sinIdle: 'Presioná Reproducir y mirá cómo Trudy se hace pasar por Bob ante Alice y por Alice ante Bob — sin que nadie lo note.',
+  sinDone: '<strong>Ataque exitoso</strong>: Trudy lee y modifica todo, y el canal "funciona". Indetectable. La raíz del problema: <strong>nada liga una clave pública a una identidad</strong>. La solución: que alguien de confianza la firme → probá el modo <strong>"Con PKI"</strong>.',
+  conDone: '<strong>Ataque frustrado</strong>: la PKI convierte "confiá en esta clave" en "confiá en la CA que la firmó". Esto es EXACTAMENTE el paso de verificación del certificado en el <strong>handshake TLS</strong>, y también por qué Diffie-Hellman a secas (sin autenticación) sigue siendo vulnerable a MITM.',
+  sinIdle: 'Presioná Reproducir y mirá cómo Trudy se hace pasar por Bob ante Alice y por Alice ante Bob, sin que nadie lo note.',
   conIdle: 'Mismo escenario, pero ahora Bob tiene un certificado firmado por una CA. Mirá dónde se le rompe el truco a Trudy.',
 };
 
@@ -133,7 +133,7 @@ const EN: typeof ES = {
     'necesito la clave pública de Bob': 'I need Bob’s public key',
     '¿tu clave pública, Bob?': 'your public key, Bob?',
     'K_B (mi clave pública)': 'K_B (my public key)',
-    'K_T — "soy Bob"': 'K_T — "I’m Bob"',
+    'K_T: "soy Bob"': 'K_T: "I’m Bob"',
     'secreto cifrado con K_T': 'secret encrypted with K_T',
     'descifrando…': 'decrypting…',
     're-cifrado con K_B': 're-encrypted with K_B',
@@ -148,9 +148,9 @@ const EN: typeof ES = {
   sinSteps: [
     'Alice wants to send Bob a secret. To encrypt it she needs his <strong>public key</strong>… and she asks for it over the network. Problem: <strong>Trudy is in the middle</strong> (open WiFi, ARP spoofing, a compromised router).',
     'The request travels… and goes through Trudy’s hands.',
-    'Trudy <strong>lets it through</strong> unchanged. Nobody suspects anything — a good MITM is invisible.',
+    'Trudy <strong>lets it through</strong> unchanged. Nobody suspects anything: a good MITM is invisible.',
     'Bob replies with his real key… but the reply <strong>dies at Trudy</strong>: she intercepts it and keeps it for later.',
-    'Trudy <strong>REPLACES it with HER own key</strong>. Alice has no way to tell them apart: a public key is just a number — <strong>nothing ties it to Bob’s identity</strong>.',
+    'Trudy <strong>REPLACES it with HER own key</strong>. Alice has no way to tell them apart: a public key is just a number. <strong>Nothing ties it to Bob’s identity</strong>.',
     'Alice trustingly encrypts "with Bob’s key"… which is actually Trudy’s.',
     'Trudy decrypts with HER private key: she <strong>READS everything</strong>, and can <strong>MODIFY</strong> whatever she wants before forwarding. Confidentiality and integrity: broken.',
     'She re-encrypts with Bob’s REAL key and forwards it. For Bob, the message arrives perfectly. <strong>The channel "works": neither Alice nor Bob notices ANYTHING.</strong>',
@@ -159,15 +159,15 @@ const EN: typeof ES = {
     '<strong>Before anything else</strong>: Bob went to a <strong>CA</strong> (Certificate Authority), proved his identity, and the CA <strong>signed an X.509 certificate</strong> for him: the pair (Bob’s identity + K_B) hashed and encrypted with the <strong>CA’s private key</strong>.',
     'Alice asks for the key again… but now she expects a <strong>certificate</strong>, not a bare key.',
     'Trudy lets the request through, hoping to repeat her trick…',
-    'Bob sends his certificate. Trudy grabs it… and this is where it gets hard for her: if she <strong>swaps K_B for K_T, the CA’s signature stops verifying</strong> — and she can’t re-sign it because she <strong>doesn’t have the CA’s private key</strong>.',
+    'Bob sends his certificate. Trudy grabs it… and this is where it gets hard for her: if she <strong>swaps K_B for K_T, the CA’s signature stops verifying</strong>, and she can’t re-sign it because she <strong>doesn’t have the CA’s private key</strong>.',
     'Suppose she tries anyway: she builds a bogus certificate with her key and a made-up signature…',
     'Alice verifies the signature with the <strong>CA’s public key</strong> (preinstalled in her trust store): <strong>it DOESN’T VALIDATE → she rejects it and hangs up</strong>. Trudy’s trick has been exposed.',
     'All Trudy can do is let the REAL certificate through. Alice verifies the signature: <strong>valid</strong> → now she knows K_B belongs to Bob. The chain of trust can have intermediate CAs up to a root.',
     'Alice encrypts with the <strong>verified</strong> K_B. Trudy is still in the middle and sees the message go by… but it’s just <strong>undecipherable bytes</strong>: she doesn’t have Bob’s private key.',
   ],
-  sinDone: '<strong>Successful attack</strong>: Trudy reads and modifies everything, and the channel "works" — undetectable. The root of the problem: <strong>nothing ties a public key to an identity</strong>. The solution: have someone trusted sign it → try the <strong>"With PKI"</strong> mode.',
-  conDone: '<strong>Attack foiled</strong>: PKI turns "trust this key" into "trust the CA that signed it". This is EXACTLY the certificate verification step in the <strong>TLS handshake</strong> — and also why plain Diffie-Hellman (without authentication) is still vulnerable to MITM.',
-  sinIdle: 'Press Play and watch Trudy pose as Bob to Alice and as Alice to Bob — without anyone noticing.',
+  sinDone: '<strong>Successful attack</strong>: Trudy reads and modifies everything, and the channel "works". Undetectable. The root of the problem: <strong>nothing ties a public key to an identity</strong>. The solution: have someone trusted sign it → try the <strong>"With PKI"</strong> mode.',
+  conDone: '<strong>Attack foiled</strong>: PKI turns "trust this key" into "trust the CA that signed it". This is EXACTLY the certificate verification step in the <strong>TLS handshake</strong>, and also why plain Diffie-Hellman (without authentication) is still vulnerable to MITM.',
+  sinIdle: 'Press Play and watch Trudy pose as Bob to Alice and as Alice to Bob, without anyone noticing.',
   conIdle: 'Same scenario, but now Bob has a certificate signed by a CA. Watch where Trudy’s trick breaks down.',
 };
 

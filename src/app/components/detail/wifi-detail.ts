@@ -32,7 +32,7 @@ const C: Pos = { x: 85, y: 55 };
 const STEPS: WifiStep[] = [
   {
     cards: [{ from: AP, to: AP, text: 'beacons…' }], static: true,
-    msg: 'Mirá los <strong>círculos de cobertura</strong>: A y C alcanzan al AP, pero <strong>NO se escuchan entre sí</strong> (sus círculos no se tocan). Eso es el <strong>terminal oculto</strong> — y es la receta del desastre.',
+    msg: 'Mirá los <strong>círculos de cobertura</strong>: A y C alcanzan al AP, pero <strong>NO se escuchan entre sí</strong> (sus círculos no se tocan). Eso es el <strong>terminal oculto</strong>, y es la receta del desastre.',
   },
   {
     cards: [
@@ -43,7 +43,7 @@ const STEPS: WifiStep[] = [
   },
   {
     cards: [{ from: AP, to: AP, text: 'COLISIÓN', color: 'var(--st-dead)' }], static: true, boom: true,
-    msg: '<strong>Colisionan EN el AP</strong>: las señales se superponen y ambas tramas se pierden. Peor aún: <strong>ninguno lo detectó</strong> — en wireless tu propia señal (fortísima) tapa la del otro, y al terminal oculto ni lo escuchás. Por eso <strong>NO se puede hacer CSMA/CD</strong>.',
+    msg: '<strong>Colisionan EN el AP</strong>: las señales se superponen y ambas tramas se pierden. Peor aún: <strong>ninguno lo detectó</strong>. En wireless tu propia señal (fortísima) tapa la del otro, y al terminal oculto ni lo escuchás. Por eso <strong>NO se puede hacer CSMA/CD</strong>.',
   },
   {
     cards: [
@@ -75,7 +75,7 @@ const STEPS: WifiStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'Terminal oculto: la colisión invisible y el arreglo RTS/CTS',
-  caption: 'Los círculos de cobertura muestran POR QUÉ A y C no se escuchan — y por qué WiFi evita (CA) en vez de detectar (CD).',
+  caption: 'Los círculos de cobertura muestran POR QUÉ A y C no se escuchan, y por qué WiFi evita (CA) en vez de detectar (CD).',
   rangeA: 'alcance de A',
   rangeC: 'alcance de C',
   gap: '← A y C no se solapan →',
@@ -86,14 +86,14 @@ const ES = {
   navOn: 'NAV activo: en silencio',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>CSMA/CA completo</strong>: escuchar (DIFS) + backoff aleatorio + ACK explícito + RTS/CTS opcional contra el terminal oculto. Y el detalle de la trama 802.11: lleva <strong>4 direcciones MAC</strong> — necesita identificar también al AP para el relay hacia la LAN cableada.',
+  done: '<strong>CSMA/CA completo</strong>: escuchar (DIFS) + backoff aleatorio + ACK explícito + RTS/CTS opcional contra el terminal oculto. Y el detalle de la trama 802.11: lleva <strong>4 direcciones MAC</strong>. Necesita identificar también al AP para el relay hacia la LAN cableada.',
   idle: 'Presioná Reproducir. Primero vas a ver la colisión que nadie detecta; después, cómo RTS/CTS la evita.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Hidden terminal: the invisible collision and the RTS/CTS fix',
-  caption: 'The coverage circles show WHY A and C can’t hear each other — and why WiFi avoids (CA) instead of detecting (CD).',
+  caption: 'The coverage circles show WHY A and C can’t hear each other, and why WiFi avoids (CA) instead of detecting (CD).',
   rangeA: 'A’s range',
   rangeC: 'C’s range',
   gap: '← A and C don’t overlap →',
@@ -111,16 +111,16 @@ const EN: typeof ES = {
     'DATA (canal reservado)': 'DATA (channel reserved)',
   },
   steps: [
-    'Look at the <strong>coverage circles</strong>: A and C reach the AP, but they <strong>DON’T hear each other</strong> (their circles don’t touch). That is the <strong>hidden terminal</strong> — and it’s a recipe for disaster.',
+    'Look at the <strong>coverage circles</strong>: A and C reach the AP, but they <strong>DON’T hear each other</strong> (their circles don’t touch). That is the <strong>hidden terminal</strong>, and it’s a recipe for disaster.',
     'A listens to the channel: idle. C listens to the channel: idle (it can’t hear A!). Both transmit <strong>at the same time</strong>…',
-    '<strong>They collide AT the AP</strong>: the signals overlap and both frames are lost. Worse: <strong>neither of them detected it</strong> — in wireless your own (very strong) signal drowns out the other one, and you can’t even hear the hidden terminal. That’s why <strong>CSMA/CD is NOT possible</strong>.',
+    '<strong>They collide AT the AP</strong>: the signals overlap and both frames are lost. Worse: <strong>neither of them detected it</strong>. In wireless your own (very strong) signal drowns out the other one, and you can’t even hear the hidden terminal. That’s why <strong>CSMA/CD is NOT possible</strong>.',
     'How do they find out it failed? From the <strong>missing ACK</strong>: in 802.11 every frame received correctly is confirmed with an explicit layer-2 ACK. It didn’t arrive → they assume a collision → <strong>random backoff</strong> and retry. Now, the elegant solution:',
     'A asks for the channel with an <strong>RTS</strong>: a very short frame that says "I want to transmit for X time". If the RTS collides, little is lost.',
     'The AP answers with a <strong>CTS</strong> (Clear To Send)… and since the AP DOES reach everyone, <strong>C hears it too</strong>: it learns the channel is reserved even though it never heard A.',
     'A transmits calmly. C has its <strong>NAV</strong> (Network Allocation Vector) on: "channel busy until such time" → it <strong>keeps quiet</strong> even though its carrier sense says "idle".',
     'Frame received correctly → <strong>explicit ACK</strong>. A full cycle with no collision. The cost of RTS/CTS is overhead: that’s why it is <strong>optional</strong> and used for large frames.',
   ],
-  done: '<strong>The full CSMA/CA</strong>: listen (DIFS) + random backoff + explicit ACK + optional RTS/CTS against the hidden terminal. And the detail of the 802.11 frame: it carries <strong>4 MAC addresses</strong> — it also needs to identify the AP for the relay to the wired LAN.',
+  done: '<strong>The full CSMA/CA</strong>: listen (DIFS) + random backoff + explicit ACK + optional RTS/CTS against the hidden terminal. And the detail of the 802.11 frame: it carries <strong>4 MAC addresses</strong>. It also needs to identify the AP for the relay to the wired LAN.',
   idle: 'Press Play. First you’ll see the collision nobody detects; then, how RTS/CTS avoids it.',
 };
 

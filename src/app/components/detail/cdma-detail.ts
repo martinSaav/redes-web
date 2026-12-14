@@ -21,12 +21,12 @@ const ES = {
   sender: 'Emisor',
   code: 'código',
   data: 'datos',
-  chSum: 'Canal: las señales se SUMAN — Z* = Z¹ + Z²',
+  chSum: 'Canal: las señales se SUMAN. Z* = Z¹ + Z²',
   chOne: 'Canal: pasa Z¹ tal cual',
-  rxHead: 'Receptor — decodifica con',
+  rxHead: 'Receptor: decodifica con',
   codes: 'códigos',
   orthogonal: 'ortogonales',
-  oneText: '<strong>Un solo emisor</strong>: cada bit de datos (representando el 0 como −1) se multiplica por el código de <strong>M = 8 chips</strong> — por eso se habla de <strong>tasa de chipping</strong>, 8 veces más rápida que la de datos. El receptor multiplica lo que llega por el <strong>mismo código</strong>, suma y divide por M: como c·c = 1 en cada chip, la suma da exactamente ±8 y recupera el bit. Cambiá los bits y pasá a <strong>2 emisores</strong>.',
+  oneText: '<strong>Un solo emisor</strong>: cada bit de datos (representando el 0 como −1) se multiplica por el código de <strong>M = 8 chips</strong>. Por eso se habla de <strong>tasa de chipping</strong>, 8 veces más rápida que la de datos. El receptor multiplica lo que llega por el <strong>mismo código</strong>, suma y divide por M: como c·c = 1 en cada chip, la suma da exactamente ±8 y recupera el bit. Cambiá los bits y pasá a <strong>2 emisores</strong>.',
   twoText: (sup: string, other: number) =>
     `<strong>Dos emisores a la vez, en la misma frecuencia</strong>: en el canal las señales <strong>se suman</strong> (por eso aparecen 0 y ±2). Aun así, el receptor que decodifica con c${sup} recupera <strong>solo</strong> los datos de ese emisor: la contribución del emisor ${other} se cancela, porque los códigos son <strong>ortogonales</strong> (c¹·c² = 0). Probá cambiar los bits del emisor ${other}: el resultado no se mueve. Es como la fiesta donde cada pareja habla en otro idioma: entendés solo la conversación en el tuyo.`,
 };
@@ -43,12 +43,12 @@ const EN: typeof ES = {
   sender: 'Sender',
   code: 'code',
   data: 'data',
-  chSum: 'Channel: the signals ADD UP — Z* = Z¹ + Z²',
+  chSum: 'Channel: the signals ADD UP. Z* = Z¹ + Z²',
   chOne: 'Channel: Z¹ goes through as is',
-  rxHead: 'Receiver — decodes with',
+  rxHead: 'Receiver: decodes with',
   codes: 'the codes are',
   orthogonal: 'orthogonal',
-  oneText: '<strong>A single sender</strong>: each data bit (representing 0 as −1) is multiplied by the code of <strong>M = 8 chips</strong> — that’s why we talk about a <strong>chipping rate</strong>, 8 times faster than the data rate. The receiver multiplies what arrives by the <strong>same code</strong>, adds up and divides by M: since c·c = 1 on every chip, the sum is exactly ±8 and the bit is recovered. Change the bits and switch to <strong>2 senders</strong>.',
+  oneText: '<strong>A single sender</strong>: each data bit (representing 0 as −1) is multiplied by the code of <strong>M = 8 chips</strong>. That’s why we talk about a <strong>chipping rate</strong>, 8 times faster than the data rate. The receiver multiplies what arrives by the <strong>same code</strong>, adds up and divides by M: since c·c = 1 on every chip, the sum is exactly ±8 and the bit is recovered. Change the bits and switch to <strong>2 senders</strong>.',
   twoText: (sup, other) =>
     `<strong>Two senders at once, on the same frequency</strong>: in the channel the signals <strong>add up</strong> (that’s why 0 and ±2 show up). Even so, the receiver decoding with c${sup} recovers <strong>only</strong> that sender’s data: sender ${other}’s contribution cancels out, because the codes are <strong>orthogonal</strong> (c¹·c² = 0). Try changing sender ${other}’s bits: the result doesn’t move. It’s like the party where each couple speaks a different language: you only understand the conversation in yours.`,
 };

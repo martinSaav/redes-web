@@ -26,12 +26,12 @@ const AP: Pos = { x: 85, y: 52 };
 
 const STEPS: WStep[] = [
   {
-    from: CLI, to: CLI, text: 'asociado — pero nada cifrado aún', static: true, keys: 1,
-    msg: 'El cliente ya se asoció al AP (beacons → probe → associate). Ambos tienen la <strong>PMK</strong> (clave maestra): derivada de la <strong>passphrase</strong> en WPA-Personal, o entregada tras la autenticación <strong>EAP contra un servidor AS</strong> en WPA-Enterprise. La PMK <strong>nunca viaja</strong> — y todavía no hay NADA cifrado.',
+    from: CLI, to: CLI, text: 'asociado, pero nada cifrado aún', static: true, keys: 1,
+    msg: 'El cliente ya se asoció al AP (beacons → probe → associate). Ambos tienen la <strong>PMK</strong> (clave maestra): derivada de la <strong>passphrase</strong> en WPA-Personal, o entregada tras la autenticación <strong>EAP contra un servidor AS</strong> en WPA-Enterprise. La PMK <strong>nunca viaja</strong>, y todavía no hay NADA cifrado.',
   },
   {
     from: AP, to: CLI, text: 'msg 1 · ANonce', keys: 2,
-    msg: '<strong>Mensaje 1</strong>: el AP manda su <strong>ANonce</strong> (número de un solo uso), en claro — un nonce no es secreto, es <em>frescura</em>: garantiza que esta sesión no reusa material viejo.',
+    msg: '<strong>Mensaje 1</strong>: el AP manda su <strong>ANonce</strong> (número de un solo uso), en claro. Un nonce no es secreto, es <em>frescura</em>: garantiza que esta sesión no reusa material viejo.',
   },
   {
     from: CLI, to: CLI, text: 'derivando PTK…', static: true, keys: 4,
@@ -70,20 +70,20 @@ const KEY_ROWS: KeyRow[] = [
   { k: 'ANonce', v: 'del AP · en claro', kind: 'nonce' },
   { k: 'SNonce', v: 'del cliente', kind: 'nonce' },
   { k: 'PTK (cliente)', v: 'f(PMK, nonces, MACs)', kind: 'ptk' },
-  { k: 'PTK (AP)', v: 'la misma — MIC', kind: 'ptk' },
+  { k: 'PTK (AP)', v: 'la misma: MIC', kind: 'ptk' },
   { k: 'GTK', v: 'clave de grupo (broadcast)', kind: 'gtk' },
 ];
 
 const ES = {
   ...COMMON_ES,
   title: 'WPA2: el four-way handshake, clave por clave',
-  caption: 'De la PMK compartida a las claves de sesión — sin que la clave maestra viaje jamás.',
+  caption: 'De la PMK compartida a las claves de sesión, sin que la clave maestra viaje jamás.',
   secBand: 'canal cifrado AES-CCMP',
   client: 'Cliente',
   clientSub: 'conoce la passphrase → PMK',
   apSub: 'PMK + emite la GTK del grupo',
   keysHead: 'Material de claves',
-  foot: 'la PMK es de LARGO PLAZO; PTK y GTK son <b>temporales</b> y frescas por los nonces — por eso reinstalar claves (KRACK) era tan grave',
+  foot: 'la PMK es de LARGO PLAZO; PTK y GTK son <b>temporales</b> y frescas por los nonces: por eso reinstalar claves (KRACK) era tan grave',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>KRACK (2017)</strong>: un atacante retransmitía el <strong>msg 3</strong> y forzaba al cliente a <strong>REINSTALAR la clave</strong>, reseteando el contador de nonces → <strong>reuso de nonce con la misma clave</strong> (el pecado que ya había matado a WEP). <strong>WPA3</strong> responde con SAE (handshake resistente a diccionario) y claves más largas.',
@@ -93,15 +93,15 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'WPA2: the four-way handshake, key by key',
-  caption: 'From the shared PMK to the session keys — without the master key ever being sent.',
+  caption: 'From the shared PMK to the session keys, without the master key ever being sent.',
   secBand: 'AES-CCMP encrypted channel',
   client: 'Client',
   clientSub: 'knows the passphrase → PMK',
   apSub: 'PMK + issues the group GTK',
   keysHead: 'Key material',
-  foot: 'the PMK is LONG-TERM; the PTK and GTK are <b>temporary</b> and fresh thanks to the nonces — that is why reinstalling keys (KRACK) was so serious',
+  foot: 'the PMK is LONG-TERM; the PTK and GTK are <b>temporary</b> and fresh thanks to the nonces: that is why reinstalling keys (KRACK) was so serious',
   words: {
-    'asociado — pero nada cifrado aún': 'associated — but nothing encrypted yet',
+    'asociado, pero nada cifrado aún': 'associated, but nothing encrypted yet',
     'derivando PTK…': 'deriving PTK…',
     'verifica MIC': 'checks MIC',
     'datos cifrados (AES-CCMP)': 'encrypted data (AES-CCMP)',
@@ -109,12 +109,12 @@ const EN: typeof ES = {
     'del AP · en claro': 'from the AP · in the clear',
     'del cliente': 'from the client',
     'PTK (cliente)': 'PTK (client)',
-    'la misma — MIC': 'the same one — MIC',
+    'la misma: MIC': 'the same one: MIC',
     'clave de grupo (broadcast)': 'group key (broadcast)',
   },
   steps: [
-    'The client has already associated with the AP (beacons → probe → associate). Both have the <strong>PMK</strong> (master key): derived from the <strong>passphrase</strong> in WPA-Personal, or delivered after <strong>EAP authentication against an AS server</strong> in WPA-Enterprise. The PMK <strong>is never sent</strong> — and NOTHING is encrypted yet.',
-    '<strong>Message 1</strong>: the AP sends its <strong>ANonce</strong> (a single-use number), in the clear — a nonce isn’t secret, it is <em>freshness</em>: it guarantees this session doesn’t reuse old material.',
+    'The client has already associated with the AP (beacons → probe → associate). Both have the <strong>PMK</strong> (master key): derived from the <strong>passphrase</strong> in WPA-Personal, or delivered after <strong>EAP authentication against an AS server</strong> in WPA-Enterprise. The PMK <strong>is never sent</strong>, and NOTHING is encrypted yet.',
+    '<strong>Message 1</strong>: the AP sends its <strong>ANonce</strong> (a single-use number), in the clear. A nonce isn’t secret, it is <em>freshness</em>: it guarantees this session doesn’t reuse old material.',
     'The client generates its <strong>SNonce</strong> and can now derive the <strong>PTK</strong> (Pairwise Transient Key) = f(<strong>PMK</strong>, ANonce, SNonce, MAC<sub>AP</sub>, MAC<sub>cli</sub>). A FRESH session key thanks to the two nonces.',
     '<strong>Message 2</strong>: it sends the SNonce + a <strong>MIC</strong> (integrity, computed with the PTK). The MIC <strong>proves it has the PMK without sending it</strong>: only someone who knows the passphrase could compute it.',
     'The AP now has both nonces → it derives the <strong>SAME PTK</strong> and checks the MIC: the client is authentic (MUTUAL authentication: msg 3 will prove to the client that the AP also has the PMK).',

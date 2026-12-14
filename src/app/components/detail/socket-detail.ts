@@ -82,7 +82,7 @@ const UDP: Step[] = [
     c: [2, 3], s: [3], show: ['srv', 'c'],
     pkts: [{ from: 'c', to: 'srv', text: '"hola" → 10.0.0.9:12000' }],
     table: [['serverSocket', ':12000', 'cualquiera', 'bloqueado en recvfrom']],
-    msg: '<code>sendto</code> manda el datagrama y — clave de UDP — <strong>adjunta la dirección de destino (IP, puerto) EN CADA envío</strong>. El socket UDP no "recuerda" a nadie.',
+    msg: '<code>sendto</code> manda el datagrama y (clave de UDP) <strong>adjunta la dirección de destino (IP, puerto) EN CADA envío</strong>. El socket UDP no "recuerda" a nadie.',
   },
   {
     c: [4], s: [3, 4], show: ['srv', 'c'],
@@ -106,24 +106,24 @@ const UDP: Step[] = [
 const TCP: Step[] = [
   {
     c: [], s: [0, 1, 2], show: ['w'],
-    table: [['serverSocket', ':12000', '—', 'LISTEN']],
+    table: [['serverSocket', ':12000', '-', 'LISTEN']],
     msg: 'El servidor crea un socket <strong>TCP</strong> (<code>SOCK_STREAM</code>), lo asocia al puerto 12000 y llama a <code>listen</code>. Ese es el <strong>welcoming socket</strong> (socket de bienvenida): la "puerta" donde golpean los clientes nuevos.',
   },
   {
     c: [], s: [3, 4], show: ['w'],
-    table: [['serverSocket', ':12000', '—', 'LISTEN · bloqueado en accept()']],
+    table: [['serverSocket', ':12000', '-', 'LISTEN · bloqueado en accept()']],
     msg: 'Queda <strong>bloqueado en <code>accept()</code></strong>, esperando que algún cliente quiera conectarse.',
   },
   {
     c: [0, 1], s: [4], show: ['w', 'c'], hs: true,
     pkts: [{ from: 'c', to: 'w', text: 'SYN · SYN-ACK · ACK' }],
-    table: [['serverSocket', ':12000', '—', 'LISTEN · handshake en curso']],
+    table: [['serverSocket', ':12000', '-', 'LISTEN · handshake en curso']],
     msg: 'El cliente crea su socket y llama a <strong><code>connect</code></strong>: eso dispara el <strong>three-way handshake</strong> contra el <strong>welcoming socket</strong>. Lo hace TCP, en el sistema operativo: la aplicación ni ve los SYN.',
   },
   {
     c: [1], s: [4], show: ['w', 'c', 's1'], hs: true, pipe: true,
     table: [
-      ['serverSocket', ':12000', '—', 'LISTEN'],
+      ['serverSocket', ':12000', '-', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.5:51515', 'ESTABLISHED'],
     ],
     msg: '<strong>El punto clave</strong>: <code>accept()</code> devuelve un <strong>socket NUEVO, el connectionSocket</strong>, dedicado <strong>solo a este cliente</strong>. El welcoming socket sigue ahí, libre para el próximo. El servidor ahora tiene <strong>dos sockets</strong> (Fig. 2.28).',
@@ -132,16 +132,16 @@ const TCP: Step[] = [
     c: [2, 3], s: [5], show: ['w', 'c', 's1'], hs: true, pipe: true,
     pkts: [{ from: 'c', to: 's1', text: '"hola"' }],
     table: [
-      ['serverSocket', ':12000', '—', 'LISTEN'],
+      ['serverSocket', ':12000', '-', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.5:51515', 'ESTABLISHED'],
     ],
-    msg: 'El cliente hace <code>send</code> — y fijate que <strong>NO pone dirección de destino</strong> (comparalo con el <code>sendto</code> de UDP). La conexión ya está establecida: los bytes simplemente entran al "caño".',
+    msg: 'El cliente hace <code>send</code>, y fijate que <strong>NO pone dirección de destino</strong> (comparalo con el <code>sendto</code> de UDP). La conexión ya está establecida: los bytes simplemente entran al "caño".',
   },
   {
     c: [4], s: [5, 6, 7], show: ['w', 'c', 's1'], hs: true, pipe: true,
     pkts: [{ from: 's1', to: 'c', text: '"HOLA"' }],
     table: [
-      ['serverSocket', ':12000', '—', 'LISTEN'],
+      ['serverSocket', ':12000', '-', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.5:51515', 'ESTABLISHED'],
     ],
     msg: 'El servidor lee del <strong>connectionSocket</strong> (no del welcoming), lo pasa a mayúsculas y lo devuelve por el mismo socket. Los datos viajan como <strong>flujo de bytes</strong>, confiable y en orden.',
@@ -149,7 +149,7 @@ const TCP: Step[] = [
   {
     c: [5], s: [8, 3, 4], show: ['w', 'c', 'c2', 's2'], hs2: true, pipe2: true,
     table: [
-      ['serverSocket', ':12000', '—', 'LISTEN'],
+      ['serverSocket', ':12000', '-', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.7:60001', 'ESTABLISHED'],
     ],
     msg: 'Cada uno cierra su socket, y el servidor vuelve al <code>accept()</code>. Llega <strong>otro cliente</strong> → otro handshake → <strong>otro connectionSocket</strong>. Todos usan el puerto local 12000, pero TCP los distingue por la <strong>cuádrupla</strong> (IP y puerto de origen y de destino).',
@@ -211,7 +211,7 @@ const EN: typeof ES = {
     'The server creates a <strong>UDP</strong> socket (<code>SOCK_DGRAM</code>) and <strong>binds it to port 12000</strong> with <code>bind</code>. That number is the one clients have to know in advance.',
     'It stays <strong>blocked in <code>recvfrom</code></strong> waiting for a datagram. No connection, no handshake: it just waits for something to arrive.',
     'The client creates its socket. Notice that it <strong>does not choose a port</strong>: the operating system assigns it an <strong>ephemeral</strong> one (here, 51515).',
-    '<code>sendto</code> sends the datagram and — the key to UDP — <strong>attaches the destination address (IP, port) TO EVERY send</strong>. The UDP socket does not "remember" anyone.',
+    '<code>sendto</code> sends the datagram and (the key to UDP) <strong>attaches the destination address (IP, port) TO EVERY send</strong>. The UDP socket does not "remember" anyone.',
     '<code>recvfrom</code> returns <strong>two things</strong>: the message and the <strong>client’s address</strong> (192.168.1.5:51515). It needs it to be able to reply, because there is no connection that keeps it.',
     'It turns the text into uppercase and sends it back with <code>sendto</code>, once again <strong>setting the destination address by hand</strong>.',
     'The client reads the reply and closes. If <strong>another client</strong> arrives, its datagram comes in through <strong>the SAME socket</strong>: UDP demultiplexes only by <strong>(destination IP, destination port)</strong>. A single socket serves everyone.',
@@ -221,7 +221,7 @@ const EN: typeof ES = {
     'It stays <strong>blocked in <code>accept()</code></strong>, waiting for some client to want to connect.',
     'The client creates its socket and calls <strong><code>connect</code></strong>: that triggers the <strong>three-way handshake</strong> against the <strong>welcoming socket</strong>. TCP does it, in the operating system: the application never even sees the SYNs.',
     '<strong>The key point</strong>: <code>accept()</code> returns a <strong>NEW socket, the connectionSocket</strong>, dedicated <strong>only to this client</strong>. The welcoming socket is still there, free for the next one. The server now has <strong>two sockets</strong> (Fig. 2.28).',
-    'The client calls <code>send</code> — and notice it <strong>does NOT set a destination address</strong> (compare it with UDP’s <code>sendto</code>). The connection is already established: the bytes simply go into the "pipe".',
+    'The client calls <code>send</code>, and notice it <strong>does NOT set a destination address</strong> (compare it with UDP’s <code>sendto</code>). The connection is already established: the bytes simply go into the "pipe".',
     'The server reads from the <strong>connectionSocket</strong> (not the welcoming one), turns it into uppercase and sends it back through the same socket. The data travels as a <strong>byte stream</strong>, reliable and in order.',
     'Each one closes its socket, and the server goes back to <code>accept()</code>. <strong>Another client</strong> arrives → another handshake → <strong>another connectionSocket</strong>. They all use local port 12000, but TCP tells them apart by the <strong>4-tuple</strong> (source and destination IP and port).',
   ],

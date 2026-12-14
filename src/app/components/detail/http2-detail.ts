@@ -43,7 +43,7 @@ function h2Progress(t: number): [number, number, number] {
 const ANNS: { t: number; text: string }[] = [
   { t: 0, text: 'Misma página, misma conexión TCP, mismo ancho de banda. Arriba <strong>HTTP/1.1</strong> (objetos en serie), abajo <strong>HTTP/2</strong> (frames binarios intercalados). ¡Carrera!' },
   { t: 1.2, text: 'En <strong>HTTP/1.1</strong> la foto grande va PRIMERA y ocupa la conexión entera. En <strong>HTTP/2</strong> los tres streams avanzan a la vez: cada uno recibe frames intercalados.' },
-  { t: 3.4, text: '<strong>HTTP/2: css y js YA TERMINARON</strong> (t≈3) — la página ya puede renderizar y ejecutar. En HTTP/1.1 siguen en CERO, bloqueados detrás de la foto: eso es <strong>head-of-line blocking</strong>.' },
+  { t: 3.4, text: '<strong>HTTP/2: css y js YA TERMINARON</strong> (t≈3). La página ya puede renderizar y ejecutar. En HTTP/1.1 siguen en CERO, bloqueados detrás de la foto: eso es <strong>head-of-line blocking</strong>.' },
   { t: 8.1, text: 'Recién ahora (t=8) HTTP/1.1 terminó la foto y empieza con css… El workaround histórico era abrir 6 conexiones paralelas por dominio ("hacer trampa" al reparto de congestión de TCP).' },
   { t: 10.2, text: 'La foto tardó ~lo mismo en ambos (el ancho de banda es el que es). La diferencia: los recursos CHICOS y críticos llegaron 3× antes con HTTP/2.' },
 ];
@@ -56,7 +56,7 @@ const ES = {
   ready: 'listo',
   photo: 'foto.jpg',
   h1: 'HTTP/1.1 · persistente',
-  h1Sub: 'un objeto por vez, en orden — el grande al frente bloquea',
+  h1Sub: 'un objeto por vez, en orden: el grande al frente bloquea',
   h2: 'HTTP/2 · multiplexado',
   h2Sub: 'los mensajes se parten en FRAMES que se intercalan (rayitas)',
   anns: ANNS.map((a) => a.text),
@@ -72,13 +72,13 @@ const EN: typeof ES = {
   ready: 'done',
   photo: 'photo.jpg',
   h1: 'HTTP/1.1 · persistent',
-  h1Sub: 'one object at a time, in order — the big one in front blocks',
+  h1Sub: 'one object at a time, in order: the big one in front blocks',
   h2: 'HTTP/2 · multiplexed',
   h2Sub: 'messages are split into FRAMES that interleave (stripes)',
   anns: [
     'Same page, same TCP connection, same bandwidth. On top <strong>HTTP/1.1</strong> (objects in series), below <strong>HTTP/2</strong> (interleaved binary frames). Race!',
     'In <strong>HTTP/1.1</strong> the big photo goes FIRST and takes the whole connection. In <strong>HTTP/2</strong> the three streams advance at once: each one gets interleaved frames.',
-    '<strong>HTTP/2: css and js ARE ALREADY DONE</strong> (t≈3) — the page can already render and run. In HTTP/1.1 they are still at ZERO, blocked behind the photo: that is <strong>head-of-line blocking</strong>.',
+    '<strong>HTTP/2: css and js ARE ALREADY DONE</strong> (t≈3). The page can already render and run. In HTTP/1.1 they are still at ZERO, blocked behind the photo: that is <strong>head-of-line blocking</strong>.',
     'Only now (t=8) has HTTP/1.1 finished the photo and starts on the css… The historical workaround was opening 6 parallel connections per domain ("cheating" on TCP’s congestion sharing).',
     'The photo took ~the same in both (the bandwidth is what it is). The difference: the SMALL, critical resources arrived 3× earlier with HTTP/2.',
   ],

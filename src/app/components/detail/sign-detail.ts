@@ -53,7 +53,7 @@ const HASH: SStep[] = [
     active: ['m', 'h', 'd', 'send', 'ver'], verdict: 'ok', verdictText: 'coincide → íntegro',
   },
   {
-    msg: '<strong>Pero el hash solo NO alcanza</strong>: Trudy puede modificar el mensaje <strong>y recalcular la huella</strong> — el hash es público, cualquiera lo computa. Bob compara, coincide, y se come el mensaje falso.',
+    msg: '<strong>Pero el hash solo NO alcanza</strong>: Trudy puede modificar el mensaje <strong>y recalcular la huella</strong>. El hash es público, cualquiera lo computa. Bob compara, coincide, y se come el mensaje falso.',
     active: ['m', 'h', 'd', 'send', 'ver'], verdict: 'bad', verdictText: '¡coincide igual!',
     attack: 'cambia m y recalcula H(m)',
   },
@@ -75,7 +75,7 @@ const FIRMA: SStep[] = [
     active: ['m', 'h'],
   },
   {
-    msg: 'Ahora <strong>cifra ese hash con SU CLAVE PRIVADA</strong>. Eso <strong>es</strong> la firma. Ojo al detalle: acá se usa la <strong>privada del emisor</strong> — al revés que cuando ciframos para confidencialidad (que era la pública del receptor).',
+    msg: 'Ahora <strong>cifra ese hash con SU CLAVE PRIVADA</strong>. Eso <strong>es</strong> la firma. Ojo al detalle: acá se usa la <strong>privada del emisor</strong>. Al revés que cuando ciframos para confidencialidad (que era la pública del receptor).',
     active: ['m', 'h', 'sig'],
   },
   {
@@ -116,7 +116,7 @@ const PKI: SStep[] = [
     active: ['id', 'pub', 'ca', 'cert', 'ver'], verdict: 'ok', verdictText: 'certificado válido',
   },
   {
-    msg: 'En la práctica hay una <strong>cadena de confianza</strong>: el certificado del sitio lo firma una CA intermedia, a esa la firma otra, hasta llegar a una <strong>CA raíz</strong> del trust store. <strong>Esto es lo que frena el MITM</strong> — y es la razón por la que el navegador te grita cuando un certificado no valida.',
+    msg: 'En la práctica hay una <strong>cadena de confianza</strong>: el certificado del sitio lo firma una CA intermedia, a esa la firma otra, hasta llegar a una <strong>CA raíz</strong> del trust store. <strong>Esto es lo que frena el MITM</strong>, y es la razón por la que el navegador te grita cuando un certificado no valida.',
     active: ['id', 'pub', 'ca', 'cert', 'ver'], verdict: 'ok', verdictText: 'cadena hasta la raíz',
     note: 'PKI = toda la infraestructura de CAs, certificados y revocación.',
   },
@@ -129,7 +129,7 @@ const ES = {
   modeHash: 'Hash y HMAC',
   modeSign: 'Firma digital',
   modePki: 'Certificados / PKI',
-  cmpHead: 'HMAC vs Firma digital — la comparación que se pregunta',
+  cmpHead: 'HMAC vs Firma digital: la comparación que se pregunta',
   // [question, HMAC cell, its class, signature cell, its class]
   cmpRows: [
     ['qué usa', '<b>secreto compartido</b>', '', '<b>clave privada</b> del emisor', ''],
@@ -139,7 +139,7 @@ const ES = {
     ['velocidad', 'rápida', 'g', 'lenta (asimétrica)', 'r'],
     ['confidencialidad', 'no cifra', 'r', 'no cifra', 'r'],
   ],
-  hnote: 'Ni el HMAC ni la firma <b>ocultan</b> el mensaje: dan integridad/autenticación, <b>no confidencialidad</b>. Para eso hay que cifrar aparte. Integridad y confidencialidad son <b>independientes</b> — una no implica la otra.',
+  hnote: 'Ni el HMAC ni la firma <b>ocultan</b> el mensaje: dan integridad/autenticación, <b>no confidencialidad</b>. Para eso hay que cifrar aparte. Integridad y confidencialidad son <b>independientes</b>: una no implica la otra.',
   words: {} as Record<string, string>,
   hashSteps: HASH.map((s) => s.msg),
   signSteps: FIRMA.map((s) => s.msg),
@@ -157,7 +157,7 @@ const EN: typeof ES = {
   modeHash: 'Hash and HMAC',
   modeSign: 'Digital signature',
   modePki: 'Certificates / PKI',
-  cmpHead: 'HMAC vs digital signature — the comparison exams ask about',
+  cmpHead: 'HMAC vs digital signature: the comparison exams ask about',
   cmpRows: [
     ['what it uses', '<b>shared secret</b>', '', 'the sender’s <b>private key</b>', ''],
     ['integrity', 'yes', 'g', 'yes', 'g'],
@@ -166,7 +166,7 @@ const EN: typeof ES = {
     ['speed', 'fast', 'g', 'slow (asymmetric)', 'r'],
     ['confidentiality', 'doesn’t encrypt', 'r', 'doesn’t encrypt', 'r'],
   ],
-  hnote: 'Neither HMAC nor a signature <b>hides</b> the message: they provide integrity/authentication, <b>not confidentiality</b>. For that you must encrypt separately. Integrity and confidentiality are <b>independent</b> — one doesn’t imply the other.',
+  hnote: 'Neither HMAC nor a signature <b>hides</b> the message: they provide integrity/authentication, <b>not confidentiality</b>. For that you must encrypt separately. Integrity and confidentiality are <b>independent</b>: one doesn’t imply the other.',
   words: {
     'mensaje': 'message',
     'tamaño fijo': 'fixed size',
@@ -209,13 +209,13 @@ const EN: typeof ES = {
   hashSteps: [
     'Goal: let Bob <strong>detect whether someone altered the message</strong>. Alice computes a <strong>cryptographic hash</strong> (SHA-256): a <strong>fixed-size digest</strong>, <strong>one-way</strong> (you can’t go back) and collision-resistant.',
     'She sends the message along with its digest. Bob <strong>recomputes the hash</strong> of what he received and <strong>compares</strong> them: if they match, the message arrived intact.',
-    '<strong>But a hash alone is NOT enough</strong>: Trudy can modify the message <strong>and recompute the digest</strong> — the hash is public, anyone can compute it. Bob compares, it matches, and he swallows the fake message.',
+    '<strong>But a hash alone is NOT enough</strong>: Trudy can modify the message <strong>and recompute the digest</strong>. The hash is public, anyone can compute it. Bob compares, it matches, and he swallows the fake message.',
     '<strong>The fix: MAC / HMAC.</strong> The message is mixed with a <strong>shared secret s</strong> before hashing: <span class="f">HMAC = H(m + s)</span>. Trudy <strong>doesn’t have s</strong> → she can’t produce a valid digest.',
     'It still has <strong>one important limit</strong>: since Alice and Bob <strong>share the same secret</strong>, <strong>both of them can generate the MAC</strong>. So Bob could forge a message and claim Alice sent it. <strong>There is NO NON-REPUDIATION.</strong>',
   ],
   signSteps: [
     'A <strong>digital signature</strong> solves non-repudiation. First, Alice computes the <strong>hash of the message</strong>. <strong>The hash is signed, not the whole message</strong>, for efficiency (asymmetric crypto is slow and the hash is small).',
-    'Now she <strong>encrypts that hash with HER PRIVATE KEY</strong>. That <strong>is</strong> the signature. Note the detail: here the <strong>sender’s private key</strong> is used — the opposite of encrypting for confidentiality (which used the receiver’s public key).',
+    'Now she <strong>encrypts that hash with HER PRIVATE KEY</strong>. That <strong>is</strong> the signature. Note the detail: here the <strong>sender’s private key</strong> is used. The opposite of encrypting for confidentiality (which used the receiver’s public key).',
     'She sends the <strong>message + the signature</strong>. Bob <strong>decrypts the signature with Alice’s PUBLIC key</strong> and gets the original hash.',
     'Bob recomputes the hash of the received message and compares it with the one he got from the signature. If they match: the message is <strong>intact</strong> AND <strong>comes from Alice</strong> (nobody else could encrypt with her private key).',
     '<strong>And since ONLY Alice has her private key, she can’t deny having signed it</strong> → <strong>NON-REPUDIATION</strong>. That is exactly the difference from HMAC, and it is what exams ask.',
@@ -226,7 +226,7 @@ const EN: typeof ES = {
     'The fix: <strong>certificates</strong>. A <strong>CA (certification authority)</strong> checks Alice’s identity out of band and <strong>signs with its own private key</strong> a document binding <strong>identity ↔ public key</strong>.',
     'That document is the <strong>X.509 certificate</strong>: it holds the <strong>identity</strong>, the <strong>public key</strong>, the <strong>validity period</strong> and the <strong>CA’s signature</strong>.',
     'Bob (your browser) <strong>validates the certificate’s signature with the CA’s public key</strong>, which is preinstalled in its <strong>trust store</strong>. If it validates, the public key inside can be trusted.',
-    'In practice there is a <strong>chain of trust</strong>: the site’s certificate is signed by an intermediate CA, that one by another, up to a <strong>root CA</strong> in the trust store. <strong>This is what stops MITM</strong> — and it is why the browser yells at you when a certificate doesn’t validate.',
+    'In practice there is a <strong>chain of trust</strong>: the site’s certificate is signed by an intermediate CA, that one by another, up to a <strong>root CA</strong> in the trust store. <strong>This is what stops MITM</strong>, and it is why the browser yells at you when a certificate doesn’t validate.',
   ],
   hashDone: '<strong>Step 1</strong>: a hash = integrity against errors, but <strong>not against an attacker</strong>. HMAC (hash + shared secret) does authenticate the origin, but <strong>gives no non-repudiation</strong>. Move on to <strong>Digital signature</strong>.',
   signDone: '<strong>Step 2</strong>: the signature gives integrity + authentication + <strong>non-repudiation</strong>, because only the private key’s owner could have generated it. But all of this depends on <strong>having the right public key</strong> → see <strong>Certificates / PKI</strong>.',

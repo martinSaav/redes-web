@@ -23,7 +23,7 @@ interface PackStep {
 
 const CIRC_STEPS: CircStep[] = [
   {
-    msg: 'Conmutación de <strong>circuitos</strong> (telefonía clásica): el enlace se parte en <strong>slots de tiempo fijos (TDM)</strong> — uno por usuario. Acá hay 4 slots para 4 usuarios. Antes de hablar, cada uno <strong>reserva</strong> su slot.',
+    msg: 'Conmutación de <strong>circuitos</strong> (telefonía clásica): el enlace se parte en <strong>slots de tiempo fijos (TDM)</strong>. Uno por usuario. Acá hay 4 slots para 4 usuarios. Antes de hablar, cada uno <strong>reserva</strong> su slot.',
     slots: [0, 1, 2, 3], active: [true, true, true, true], blockedUser: null,
   },
   {
@@ -66,12 +66,16 @@ const ES = {
   circ: 'Circuitos',
   pack: 'Paquetes',
   user: 'user',
-  talking: 'HABLA',
-  silent: 'EN SILENCIO',
-  blocked: 'BLOQUEADO',
   link: 'enlace compartido',
+  muxBox: 'MUX',
+  buffer: 'buffer',
+  diagram:
+    'Los usuarios a la izquierda, cada uno con su cable hasta el multiplexor, y el enlace compartido a la derecha como una cinta que avanza. Con circuitos, la cinta repite la trama TDM: un slot fijo por usuario, que pasa vacío si su dueño está callado. Con paquetes, la cinta lleva los paquetes de quien esté transmitiendo, y los que no entran esperan en el buffer del multiplexor.',
+  talkingLow: 'habla',
+  silentLow: 'en silencio',
+  blockedLow: 'bloqueado',
+  sendsLow: 'manda',
   tdm: 'trama TDM (4 slots fijos)',
-  queue: 'cola del enlace',
   mux: 'multiplexación estadística (on-demand)',
   calcHead: 'El argumento cuantitativo',
   calcLine: 'enlace <b>1 Mbps</b> · cada usuario <b>100 kbps</b> pero activo solo el <b>10%</b> del tiempo',
@@ -80,7 +84,7 @@ const ES = {
   users: 'usuarios',
   circNote: 'reserva fija 100 kbps c/u',
   packNote: 'P(&gt;10 activos a la vez) ≈ 0,0004',
-  calcNote: 'Con paquetes entran <b>3,5× más usuarios</b> con la misma performance percibida — a cambio de no dar garantías.',
+  calcNote: 'Con paquetes entran <b>3,5× más usuarios</b> con la misma performance percibida: a cambio de no dar garantías.',
   circSteps: CIRC_STEPS.map((s) => s.msg),
   packSteps: PACK_STEPS.map((s) => s.msg),
   circDone:
@@ -97,12 +101,16 @@ const EN: typeof ES = {
   circ: 'Circuits',
   pack: 'Packets',
   user: 'user',
-  talking: 'TALKING',
-  silent: 'SILENT',
-  blocked: 'BLOCKED',
   link: 'shared link',
+  muxBox: 'MUX',
+  buffer: 'buffer',
+  diagram:
+    'The users on the left, each wired to the multiplexer, and the shared link on the right as a moving belt. With circuits, the belt repeats the TDM frame: one fixed slot per user, which goes by empty when its owner is quiet. With packets, the belt carries the packets of whoever is transmitting, and those that don’t fit wait in the multiplexer’s buffer.',
+  talkingLow: 'talking',
+  silentLow: 'silent',
+  blockedLow: 'blocked',
+  sendsLow: 'sending',
   tdm: 'TDM frame (4 fixed slots)',
-  queue: 'link queue',
   mux: 'statistical multiplexing (on demand)',
   calcHead: 'The quantitative argument',
   calcLine: '<b>1 Mbps</b> link · each user <b>100 kbps</b> but active only <b>10%</b> of the time',
@@ -111,9 +119,9 @@ const EN: typeof ES = {
   users: 'users',
   circNote: 'fixed 100 kbps reservation each',
   packNote: 'P(&gt;10 active at once) ≈ 0.0004',
-  calcNote: 'With packets <b>3.5× more users</b> fit with the same perceived performance — in exchange for no guarantees.',
+  calcNote: 'With packets <b>3.5× more users</b> fit with the same perceived performance: in exchange for no guarantees.',
   circSteps: [
-    '<strong>Circuit</strong> switching (classic telephony): the link is split into <strong>fixed time slots (TDM)</strong> — one per user. Here there are 4 slots for 4 users. Before talking, each one <strong>reserves</strong> its slot.',
+    '<strong>Circuit</strong> switching (classic telephony): the link is split into <strong>fixed time slots (TDM)</strong>. One per user. Here there are 4 slots for 4 users. Before talking, each one <strong>reserves</strong> its slot.',
     'The 4 users transmit in their reserved slot: <strong>zero collisions, guaranteed bandwidth</strong>. The TDM frame repeats cyclically and each one ALWAYS gets its turn.',
     'But users 1 and 3 <strong>go quiet</strong> (silences in the conversation)… and their slots go by <strong>EMPTY anyway</strong>. The reserved resource is <strong>WASTED</strong>: nobody else can use it.',
     'A <strong>5th user</strong> arrives… but there are <strong>no free slots</strong>: slots 1 and 3 are idle but <strong>reserved</strong>! → 5th user <strong>BLOCKED</strong>. With circuits capacity is a hard ceiling: 4 slots = 4 users, not one more even with room to spare.',
@@ -130,6 +138,21 @@ const EN: typeof ES = {
     '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet’s bet.',
   idle: 'Press Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
 };
+
+/* SVG geometry: users on the left wired into the multiplexer, the shared link to its right */
+const W = 600;
+const H = 250;
+const USER_X = 34;
+const MUX_X = 220;
+const MUX_W = 52;
+const MUX_H = 110;
+const PIPE_X0 = 290;
+const PIPE_X1 = 590;
+const PIPE_Y = 128;
+const PIPE_H = 40;
+const CELL_H = 28;
+const SLOT_PITCH = 64; // a TDM slot on the belt
+const PKT_PITCH = 40; // a packet on the belt
 
 @Component({
   selector: 'app-switching-detail',
@@ -153,41 +176,58 @@ const EN: typeof ES = {
 
       <div class="board">
         <div class="stage">
-          <!-- usuarios -->
-          <div class="users">
-            @for (u of users(); track u.i) {
-              <div class="user" [class.active]="u.active" [class.blocked]="u.blocked">
-                <span class="uname">{{ t().user }} {{ u.i }}</span>
-                <span class="chip" [class.act]="u.active && !u.blocked" [class.dead]="u.blocked">{{ u.blocked ? t().blocked : u.active ? t().talking : t().silent }}</span>
-              </div>
-            }
-          </div>
+          <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
+            <defs>
+              <clipPath [attr.id]="clipId"><rect [attr.x]="pipeX0" [attr.y]="pipeY - pipeH / 2" [attr.width]="pipeX1 - pipeX0" [attr.height]="pipeH" rx="8" /></clipPath>
+            </defs>
 
-          <!-- enlace -->
-          <div class="linkwrap">
-            <div class="linkcap">{{ t().link }}</div>
-            @if (mode() === 'circ') {
-              <div class="tdm">
-                @for (s of circSlots(); track $index) {
-                  <div class="tslot" [class.filled]="s !== null" [class.wasted]="s === null && anyWaste()">
-                    {{ s === null ? '∅' : 'u' + s }}
-                  </div>
+            <!-- users, wired to the multiplexer -->
+            @for (u of users(); track u.i) {
+              <g class="user" [attr.data-st]="u.st">
+                <path class="wire" [attr.d]="wire(u.y)" />
+                <circle class="node" [attr.cx]="userX" [attr.cy]="u.y" r="15" />
+                <text class="u-name" [attr.x]="userX" [attr.y]="u.y + 4">u{{ u.i }}</text>
+                <text class="u-st" [attr.x]="userX + 22" [attr.y]="u.y - 6">{{ u.label }}</text>
+                @if (u.st === 'dead') {
+                  <path class="cross" [attr.d]="'M' + (muxX - 16) + ' ' + (muxCy(u.y) - 6) + ' l12 12 m0 -12 l-12 12'" />
                 }
-                <div class="tdmlab">{{ t().tdm }}</div>
-              </div>
-            } @else {
-              <div class="pipe">
-                <div class="qlabel">{{ t().queue }}</div>
-                <div class="qslots">
-                  @for (k of [0,1,2,3,4,5,6,7]; track k) {
-                    <div class="pslot" [class.full]="k < packQueue()"></div>
-                  }
-                  @if (packDrop()) { <span class="chip dead">DROP</span> }
-                </div>
-                <div class="muxlab">{{ t().mux }}</div>
-              </div>
+              </g>
             }
-          </div>
+
+            <!-- the multiplexer: in packet mode, its buffer -->
+            <g class="mux" [attr.data-st]="muxSt()">
+              <rect [attr.x]="muxX" [attr.y]="pipeY - muxH / 2" [attr.width]="muxW" [attr.height]="muxH" rx="8" />
+              <text class="m-l" [attr.x]="muxX + muxW / 2" [attr.y]="pipeY - muxH / 2 - 7">{{ mode() === 'circ' ? t().muxBox : t().buffer }}</text>
+              @if (mode() === 'circ') {
+                <text class="m-tdm" [attr.x]="muxX + muxW / 2" [attr.y]="pipeY + 4">TDM</text>
+              } @else {
+                @for (k of bufCells; track k) {
+                  <rect class="cell" [class.full]="k < packQueue()" [attr.x]="muxX + 9" [attr.y]="pipeY + muxH / 2 - 10 - (k + 1) * 11" [attr.width]="muxW - 18" height="8" rx="2" />
+                }
+              }
+            </g>
+            @if (packDrop()) {
+              <g class="drop">
+                <rect [attr.x]="muxX + muxW / 2 - 22" [attr.y]="pipeY - muxH / 2 - 44" width="44" height="18" rx="3" />
+                <text [attr.x]="muxX + muxW / 2" [attr.y]="pipeY - muxH / 2 - 31">DROP</text>
+              </g>
+            }
+
+            <!-- the shared link: a belt carrying TDM slots or packets -->
+            <text class="p-l" [attr.x]="(pipeX0 + pipeX1) / 2" [attr.y]="pipeY - pipeH / 2 - 9">{{ t().link }} · 1 Mbps</text>
+            <rect class="pipe" [attr.x]="pipeX0" [attr.y]="pipeY - pipeH / 2" [attr.width]="pipeX1 - pipeX0" [attr.height]="pipeH" rx="8" />
+            <g [attr.clip-path]="'url(#' + clipId + ')'">
+              <g class="belt" [class.run]="playing()" [style.--period]="belt().period + 'px'">
+                @for (c of belt().cells; track $index) {
+                  <g class="cellp" [attr.data-k]="c.u === null ? 'empty' : 'full'">
+                    <rect [attr.x]="c.x" [attr.y]="pipeY - cellH / 2" [attr.width]="c.w" [attr.height]="cellH" rx="4" />
+                    <text [attr.x]="c.x + c.w / 2" [attr.y]="pipeY + 4">{{ c.u === null ? '∅' : 'u' + c.u }}</text>
+                  </g>
+                }
+              </g>
+            </g>
+            <text class="p-sub" [attr.x]="(pipeX0 + pipeX1) / 2" [attr.y]="pipeY + pipeH / 2 + 16">{{ mode() === 'circ' ? t().tdm : t().mux }}</text>
+          </svg>
         </div>
 
         <div class="side">
@@ -216,30 +256,49 @@ const EN: typeof ES = {
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .stage { flex: 1; min-width: 0; padding: 14px; gap: 14px; }
-    .users { display: flex; gap: 8px; flex-wrap: wrap; }
-    .user { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 8px; padding: 6px 8px; min-width: 60px; transition: border-color 0.25s, background 0.25s, opacity 0.25s; }
-    .user.active { border-color: var(--st-act); background: var(--st-act-bg); }
-    .user.blocked { border-color: var(--st-dead); background: var(--st-dead-bg); }
-    .user:not(.active):not(.blocked) { opacity: 0.5; }
-    .uname { font-size: 0.66rem; font-family: Consolas, monospace; color: var(--text); font-weight: 700; }
-    .user .chip { font-size: 0.56rem; padding: 1px 6px; }
+    .stage { flex: 1; min-width: 0; }
+    svg { display: block; width: 100%; height: auto; }
 
-    .linkwrap { border: 1px dashed var(--st-idle-line); border-radius: 10px; padding: 12px; }
-    .linkcap { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); text-align: center; margin-bottom: 8px; }
-    .tdm { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
-    .tslot { width: 60px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.95rem; border: 2px solid var(--w-line); background: var(--w-card); color: var(--st-idle); transition: border-color 0.3s, background 0.3s; }
-    .tslot.filled { border-color: var(--st-act); background: var(--st-act-bg); color: var(--st-act-fg); }
+    .wire { fill: none; stroke: var(--st-idle-line); stroke-width: 2; transition: stroke 0.2s; }
+    .node { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 2; transition: fill 0.2s, stroke 0.2s; }
+    .u-name { fill: var(--text); font: 800 11px Consolas, monospace; text-anchor: middle; }
+    .u-st { fill: var(--st-idle); font-size: 10px; font-weight: 700; }
+    .user[data-st='act'] .wire { stroke: var(--st-act); }
+    .user[data-st='act'] .node { fill: var(--st-act-bg); stroke: var(--st-act); }
+    .user[data-st='act'] .u-st { fill: var(--st-act-fg); }
+    .user[data-st='dead'] .wire { stroke: var(--st-dead); stroke-dasharray: 4 4; }
+    .user[data-st='dead'] .node { fill: var(--st-dead-bg); stroke: var(--st-dead); }
+    .user[data-st='dead'] .u-st { fill: var(--st-dead-fg); }
+    .user[data-st='idle'] .node { opacity: 0.7; }
+    .cross { stroke: var(--st-dead); stroke-width: 3; stroke-linecap: round; }
+
+    .mux rect { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.5; }
+    .mux[data-st='wait'] > rect { stroke: var(--st-wait); }
+    .mux[data-st='dead'] > rect { stroke: var(--st-dead); }
+    .m-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; text-anchor: middle; letter-spacing: 0.06em; text-transform: uppercase; }
+    .m-tdm { fill: var(--text-dim); font: 800 11px Consolas, monospace; text-anchor: middle; }
+    .mux .cell { fill: var(--w-stage); stroke: var(--w-line); stroke-width: 1; }
+    .mux .cell.full { fill: var(--st-wait-bg); stroke: var(--st-wait); }
+    .drop rect { fill: var(--st-dead-bg); stroke: var(--st-dead); stroke-width: 1.5; }
+    .drop text { fill: var(--st-dead-fg); font: 800 10px Consolas, monospace; text-anchor: middle; }
+
+    .pipe { fill: var(--w-stage); stroke: var(--st-idle-line); stroke-width: 1.5; }
+    .p-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; text-anchor: middle; letter-spacing: 0.06em; text-transform: uppercase; }
+    .p-sub { fill: var(--st-idle); font-size: 10px; text-anchor: middle; }
+    .belt.run { animation: sw-belt 2.6s linear infinite; }
+    @keyframes sw-belt { from { transform: translateX(0); } to { transform: translateX(var(--period)); } }
+    .cellp rect { stroke-width: 1.5; }
+    .cellp[data-k='full'] rect { fill: var(--st-act-bg); stroke: var(--st-act); }
+    .cellp[data-k='full'] text { fill: var(--st-act-fg); }
     /* a slot reserved for a user who is silent: held, waiting, wasted */
-    .tslot.wasted { border-color: var(--st-wait); border-style: dashed; background: var(--st-wait-bg); color: var(--st-wait-fg); }
-    .tdmlab, .muxlab { width: 100%; text-align: center; font-size: 0.62rem; color: var(--st-idle); margin-top: 6px; }
+    .cellp[data-k='empty'] rect { fill: var(--st-wait-bg); stroke: var(--st-wait); stroke-dasharray: 4 3; }
+    .cellp[data-k='empty'] text { fill: var(--st-wait-fg); }
+    .cellp text { font: 800 11px Consolas, monospace; text-anchor: middle; }
 
-    .pipe { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .qlabel { font-size: 0.66rem; color: var(--st-idle); }
-    .qslots { display: flex; gap: 4px; align-items: center; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; padding: 8px; position: relative; }
-    .pslot { width: 22px; height: 26px; border-radius: 4px; background: var(--w-stage); border: 1px solid var(--w-line); transition: background 0.3s, border-color 0.3s; }
-    .pslot.full { background: var(--st-wait); border-color: var(--st-wait-fg); }
-    .qslots .chip { margin-left: 6px; }
+    @media (prefers-reduced-motion: reduce) {
+      .belt.run { animation: none; }
+      .wire, .node { transition: none; }
+    }
 
     .side { width: 288px; flex-shrink: 0; }
     .calc { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; height: 100%; display: flex; flex-direction: column; }
@@ -258,6 +317,11 @@ const EN: typeof ES = {
     .cnote ::ng-deep b { color: var(--st-ok-fg); }
 
     @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
+    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    @media (max-width: 720px) {
+      .stage { overflow-x: auto; }
+      svg { min-width: 560px; }
+    }
   `,
 })
 export class SwitchingDetail extends SteppedAnim implements OnDestroy {
@@ -294,17 +358,80 @@ export class SwitchingDetail extends SteppedAnim implements OnDestroy {
     return i >= 0 ? PACK_STEPS[i] : null;
   }
 
+  readonly w = W;
+  readonly h = H;
+  readonly userX = USER_X;
+  readonly muxX = MUX_X;
+  readonly muxW = MUX_W;
+  readonly muxH = MUX_H;
+  readonly pipeX0 = PIPE_X0;
+  readonly pipeX1 = PIPE_X1;
+  readonly pipeY = PIPE_Y;
+  readonly pipeH = PIPE_H;
+  readonly cellH = CELL_H;
+  readonly bufCells = [0, 1, 2, 3, 4, 5, 6, 7];
+  /** the belt's clip path needs a document-wide id */
+  readonly clipId = 'sw-clip-' + Math.random().toString(36).slice(2, 8);
+
   readonly users = computed(() => {
-    if (this.mode() === 'circ') {
-      const s = this.curCirc();
-      const active = s?.active ?? [false, false, false, false];
-      const arr = [0, 1, 2, 3].map((i) => ({ i, active: active[i], blocked: false }));
-      if (s?.blockedUser != null) arr.push({ i: s.blockedUser, active: false, blocked: true });
-      return arr;
+    const t = this.t();
+    const started = this.index() >= 0;
+    const circ = this.mode() === 'circ';
+    const s = circ ? this.curCirc() : this.curPack();
+    const n = circ ? 4 : 6;
+    const active: boolean[] = s?.active ?? Array(n).fill(false);
+    const blocked = circ ? (this.curCirc()?.blockedUser ?? null) : null;
+    const count = n + (blocked !== null ? 1 : 0);
+    const gap = circ ? 44 : 36;
+    const y0 = PIPE_Y - ((circ ? 5 : n) - 1) * gap / 2;
+    const out: { i: number; y: number; st: string; label: string }[] = [];
+    for (let i = 0; i < count; i++) {
+      const isBlocked = i === blocked;
+      const on = !isBlocked && active[i];
+      const st = isBlocked ? 'dead' : on ? 'act' : 'idle';
+      const label = !started ? '' : isBlocked ? t.blockedLow : on ? (circ ? t.talkingLow : t.sendsLow) : t.silentLow;
+      out.push({ i, y: y0 + i * gap, st, label });
     }
-    const s = this.curPack();
-    const active = s?.active ?? Array(6).fill(false);
-    return [0, 1, 2, 3, 4, 5].map((i) => ({ i, active: active[i], blocked: false }));
+    return out;
+  });
+
+  /** the wire from a user into the multiplexer's side */
+  wire(y: number): string {
+    const x0 = USER_X + 15;
+    const x1 = MUX_X;
+    const y1 = this.muxCy(y);
+    const dx = x1 - x0;
+    return `M${x0} ${y} C${x0 + dx * 0.55} ${y} ${x1 - dx * 0.4} ${y1} ${x1} ${y1}`;
+  }
+  /** where a user's wire enters the multiplexer: spread along its side */
+  muxCy(y: number): number {
+    return PIPE_Y + (y - PIPE_Y) * 0.32;
+  }
+
+  readonly muxSt = computed(() => (this.packDrop() ? 'dead' : this.packQueue() > 2 ? 'wait' : 'idle'));
+
+  /** what the belt carries: the TDM frame repeated, or the packets of the active users */
+  readonly belt = computed(() => {
+    const cells: { x: number; w: number; u: number | null }[] = [];
+    if (this.mode() === 'circ') {
+      const slots = this.circSlots();
+      const period = slots.length * SLOT_PITCH;
+      for (let k = -slots.length; k < 3 * slots.length; k++) {
+        const j = ((k % slots.length) + slots.length) % slots.length;
+        cells.push({ x: PIPE_X0 + 6 + k * SLOT_PITCH, w: SLOT_PITCH - 6, u: slots[j] });
+      }
+      return { cells, period };
+    }
+    const act = (this.curPack()?.active ?? []).map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
+    const seq = act.length ? act : [];
+    const len = seq.length ? seq.length * Math.ceil(8 / seq.length) : 8;
+    const period = len * PKT_PITCH;
+    for (let k = -len; k < 2 * len; k++) {
+      const j = ((k % len) + len) % len;
+      if (!seq.length) continue;
+      cells.push({ x: PIPE_X0 + 6 + k * PKT_PITCH, w: PKT_PITCH - 8, u: seq[j % seq.length] });
+    }
+    return { cells, period };
   });
 
   circSlots(): (number | null)[] {

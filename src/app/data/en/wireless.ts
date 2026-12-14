@@ -21,7 +21,7 @@ export const WIRELESS: Section = {
 <li>The <strong>SNR</strong> (signal-to-noise ratio) determines the <strong>BER</strong> (bit error probability). It's a trade-off: <strong>rate ↔ power/distance ↔ errors</strong>.</li>
 </ul>
 <p><strong>Adaptive modulation</strong> (what the diagram shows): with a high SNR the sender packs <strong>many bits per symbol</strong> (64-QAM, high rate); as the SNR drops it falls back to <strong>more robust, slower</strong> modulations (16-QAM, BPSK) to keep the BER from shooting up. Farther away ⇒ lower speed.</p>
-<span class="warn">The central consequence: in wireless <strong>you can't do CSMA/CD</strong>. Your own (very strong) signal drowns out the other's, and because of the <strong>hidden terminal</strong> you may not even notice the collision. That's why WiFi AVOIDS (CA) + ACK instead of DETECTING (CD) — you'll see it in the diagram further down.</span>`,
+<span class="warn">The central consequence: in wireless <strong>you can't do CSMA/CD</strong>. Your own (very strong) signal drowns out the other's, and because of the <strong>hidden terminal</strong> you may not even notice the collision. That's why WiFi AVOIDS (CA) + ACK instead of DETECTING (CD): you'll see it in the diagram further down.</span>`,
     },
     {
       title: 'CDMA: sharing the channel by codes',
@@ -30,7 +30,7 @@ export const WIRELESS: Section = {
 <p><strong>CDMA</strong> (Code Division Multiple Access) is a <strong>channel partitioning</strong> protocol, like TDMA and FDMA. But instead of dividing <em>time</em> or <em>frequency</em>, it divides the <strong>code space</strong>: everyone transmits <strong>at the same time and in the same band</strong>, and each sender uses a different code. It was widely used in cellular networks (3G) and wireless LANs.</p>
 <h4>Encoding (eq. 7.1)</h4>
 <p>Each data bit <strong>d<sub>i</sub></strong> (representing 0 as <strong>−1</strong>) is multiplied by a <strong>code of M ±1 values</strong>, the <em>chips</em>. The code changes much faster than the data: that's the <strong>chipping rate</strong>. In the book's example M = 8 and the code is (1, 1, 1, −1, 1, −1, −1, −1):</p>
-<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span> &nbsp; — chip m of bit i.</p>
+<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span> &nbsp;: chip m of bit i.</p>
 <h4>Decoding (eq. 7.2)</h4>
 <p>The receiver multiplies what it receives by <strong>the same code</strong>, adds up the M products and divides by M: <span class="formula">d<sub>i</sub> = (1/M) · Σ<sub>m</sub> Z<sub>i,m</sub> · c<sub>m</sub></span>. Since c<sub>m</sub> · c<sub>m</sub> = 1 on every chip, the sum comes to exactly <strong>±M</strong> and the bit is recovered.</p>
 <h4>Several senders at once (eq. 7.3)</h4>
@@ -42,13 +42,13 @@ export const WIRELESS: Section = {
       widget: 'assoc-detail',
       html: `
 <p><strong>Infrastructure mode</strong> (the normal one): hosts associate with an <strong>AP</strong>, and the set <em>AP + associated hosts</em> is called a <strong>BSS</strong> (Basic Service Set). The <strong>SSID</strong> is the network's name; several APs can share an SSID to cover a building. In <strong>ad hoc mode</strong> there's no AP: hosts talk directly to each other.</p>
-<p><strong>Channels</strong>: the <strong>2.4 GHz</strong> band is divided into 11 channels that <strong>overlap</strong> each other; that's why only <strong>1, 6 and 11</strong> are mutually <strong>non-overlapping</strong> — the trio used so that neighboring APs don't interfere. If two nearby APs use the same channel, their BSSs compete for the same medium.</p>
+<p><strong>Channels</strong>: the <strong>2.4 GHz</strong> band is divided into 11 channels that <strong>overlap</strong> each other; that's why only <strong>1, 6 and 11</strong> are mutually <strong>non-overlapping</strong>: the trio used so that neighboring APs don't interfere. If two nearby APs use the same channel, their BSSs compete for the same medium.</p>
 <p><strong>There are two ways to discover APs before associating</strong> (the diagram's toggle):</p>
 <ul>
 <li><strong>Passive scanning</strong>: the host <strong>just listens</strong> to the <strong>beacons</strong> each AP sends periodically (with its SSID and MAC). It transmits nothing → saves battery, but it's <strong>slower</strong> (you have to wait for the beacon on each channel).</li>
 <li><strong>Active scanning</strong>: the host <strong>broadcasts a Probe Request</strong> and APs answer with a <strong>Probe Response</strong>. It discovers <strong>much faster</strong>, at the cost of battery and channel time.</li>
 </ul>
-<p>Then it picks the AP (typically the one with the <strong>strongest signal</strong> — the criterion is set by the OS, not the standard), sends an <strong>Association Request</strong> and receives an <strong>Association Response</strong>. Only then, already associated at layer 2, does it run <strong>DHCP</strong> to get an IP, mask, gateway and DNS.</p>
+<p>Then it picks the AP (typically the one with the <strong>strongest signal</strong>, the criterion is set by the OS, not the standard), sends an <strong>Association Request</strong> and receives an <strong>Association Response</strong>. Only then, already associated at layer 2, does it run <strong>DHCP</strong> to get an IP, mask, gateway and DNS.</p>
 <span class="tip">The full sequence for the oral exam: <strong>scanning → (WPA2/WPA3 authentication) → association → DHCP</strong>. Associating is layer 2; having an IP is layer 3. They're two different things and are asked separately.</span>`,
     },
     {
@@ -62,7 +62,7 @@ export const WIRELESS: Section = {
 <li><strong>The hidden terminal.</strong> Even if you could listen, <strong>the collision doesn't happen where you are</strong>: it happens <strong>at the receiver</strong>. And since radio range is limited, two senders may not hear each other and still spoil each other's signal at the AP.</li>
 </ol>
 <h4>The hidden terminal, concretely</h4>
-<p><strong>A and C reach the AP, but NOT each other</strong> (their coverage circles don't touch). Both listen to the channel, both find it free — and they're right, <em>from where they are</em> —, both transmit, and the signals <strong>overlap at the AP</strong>. Both frames are lost and <strong>neither of them notices</strong>. <em>Carrier sense</em> fails because each one measures the channel <strong>at its own location</strong>, not at the receiver's.</p>
+<p><strong>A and C reach the AP, but NOT each other</strong> (their coverage circles don't touch). Both listen to the channel, both find it free (and they're right, <em>from where they are</em>), both transmit, and the signals <strong>overlap at the AP</strong>. Both frames are lost and <strong>neither of them notices</strong>. <em>Carrier sense</em> fails because each one measures the channel <strong>at its own location</strong>, not at the receiver's.</p>
 <span class="warn">There's also the <strong>reverse</strong> problem, the <strong>exposed terminal</strong>: a station hears someone else's transmission and <strong>stays quiet unnecessarily</strong>, even though its own destination was out of reach of that interference and it could have transmitted without bothering anyone. One causes <strong>undetected collisions</strong>; the other, <strong>wasted capacity</strong>.</span>
 <h4>802.11's two answers</h4>
 <ul>
@@ -70,7 +70,7 @@ export const WIRELESS: Section = {
 <li><strong>RTS/CTS</strong> (optional), which solves the hidden terminal with an elegant idea: <strong>have the AP announce the reservation</strong>, because the AP <strong>does reach everyone</strong>.
 <ul>
 <li>A sends a tiny <strong>RTS</strong> (Request To Send) asking for the channel for X time.</li>
-<li>The AP answers <strong>CTS</strong> (Clear To Send) — and <strong>C hears it too</strong>, even though it never heard A.</li>
+<li>The AP answers <strong>CTS</strong> (Clear To Send), and <strong>C hears it too</strong>, even though it never heard A.</li>
 <li>C sets its <strong>NAV</strong> (Network Allocation Vector): a counter saying "the channel is reserved until such time". While the NAV runs, C <strong>stays quiet</strong> even if its carrier says the channel is free.</li>
 </ul>
 </li>
@@ -102,12 +102,12 @@ export const WIRELESS: Section = {
 <p>A classic oral-exam question. Ethernet uses <strong>2 addresses</strong> (destination and source); 802.11 uses <strong>3</strong> in infrastructure mode. Why the extra one?</p>
 <p>Because the <strong>AP is a bridge</strong> between two different media, and <em>two</em> questions must be answered at once: <strong>who picks up the frame now over the air</strong> and <strong>whom it's for on the other side of the AP</strong>:</p>
 <ul>
-<li><strong>Address 1</strong> — MAC of the <strong>immediate receiver</strong> over the radio (the AP, going up; the host, going down).</li>
-<li><strong>Address 2</strong> — MAC of the <strong>transmitter</strong> over the radio. It's used to know <strong>whom to send the ACK to</strong>.</li>
-<li><strong>Address 3</strong> — MAC of the <strong>other end</strong> (the LAN's router, or the real source). <strong>It's the one acting as glue</strong>: without it the AP wouldn't know whom to forward to on the wire, and going down the host would believe everything comes from the AP.</li>
-<li><strong>Address 4</strong> — only in <strong>ad hoc</strong> / between APs of a distribution system. Not used in infrastructure mode.</li>
+<li><strong>Address 1</strong>: MAC of the <strong>immediate receiver</strong> over the radio (the AP, going up; the host, going down).</li>
+<li><strong>Address 2</strong>: MAC of the <strong>transmitter</strong> over the radio. It's used to know <strong>whom to send the ACK to</strong>.</li>
+<li><strong>Address 3</strong>: MAC of the <strong>other end</strong> (the LAN's router, or the real source). <strong>It's the one acting as glue</strong>: without it the AP wouldn't know whom to forward to on the wire, and going down the host would believe everything comes from the AP.</li>
+<li><strong>Address 4</strong>: only in <strong>ad hoc</strong> / between APs of a distribution system. Not used in infrastructure mode.</li>
 </ul>
-<p>Other fields: <strong>Duration</strong> (how long the transmission will last — it's what feeds the others' <strong>NAV</strong>), <strong>Seq control</strong> (sequence number, to detect duplicates when retransmitting after a lost ACK) and <strong>CRC</strong>.</p>
+<p>Other fields: <strong>Duration</strong> (how long the transmission will last, it's what feeds the others' <strong>NAV</strong>), <strong>Seq control</strong> (sequence number, to detect duplicates when retransmitting after a lost ACK) and <strong>CRC</strong>.</p>
 <span class="tip">A fact to avoid confusion: people often say "the 802.11 frame has 4 addresses" because the <em>format</em> provides for them, but in the <strong>infrastructure mode you use every day there are 3</strong>.</span>`,
     },
     {
@@ -157,9 +157,9 @@ export const WIRELESS: Section = {
       html: `
 <p>The problem: a device <strong>leaves its network</strong> but wants to keep receiving packets addressed to its usual address. The players:</p>
 <ul>
-<li><strong>Home network / home address</strong>: the mobile's network and <strong>permanent IP</strong> — the one the world knows and that never changes.</li>
+<li><strong>Home network / home address</strong>: the mobile's network and <strong>permanent IP</strong>: the one the world knows and that never changes.</li>
 <li><strong>Foreign network</strong>: the network it's visiting now.</li>
-<li><strong>COA (care-of address)</strong>: the <strong>temporary IP</strong> it gets in the visited network — it says "where it is" right now.</li>
+<li><strong>COA (care-of address)</strong>: the <strong>temporary IP</strong> it gets in the visited network. It says "where it is" right now.</li>
 <li><strong>Home Agent</strong>: an entity in the home network that <strong>intercepts</strong> what arrives for the home address and forwards it. <strong>Foreign Agent</strong>: an entity in the visited network that receives and <strong>delivers</strong> to the mobile.</li>
 </ul>
 <p>Two strategies for getting the data there (see both in the diagram with the toggle):</p>
@@ -171,7 +171,7 @@ export const WIRELESS: Section = {
 <h4>Mobile IP in concrete terms (§7.6.2)</h4>
 <p>It was standardized more than 20 years ago (<strong>RFC 5944</strong> for IPv4; Mobile IPv6 applies the same principles) but <strong>was hardly ever deployed</strong>: real mobility was solved by cellular networks, and at home or at the office WiFi is enough. It's still studied because it implements the same principles. It has three pieces:</p>
 <ul>
-<li><strong>Agent discovery</strong>: the foreign agent <strong>advertises its services</strong> to the mobile arriving on its network — giving it a care-of-address, registering it with its home agent and forwarding datagrams to it.</li>
+<li><strong>Agent discovery</strong>: the foreign agent <strong>advertises its services</strong> to the mobile arriving on its network. Giving it a care-of-address, registering it with its home agent and forwarding datagrams to it.</li>
 <li><strong>Registration with the home agent</strong>: the mobile (or the foreign agent) <strong>registers and deregisters the COA</strong> with the home agent. That way the home agent always knows where it is.</li>
 <li><strong>Indirect routing of datagrams</strong>: how the home agent forwards datagrams to the mobile, with <strong>tunneling</strong>, and how errors are handled.</li>
 </ul>
@@ -194,14 +194,14 @@ export const WIRELESS: Section = {
 <p>From that comes a counter-intuitive but central consequence: <strong>smaller cells = more total capacity</strong>, because the spectrum is reused more times. That's why in dense areas antennas are every few blocks, and why <strong>5G</strong> uses lots of small cells.</p>
 <p>Within each cell the channel must be shared among users, with the same multiple-access families from the link chapter: <strong>combined FDMA/TDMA</strong>, and in 3G <strong>CDMA</strong> (each user transmits with a different code over the same band).</p>
 <h4>4G/LTE architecture: the EPC core</h4>
-<p><strong>LTE is all-IP</strong>: from the base station inwards <strong>everything is IP</strong>, even voice (VoLTE). And its core (the <strong>EPC</strong>) explicitly separates <strong>control</strong> from <strong>data</strong> — the same idea as SDN:</p>
+<p><strong>LTE is all-IP</strong>: from the base station inwards <strong>everything is IP</strong>, even voice (VoLTE). And its core (the <strong>EPC</strong>) explicitly separates <strong>control</strong> from <strong>data</strong>: the same idea as SDN:</p>
 <ul>
-<li><strong>UE</strong> (User Equipment) — your phone.</li>
-<li><strong>eNodeB</strong> — the LTE base station. It's <strong>the only wireless segment</strong> in the whole chain; from there on it's a wired IP network. It handles the radio, user scheduling and coordinates handovers.</li>
-<li><strong>MME</strong> (Mobility Management Entity) — the <strong>control plane</strong>. It authenticates the user by querying the <strong>HSS</strong>, manages mobility and sets up the session's tunnels (<em>bearers</em>). <strong>It doesn't touch user data</strong>: it's pure signaling.</li>
-<li><strong>HSS</strong> (Home Subscriber Server) — the subscriber database: who you are, what plan you have, your authentication keys.</li>
-<li><strong>S-GW</strong> (Serving Gateway) — the <strong>anchor</strong> of the data plane. It's the fixed point that <strong>survives handovers</strong>: the base station changes, but the S-GW stays the same, and that's why the session doesn't drop.</li>
-<li><strong>PDN-GW</strong> (Packet Data Network Gateway) — the edge towards the Internet: it assigns the device's IP, acts as gateway and applies policies/billing.</li>
+<li><strong>UE</strong> (User Equipment): your phone.</li>
+<li><strong>eNodeB</strong>: the LTE base station. It's <strong>the only wireless segment</strong> in the whole chain; from there on it's a wired IP network. It handles the radio, user scheduling and coordinates handovers.</li>
+<li><strong>MME</strong> (Mobility Management Entity): the <strong>control plane</strong>. It authenticates the user by querying the <strong>HSS</strong>, manages mobility and sets up the session's tunnels (<em>bearers</em>). <strong>It doesn't touch user data</strong>: it's pure signaling.</li>
+<li><strong>HSS</strong> (Home Subscriber Server): the subscriber database: who you are, what plan you have, your authentication keys.</li>
+<li><strong>S-GW</strong> (Serving Gateway): the <strong>anchor</strong> of the data plane. It's the fixed point that <strong>survives handovers</strong>: the base station changes, but the S-GW stays the same, and that's why the session doesn't drop.</li>
+<li><strong>PDN-GW</strong> (Packet Data Network Gateway): the edge towards the Internet: it assigns the device's IP, acts as gateway and applies policies/billing.</li>
 </ul>
 <h4>Mobility in 4G/5G: the 4 steps (§7.6.1, Fig. 7.28)</h4>
 <p>The book's scenario: a passenger with a phone enters a <strong>visited</strong> network, starts watching a video and moves from one cell to another.</p>
@@ -228,7 +228,7 @@ export const WIRELESS: Section = {
 <ul>
 <li><strong>More capacity</strong>: new bands, including <strong>millimeter waves</strong> (lots of bandwidth but <strong>short range</strong> and poor wall penetration → you need lots of <em>small cells</em>).</li>
 <li><strong>Lower latency</strong>, aimed at applications that can't tolerate delay (industry, vehicles).</li>
-<li><strong>A microservices core</strong>: the monolithic EPC is replaced by virtualized network functions — the control/data separation goes deeper.</li>
+<li><strong>A microservices core</strong>: the monolithic EPC is replaced by virtualized network functions. The control/data separation goes deeper.</li>
 <li><strong>Network slicing</strong>: splitting the physical network into several <strong>virtual networks</strong> with different guarantees (a low-latency "slice" for cars, a high-bandwidth one for video), over the same infrastructure.</li>
 </ul>`,
     },

@@ -41,7 +41,7 @@ const COSTS = [
 
 const ES = {
   title: 'Causas y costos de la congestión (§3.6.1)',
-  caption: 'Movés la carga ofrecida y ves qué le pasa al throughput — las curvas de las Figs. 3.44, 3.46 y 3.48.',
+  caption: 'Movés la carga ofrecida y ves qué le pasa al throughput: las curvas de las Figs. 3.44, 3.46 y 3.48.',
   mode: 'Escenario',
   variant: 'Variante',
   scs: ['1 · Buffer infinito', '2 · Buffer finito', '3 · Multisalto'],
@@ -60,7 +60,7 @@ const ES = {
   delay: 'demora',
   delayLegend: 'demora (crece sin cota en R/2)',
   delays: ['∞ (la cola crece sin límite)', 'baja', 'moderada', 'alta', 'enorme'],
-  costsHead: 'Los costos de la congestión — los que aparecen en este escenario se encienden',
+  costsHead: 'Los costos de la congestión: los que aparecen en este escenario se encienden',
   costs: COSTS.map((c) => c.t),
   s1: '<strong>Escenario 1</strong> (Figs. 3.43–3.44): A y B comparten un enlace de capacidad <strong>R</strong> a través de un router con <strong>buffer infinito</strong>, sin retransmisiones. Hasta <strong>R/2</strong> todo lo que entra sale: el throughput es igual a la tasa de envío. Pero fijate la curva roja: <strong>a medida que te acercás a R/2 la demora se dispara</strong>. Aun en el caso ideal, operar cerca de la capacidad tiene un costo: <strong>colas enormes</strong>.',
   s1Over: 'Pasaste <strong>R/2</strong>: el throughput <strong>se clava en R/2</strong> (el enlace se reparte entre dos conexiones) y la cola <strong>crece sin límite</strong> → demora infinita. Mandar más rápido no sirve para nada: solo agranda la cola.',
@@ -74,7 +74,7 @@ const ES = {
 
 const EN: typeof ES = {
   title: 'Causes and costs of congestion (§3.6.1)',
-  caption: 'Move the offered load and see what happens to the throughput — the curves of Figs. 3.44, 3.46 and 3.48.',
+  caption: 'Move the offered load and see what happens to the throughput: the curves of Figs. 3.44, 3.46 and 3.48.',
   mode: 'Scenario',
   variant: 'Variant',
   scs: ['1 · Infinite buffer', '2 · Finite buffer', '3 · Multihop'],
@@ -93,7 +93,7 @@ const EN: typeof ES = {
   delay: 'delay',
   delayLegend: 'delay (grows without bound at R/2)',
   delays: ['∞ (the queue grows without limit)', 'low', 'moderate', 'high', 'huge'],
-  costsHead: 'The costs of congestion — the ones that show up in this scenario light up',
+  costsHead: 'The costs of congestion: the ones that show up in this scenario light up',
   costs: [
     'Huge queuing delays as you approach the link capacity',
     'Retransmissions are needed to make up for packets dropped because the buffer was full',

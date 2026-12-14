@@ -92,7 +92,7 @@ const ES = {
   rule: { ss: 'cwnd se DUPLICA cada RTT', ca: 'cwnd suma +1 MSS cada RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
   note: {
     ss: 'los saltos se agrandan: +1, +2, +4, +8… hasta chocar ssthresh.',
-    ca: 'saltos siempre iguales de +1 — la subida "aditiva" del AIMD.',
+    ca: 'saltos siempre iguales de +1: la subida "aditiva" del AIMD.',
     timeout: 'Tahoe y Reno reaccionan igual al timeout: reinician en 1 (slow start).',
     half: 'la bajada "multiplicativa" del AIMD: a la mitad.',
   },
@@ -126,7 +126,7 @@ const EN: typeof ES = {
   rule: { ss: 'cwnd DOUBLES every RTT', ca: 'cwnd adds +1 MSS every RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
   note: {
     ss: 'the jumps grow: +1, +2, +4, +8… until hitting ssthresh.',
-    ca: 'always equal jumps of +1 — the "additive" increase of AIMD.',
+    ca: 'always equal jumps of +1: the "additive" increase of AIMD.',
     timeout: 'Tahoe and Reno react the same way to a timeout: they restart at 1 (slow start).',
     half: 'the "multiplicative" decrease of AIMD: cut in half.',
   },
@@ -419,7 +419,7 @@ export class CwndChart implements OnDestroy {
     if (this.done()) return t.done;
     const k = this.growthKind();
     const phase = k === 'ss' ? t.phaseSs : k === 'ca' ? t.phaseCa : t.phaseDrop;
-    return lastEvent ? lastEvent + ' — ' + phase : phase;
+    return lastEvent ? lastEvent + ': ' + phase : phase;
   });
 
   xPos(i: number): number {

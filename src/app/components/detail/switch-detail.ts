@@ -37,7 +37,7 @@ const FRAME_BC = 'trama · src BB:…:22 → dst CC:…:33';
 const STEPS: SwStep[] = [
   {
     cards: [{ from: A, to: A, text: FRAME_AC }], rows: 0, static: true,
-    msg: '<strong>Host A</strong> (MAC AA:…:11, puerto 1) quiere mandarle una trama a <strong>C</strong>. La tabla del switch está <strong>VACÍA</strong>: recién enchufado, cero configuración — es <em>plug and play</em>.',
+    msg: '<strong>Host A</strong> (MAC AA:…:11, puerto 1) quiere mandarle una trama a <strong>C</strong>. La tabla del switch está <strong>VACÍA</strong>: recién enchufado, cero configuración. Es <em>plug and play</em>.',
   },
   {
     cards: [{ from: A, to: SW, text: FRAME_AC }], rows: 0,
@@ -57,7 +57,7 @@ const STEPS: SwStep[] = [
   },
   {
     cards: [{ from: C, to: C, text: FRAME_AC }], rows: 1, static: true,
-    msg: '<strong>C</strong> reconoce su MAC y procesa la trama. <strong>B</strong> también la recibió, vio que no era para ella y la <strong>descartó</strong> — tráfico desperdiciado, pero el protocolo funciona.',
+    msg: '<strong>C</strong> reconoce su MAC y procesa la trama. <strong>B</strong> también la recibió, vio que no era para ella y la <strong>descartó</strong>: tráfico desperdiciado, pero el protocolo funciona.',
   },
   {
     cards: [{ from: C, to: C, text: FRAME_CA }], rows: 1, static: true,
@@ -102,11 +102,11 @@ const ES = {
   port: 'puerto',
   swSub: 'capa 2 · transparente',
   tableHead: 'Tabla del switch',
-  empty: '(vacía — el switch acaba de encenderse)',
+  empty: '(vacía, el switch acaba de encenderse)',
   aging: 'las entradas expiran solas (aging)',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí (filtrado) · destino por el MISMO puerto → descarta · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO — lo "convierte" en hub y permite sniffear.',
+  done: '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí (filtrado) · destino por el MISMO puerto → descarta · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO. Lo "convierte" en hub y permite sniffear.',
   idle: 'Presioná Reproducir y mirá la tabla de la derecha: arranca vacía y se completa sola, mirando la MAC ORIGEN de cada trama.',
 };
 
@@ -117,7 +117,7 @@ const EN: typeof ES = {
   port: 'port',
   swSub: 'layer 2 · transparent',
   tableHead: 'Switch table',
-  empty: '(empty — the switch was just powered on)',
+  empty: '(empty, the switch was just powered on)',
   aging: 'entries expire on their own (aging)',
   words: {
     [FRAME_AC]: 'frame · src AA:…:11 → dst CC:…:33',
@@ -126,11 +126,11 @@ const EN: typeof ES = {
     'copia →': 'copy →',
   },
   steps: [
-    '<strong>Host A</strong> (MAC AA:…:11, port 1) wants to send a frame to <strong>C</strong>. The switch table is <strong>EMPTY</strong>: just plugged in, zero configuration — it is <em>plug and play</em>.',
+    '<strong>Host A</strong> (MAC AA:…:11, port 1) wants to send a frame to <strong>C</strong>. The switch table is <strong>EMPTY</strong>: just plugged in, zero configuration. It is <em>plug and play</em>.',
     'The frame enters through <strong>port 1</strong>.',
     '<strong>SELF-LEARNING</strong>: the switch looks at the <strong>SOURCE MAC</strong> and writes in its table: "AA:…:11 lives on port 1" (with a timestamp, for <em>aging</em>). It learns by watching the traffic go by.',
     'The <strong>DESTINATION</strong> MAC (CC:…:33) is <strong>NOT</strong> in the table → <strong>FLOODING</strong>: it forwards out of ALL ports except the incoming one. That’s the price of not knowing.',
-    '<strong>C</strong> recognizes its MAC and processes the frame. <strong>B</strong> also received it, saw it wasn’t for it and <strong>discarded</strong> it — wasted traffic, but the protocol works.',
+    '<strong>C</strong> recognizes its MAC and processes the frame. <strong>B</strong> also received it, saw it wasn’t for it and <strong>discarded</strong> it: wasted traffic, but the protocol works.',
     'C replies to A: it builds its own frame with <strong>src CC:…:33 → dst AA:…:11</strong>.',
     'The reply enters through <strong>port 3</strong>.',
     'A double move: it <strong>LEARNS</strong> "CC:…:33 → port 3" (a new row) and <strong>LOOKS UP</strong> the destination AA:…:11 → it’s in the table! → port 1.',
@@ -139,7 +139,7 @@ const EN: typeof ES = {
     'It learns "BB:…:22 → port 2" and finds CC:…:33 → port 3. <strong>Table complete</strong>: from now on, all traffic between these hosts goes direct, with no flooding.',
     'Direct delivery to C. The switch “trained” itself, just watching frames go by.',
   ],
-  done: '<strong>The 3 cases</strong>: destination in the table on ANOTHER port → forward only there (filtering) · destination on the SAME port → discard · not there → flood. <strong>Security</strong>: if an attacker floods the table with fake MACs until it overflows, the switch floods EVERYTHING — it “turns” it into a hub and allows sniffing.',
+  done: '<strong>The 3 cases</strong>: destination in the table on ANOTHER port → forward only there (filtering) · destination on the SAME port → discard · not there → flood. <strong>Security</strong>: if an attacker floods the table with fake MACs until it overflows, the switch floods EVERYTHING. It “turns” it into a hub and allows sniffing.',
   idle: 'Press Play and watch the table on the right: it starts empty and fills itself, looking at the SOURCE MAC of each frame.',
 };
 

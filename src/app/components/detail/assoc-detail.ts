@@ -47,7 +47,7 @@ const PASSIVE: AStep[] = [
   },
   {
     msgs: [{ from: 'host', to: 'ap1', text: 'Association Request' }], found: ['ap1', 'ap6'], chosen: 'ap1',
-    msg: 'Le manda un <strong>Association Request</strong> al AP elegido. (Si la red tiene seguridad, antes/después va la <strong>autenticación</strong> — WPA2/WPA3, que está en la sección de Seguridad.)',
+    msg: 'Le manda un <strong>Association Request</strong> al AP elegido. (Si la red tiene seguridad, antes/después va la <strong>autenticación</strong>, WPA2/WPA3, que está en la sección de Seguridad.)',
   },
   {
     msgs: [{ from: 'ap1', to: 'host', text: 'Association Response', color: 'var(--st-ok)' }], found: ['ap1', 'ap6'], chosen: 'ap1', assoc: true,
@@ -110,7 +110,7 @@ const ES = {
   words: {} as Record<string, string>,
   passiveSteps: PASSIVE.map((s) => s.msg),
   activeSteps: ACTIVE.map((s) => s.msg),
-  passiveDone: '<strong>Pasivo</strong>: el host solo escucha beacons — no gasta transmisión, pero <strong>tarda más</strong> (hay que esperar el beacon de cada canal). Probá el <strong>Activo</strong> para ver la diferencia.',
+  passiveDone: '<strong>Pasivo</strong>: el host solo escucha beacons, no gasta transmisión, pero <strong>tarda más</strong> (hay que esperar el beacon de cada canal). Probá el <strong>Activo</strong> para ver la diferencia.',
   activeDone: '<strong>Activo vs pasivo</strong>: activo = el host <strong>manda probe requests</strong> y los APs contestan → descubrimiento <strong>rápido</strong>, a costa de batería y de ocupar el canal. Pasivo = solo escucha beacons → <strong>lento pero silencioso</strong>. La asociación y el DHCP son iguales en ambos.',
   idle: 'Presioná Reproducir: mirá cómo el host descubre los APs, elige uno, se asocia y recién ahí pide IP por DHCP.',
 };
@@ -138,7 +138,7 @@ const EN: typeof ES = {
     '<strong>PASSIVE scanning</strong>: the APs periodically send <strong>beacons</strong> on their channel, announcing their SSID and their MAC. The host <strong>only listens</strong>, without transmitting anything.',
     'The beacon from the <strong>other AP</strong> arrives too. The host builds a <strong>list of available APs</strong> with the signal strength it receives from each one.',
     'The host <strong>chooses</strong>: normally the one with the <strong>strongest signal</strong> (RSSI). Here <strong>AP-1</strong> wins, since it is closer. (The criterion is decided by the operating system, not by the standard.)',
-    'It sends an <strong>Association Request</strong> to the chosen AP. (If the network is secured, <strong>authentication</strong> goes before/after — WPA2/WPA3, which is in the Security section.)',
+    'It sends an <strong>Association Request</strong> to the chosen AP. (If the network is secured, <strong>authentication</strong> goes before/after, WPA2/WPA3, which is in the Security section.)',
     'The AP replies with an <strong>Association Response</strong>. From here on the host is <strong>associated</strong>: the AP will relay its frames to/from the wired LAN.',
     'Associated now (layer 2), it is still missing <strong>layer 3</strong>: it runs <strong>DHCP</strong> through the AP to get an <strong>IP, mask, gateway and DNS</strong>.',
     '<strong>Ready to browse</strong>: associated at layer 2 + an IP at layer 3. The full sequence: <strong>scanning → (authentication) → association → DHCP</strong>.',
@@ -151,7 +151,7 @@ const EN: typeof ES = {
     'From here on it is <strong>identical to passive</strong>: an <strong>Association Request</strong> to the chosen AP.',
     '<strong>Association Response</strong> → associated. Then <strong>DHCP</strong> for the IP, same as in passive.',
   ],
-  passiveDone: '<strong>Passive</strong>: the host only listens to beacons — it spends nothing on transmitting, but it <strong>takes longer</strong> (it has to wait for each channel’s beacon). Try <strong>Active</strong> to see the difference.',
+  passiveDone: '<strong>Passive</strong>: the host only listens to beacons. It spends nothing on transmitting, but it <strong>takes longer</strong> (it has to wait for each channel’s beacon). Try <strong>Active</strong> to see the difference.',
   activeDone: '<strong>Active vs passive</strong>: active = the host <strong>sends probe requests</strong> and the APs answer → <strong>fast</strong> discovery, at the cost of battery and channel time. Passive = it only listens to beacons → <strong>slow but silent</strong>. Association and DHCP are the same in both.',
   idle: 'Press Play: watch how the host discovers the APs, picks one, associates and only then asks for an IP via DHCP.',
 };

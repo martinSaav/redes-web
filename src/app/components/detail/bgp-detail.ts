@@ -72,7 +72,7 @@ const STEPS: BStep[] = [
   {
     hops: [{ from: 'as2', to: 'r1a', text: 'AS-PATH: AS2 AS4' }],
     learn: 'as2',
-    msg: 'AS2 aprendió la ruta de un <strong>CLIENTE</strong> (AS4). Regla de oro Gao-Rexford: las rutas de cliente se anuncian a <strong>TODOS</strong> (peers y proveedores) — mandar tráfico hacia un cliente <strong>da plata</strong>. Así AS2 se la anuncia a su peer AS1 (entra por el router 1a). AS-PATH = <code>AS2 AS4</code>.',
+    msg: 'AS2 aprendió la ruta de un <strong>CLIENTE</strong> (AS4). Regla de oro Gao-Rexford: las rutas de cliente se anuncian a <strong>TODOS</strong> (peers y proveedores). Mandar tráfico hacia un cliente <strong>da plata</strong>. Así AS2 se la anuncia a su peer AS1 (entra por el router 1a). AS-PATH = <code>AS2 AS4</code>.',
   },
   {
     hops: [{ from: 'as3', to: 'r1b', text: 'AS-PATH: AS3 AS4' }],
@@ -134,7 +134,7 @@ const ES = {
     'Preferencia: cliente &gt; peer &gt; proveedor → AS-PATH corto → <b>hot-potato</b> (IGP mínimo)',
   ],
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>El paquete sale por 1b</strong> (hot-potato, IGP 4). Dos ideas que caen SIEMPRE en el oral: (1) BGP no busca el camino más corto sino el que las <strong>políticas comerciales</strong> permiten — por eso el enlace AS2–AS3 “existe” pero no transporta tráfico de AS1; (2) ante empate, <strong>papa caliente</strong>: cada AS se saca el paquete de encima por su salida más barata (IGP), lo que puede dar rutas globalmente asimétricas.',
+  done: '<strong>El paquete sale por 1b</strong> (hot-potato, IGP 4). Dos ideas que caen SIEMPRE en el oral: (1) BGP no busca el camino más corto sino el que las <strong>políticas comerciales</strong> permiten. Por eso el enlace AS2–AS3 “existe” pero no transporta tráfico de AS1; (2) ante empate, <strong>papa caliente</strong>: cada AS se saca el paquete de encima por su salida más barata (IGP), lo que puede dar rutas globalmente asimétricas.',
   idle: 'Presioná Reproducir: seguí cómo se propaga el prefijo 138.16/16 según quién es cliente/peer, y cómo AS1 elige por dónde salir.',
 };
 
@@ -165,13 +165,13 @@ const EN: typeof ES = {
   steps: [
     'Scenario: <strong>AS4</strong> owns the prefix <strong>138.16.0.0/16</strong>. Business relationships: AS4 is a <strong>customer</strong> ($) of AS2 and of AS3; AS1–AS2, AS1–AS3 and AS2–AS3 are <strong>peers</strong> (=). The question: which way does AS1 send a packet to 138.16.x.x?',
     'AS4 <strong>advertises its prefix to its providers</strong> AS2 and AS3. Base rule: you always tell your provider the networks you can reach (starting with your own).',
-    'AS2 learned the route from a <strong>CUSTOMER</strong> (AS4). Gao-Rexford golden rule: customer routes are advertised to <strong>EVERYONE</strong> (peers and providers) — sending traffic towards a customer <strong>makes money</strong>. So AS2 advertises it to its peer AS1 (it enters through router 1a). AS-PATH = <code>AS2 AS4</code>.',
+    'AS2 learned the route from a <strong>CUSTOMER</strong> (AS4). Gao-Rexford golden rule: customer routes are advertised to <strong>EVERYONE</strong> (peers and providers). Sending traffic towards a customer <strong>makes money</strong>. So AS2 advertises it to its peer AS1 (it enters through router 1a). AS-PATH = <code>AS2 AS4</code>.',
     'AS3 does the same: it advertises its customer AS4’s route to its peer AS1 (it enters through 1b). Now <strong>AS1 has TWO routes</strong> to the same prefix: via AS2 (through 1a) and via AS3 (through 1b). AS-PATH = <code>AS3 AS4</code>.',
     'The business “hole”: AS2 does <strong>NOT</strong> re-advertise to AS1 the routes it learns from its <strong>peer</strong> AS3 (nor the other way round). Peer/provider routes are advertised <strong>to customers only</strong>. That’s why the physical path AS1→AS2→AS3→AS4 <strong>exists but not commercially</strong>: nobody provides free transit for a peer.',
     'AS1 breaks the tie. Both routes have an <strong>AS-PATH of length 2</strong> (a tie) and the same local preference. So <strong>hot-potato</strong> routing kicks in: pick the exit point (egress) with the <strong>lowest intra-domain (IGP) cost</strong>. Costs: to 1a = <strong>10</strong>, to 1b = <strong>4</strong>.',
     'Egress <strong>1b (IGP 4)</strong> wins. “Hot potato”: <strong>get the packet out of MY network as soon as possible</strong>, even if beyond AS1 the total path ends up longer. The packet leaves via AS3 → AS4. The decision looks at <em>its own cost</em>, not the global one.',
   ],
-  done: '<strong>The packet leaves through 1b</strong> (hot-potato, IGP 4). Two ideas that ALWAYS come up in the oral exam: (1) BGP doesn’t look for the shortest path but for the one the <strong>business policies</strong> allow — that’s why the AS2–AS3 link “exists” but doesn’t carry AS1’s traffic; (2) on a tie, <strong>hot potato</strong>: each AS gets rid of the packet through its cheapest exit (IGP), which can produce globally asymmetric routes.',
+  done: '<strong>The packet leaves through 1b</strong> (hot-potato, IGP 4). Two ideas that ALWAYS come up in the oral exam: (1) BGP doesn’t look for the shortest path but for the one the <strong>business policies</strong> allow. That’s why the AS2–AS3 link “exists” but doesn’t carry AS1’s traffic; (2) on a tie, <strong>hot potato</strong>: each AS gets rid of the packet through its cheapest exit (IGP), which can produce globally asymmetric routes.',
   idle: 'Press Play: follow how the prefix 138.16/16 propagates depending on who is a customer/peer, and how AS1 picks its exit.',
 };
 

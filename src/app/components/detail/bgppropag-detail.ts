@@ -73,11 +73,11 @@ const STEPS: PStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'BGP: propagación del anuncio y el AS-PATH creciendo',
-  caption: 'Un prefijo viajando entre ASes — cada frontera prepende un ASN, y el AS-PATH corto gana.',
+  caption: 'Un prefijo viajando entre ASes: cada frontera prepende un ASN, y el AS-PATH corto gana.',
   tableHead: 'Mejor ruta a 138.16/16 por AS',
   via: 'vía',
   empty: '(nadie aprendió el prefijo todavía)',
-  viaHint: '<b>vía</b> = AS vecino (próximo salto) por el que se llega — el 1er ASN del AS-PATH. Mismo sentido que en el otro diagrama de BGP.',
+  viaHint: '<b>vía</b> = AS vecino (próximo salto) por el que se llega: el 1er ASN del AS-PATH. Mismo sentido que en el otro diagrama de BGP.',
   decHead: 'Selección de ruta (orden)',
   decision: [
     'local-preference (política) más alta',
@@ -93,11 +93,11 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'BGP: advertisement propagation and the growing AS-PATH',
-  caption: 'A prefix traveling between ASes — each border prepends an ASN, and the shortest AS-PATH wins.',
+  caption: 'A prefix traveling between ASes: each border prepends an ASN, and the shortest AS-PATH wins.',
   tableHead: 'Best route to 138.16/16 per AS',
   via: 'via',
   empty: '(nobody has learned the prefix yet)',
-  viaHint: '<b>via</b> = the neighbor AS (next hop) it is reached through — the 1st ASN of the AS-PATH. Same meaning as in the other BGP diagram.',
+  viaHint: '<b>via</b> = the neighbor AS (next hop) it is reached through: the 1st ASN of the AS-PATH. Same meaning as in the other BGP diagram.',
   decHead: 'Route selection (in order)',
   decision: [
     'highest local-preference (policy)',

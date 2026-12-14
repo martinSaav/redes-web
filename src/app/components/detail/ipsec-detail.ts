@@ -55,7 +55,7 @@ const TUNNEL_STEPS: IStep[] = [
   },
   {
     from: A, to: GW1, chips: CLEAR,
-    msg: 'El host A manda un datagrama común hacia 10.2.0.9. <strong>Dentro de la sede viaja EN CLARO</strong> — la confianza es interna; A ni sabe que existe IPsec.',
+    msg: 'El host A manda un datagrama común hacia 10.2.0.9. <strong>Dentro de la sede viaja EN CLARO</strong>: la confianza es interna; A ni sabe que existe IPsec.',
   },
   {
     from: GW1, to: GW1, chips: TUNNELED, static: true, saFlash: true,
@@ -82,7 +82,7 @@ const TRANSPORT_STEPS: IStep[] = [
   },
   {
     from: A, to: A, chips: TRANSPORTED, static: true, saFlash: true,
-    msg: 'A encapsula: se cifra <strong>SOLO el payload</strong> (TCP + datos) y se inserta el header ESP. El <strong>header IP ORIGINAL queda visible</strong> — hace falta para rutear hasta B.',
+    msg: 'A encapsula: se cifra <strong>SOLO el payload</strong> (TCP + datos) y se inserta el header ESP. El <strong>header IP ORIGINAL queda visible</strong>: hace falta para rutear hasta B.',
   },
   {
     from: A, to: B, chips: TRANSPORTED,
@@ -147,7 +147,7 @@ const EN: typeof ES = {
   },
   tunnelSteps: [
     'Two sites with <strong>private</strong> ranges (10.1/16 and 10.2/16) joined over the Internet. Before any data, <strong>IKE</strong> negotiated an <strong>SA</strong> (Security Association) between the gateways: a <strong>ONE-WAY</strong> "contract" with keys and algorithms, identified by its <strong>SPI</strong> (table →).',
-    'Host A sends an ordinary datagram to 10.2.0.9. <strong>Inside the site it travels IN THE CLEAR</strong> — trust is internal; A doesn’t even know IPsec exists.',
+    'Host A sends an ordinary datagram to 10.2.0.9. <strong>Inside the site it travels IN THE CLEAR</strong>: trust is internal; A doesn’t even know IPsec exists.',
     'The gateway <strong>encapsulates (TUNNEL mode)</strong>: the <strong>ENTIRE</strong> ORIGINAL datagram is encrypted and authenticated, and a <strong>NEW IP</strong> header (gateway → gateway) + the <strong>ESP</strong> header with the SPI are prepended. The internal IPs <strong>have vanished from view</strong>.',
     'It crosses the Internet: a sniffer in the middle sees only <strong>200.1.1.1 → 200.2.2.2</strong> and opaque bytes. Not who is talking inside, nor what they say. That IS the VPN.',
     'The destination gateway looks up <strong>SPI 0x1A2B</strong> in its SA database → gets the algorithms and keys; it <strong>checks integrity</strong> (ESP includes it), <strong>decrypts</strong> and decapsulates: the original datagram reappears.',
@@ -155,7 +155,7 @@ const EN: typeof ES = {
   ],
   transportSteps: [
     '<strong>TRANSPORT</strong> mode: the SA is <strong>host-to-host</strong> (A ↔ B directly, no gateways involved). Typical for protecting a specific flow between two machines.',
-    'A encapsulates: <strong>ONLY the payload</strong> (TCP + data) is encrypted and the ESP header is inserted. The <strong>ORIGINAL IP header stays visible</strong> — it is needed to route to B.',
+    'A encapsulates: <strong>ONLY the payload</strong> (TCP + data) is encrypted and the ESP header is inserted. The <strong>ORIGINAL IP header stays visible</strong>: it is needed to route to B.',
     'In transit, anyone can see <strong>WHO is talking</strong> (10.1.0.5 → 10.2.0.9: the real endpoints)… but not <strong>WHAT they say</strong>. Less metadata privacy than the tunnel, less overhead.',
     'B looks up the SPI, checks integrity and decrypts. Done: in transport mode the <strong>hosts do the work</strong>; in tunnel mode the <strong>gateways</strong> do it and the hosts don’t even notice.',
   ],

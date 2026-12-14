@@ -28,7 +28,7 @@ export const MACHETE: Section = {
 <li>HTTP is <strong>stateless</strong>; state = cookies. Conditional GET → <strong>304</strong>. HTTP/2 multiplexing; HTTP/3 over QUIC.</li>
 <li>SMTP = <strong>push</strong> (25, sending); IMAP/POP = <strong>pull</strong> (reading).</li>
 <li>DNS: UDP/53, root → TLD → authoritative, caching with TTL. Recursive (host→local) vs iterative (local→the rest). A/AAAA/NS/CNAME/MX.</li>
-<li>P2P <strong>self-scales</strong>: in C-S the term is N·F/u_s (linear in N); in P2P it's N·F/(u_s + Σu_i) — the denominator <strong>grows with N</strong>. BitTorrent: rarest first + tit-for-tat + optimistic unchoke.</li>
+<li>P2P <strong>self-scales</strong>: in C-S the term is N·F/u_s (linear in N); in P2P it's N·F/(u_s + Σu_i): the denominator <strong>grows with N</strong>. BitTorrent: rarest first + tit-for-tat + optimistic unchoke.</li>
 <li>CDN: enter-deep vs bring-home, redirection via <strong>DNS</strong> (CNAME → the CDN's DNS), anycast. <strong>DASH</strong>: the intelligence is in the CLIENT, over plain HTTP.</li>
 <li>HTTP/2 fixes HOL <em>in HTTP</em> but NOT <strong>TCP's HOL</strong> (one loss stalls every stream) → HTTP/3 over QUIC fixes that.</li>
 </ul>`,
@@ -51,7 +51,7 @@ export const MACHETE: Section = {
 </ul>`,
     },
     {
-      title: 'Network — data plane',
+      title: 'Network: data plane',
       html: `
 <ul>
 <li><strong>LPM</strong>: the longest prefix wins. CIDR → aggregation. Lookup with TCAM.</li>
@@ -65,11 +65,11 @@ export const MACHETE: Section = {
 <li>Router = 4 components: input ports · <strong>switching fabric</strong> · output ports · routing processor (the only one in the <em>control plane</em>).</li>
 <li><strong>Decentralized</strong> lookup: each port has its <em>shadow copy</em> of the table → decides in parallel, at line speed. <strong>Routing</strong> table (large, control) ≠ <strong>forwarding</strong> table (compact, data).</li>
 <li>Fabric: <strong>memory</strong> (2 trips over the bus → B/2) · <strong>bus</strong> (1 packet at a time) · <strong>crossbar</strong> (2N buses, parallel, <em>non-blocking</em> except same output).</li>
-<li><strong>HOL blocking</strong>: INPUT queues — the one at the front holds up those behind even when their output is free.</li>
+<li><strong>HOL blocking</strong>: INPUT queues. The one at the front holds up those behind even when their output is free.</li>
 </ul>`,
     },
     {
-      title: 'Network — control plane',
+      title: 'Network: control plane',
       html: `
 <ul>
 <li><strong>LS</strong> (Dijkstra, full map, converges fast) vs <strong>DV</strong> (Bellman-Ford, neighbors, count-to-infinity → partial poisoned reverse).</li>
@@ -104,7 +104,7 @@ export const MACHETE: Section = {
 <li>No CSMA/CD for <strong>2 reasons</strong>: your signal drowns out others', and the collision happens <strong>at the receiver</strong> (hidden terminal). Hence: CSMA/<strong>CA</strong> + <strong>explicit ACK</strong> (its absence = the only failure signal) + optional RTS/CTS.</li>
 <li>CSMA/CA cycle: listen → <strong>DIFS</strong> → <strong>random backoff that FREEZES</strong> if the channel gets busy (≠ Ethernet, which restarts) → transmit → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> on purpose: the ACK has priority.</li>
 <li><strong>NAV</strong> = <em>virtual carrier sensing</em>, fed by the Duration field. <strong>Hidden</strong> terminal (collides without knowing) vs <strong>exposed</strong> (stays quiet unnecessarily).</li>
-<li>802.11 frame: the format provides 4 addresses but in <strong>infrastructure mode 3 are used</strong> — addr1 radio receiver, addr2 transmitter (for the ACK), addr3 <strong>the other end</strong> (the air↔wire bridge). Addr4 only ad hoc.</li>
+<li>802.11 frame: the format provides 4 addresses but in <strong>infrastructure mode 3 are used</strong>. addr1 radio receiver, addr2 transmitter (for the ACK), addr3 <strong>the other end</strong> (the air↔wire bridge). Addr4 only ad hoc.</li>
 <li>Association: <strong>passive</strong> scanning (listen to beacons) vs <strong>active</strong> (probe request). Sequence: scanning → (auth) → association → <strong>DHCP</strong>. Non-overlapping channels at 2.4 GHz: <strong>1, 6, 11</strong>.</li>
 <li>Home address (permanent) vs <strong>COA</strong> (temporary). <strong>Indirect</strong> = everything via the home agent, which tunnels (<strong>triangle</strong> problem) vs <strong>direct</strong> = ask for the COA and send directly. Mobile IP.</li>
 <li>LTE all-IP: eNodeB (the only wireless part), <strong>MME</strong> (+HSS) = control, <strong>S-GW</strong> (anchor, survives handovers) / PDN-GW = data. Seamless handover: the target cell is prepared <strong>before</strong> letting go of the source. Smaller cells = <strong>more capacity</strong> (frequency reuse).</li>
@@ -126,7 +126,7 @@ export const MACHETE: Section = {
 <li>TLS: PMS → MS → 4 keys; nonces (between sessions) + sequence numbers (within); close-notify. 1.3 = 1-RTT + forward secrecy.</li>
 <li>IPsec: unidirectional SA (SPI); transport vs tunnel (VPN); AH vs ESP; IKE.</li>
 <li>WEP broken by its <strong>24-bit IV</strong> (repeats) + CRC-32 as "integrity" (linear, adjustable). WPA2/802.11i: 4 phases, <strong>four-way handshake</strong> (nonces → pairwise + group key), AES-CCMP. <strong>WPA3</strong> fixes <strong>KRACK</strong> with <strong>SAE</strong> (kills offline dictionary attacks) + forward secrecy. Careful: WPA protects <strong>only up to the AP</strong>, it doesn't replace TLS.</li>
-<li>Firewall: 3 goals; <strong>stateless</strong> (no memory → a forged packet with source port 80 + ACK <strong>gets through</strong>) vs <strong>stateful</strong> (connection table → <strong>drops</strong> it) vs proxy. <strong>DMZ</strong> between two firewalls: if the web server falls it stays <em>trapped</em> there. IDS alerts (passive) / IPS blocks (inline) — Snort; signature vs anomaly.</li>
+<li>Firewall: 3 goals; <strong>stateless</strong> (no memory → a forged packet with source port 80 + ACK <strong>gets through</strong>) vs <strong>stateful</strong> (connection table → <strong>drops</strong> it) vs proxy. <strong>DMZ</strong> between two firewalls: if the web server falls it stays <em>trapped</em> there. IDS alerts (passive) / IPS blocks (inline): Snort; signature vs anomaly.</li>
 </ul>`,
     },
   ],

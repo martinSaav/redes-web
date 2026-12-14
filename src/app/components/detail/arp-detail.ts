@@ -57,11 +57,11 @@ const STEPS: ArpStep[] = [
   },
   {
     cards: [{ from: A, to: A, text: 'cacheado' }], static: true, arpFilled: true,
-    msg: 'A <strong>cachea</strong> el mapeo en su tabla ARP (TTL ~20 min, con aging — mirá la tabla). Las próximas tramas al gateway salen sin preguntar. ARP es <strong>plug-and-play</strong>: la tabla se arma sola.',
+    msg: 'A <strong>cachea</strong> el mapeo en su tabla ARP (TTL ~20 min, con aging, mirá la tabla). Las próximas tramas al gateway salen sin preguntar. ARP es <strong>plug-and-play</strong>: la tabla se arma sola.',
   },
   {
     cards: [{ from: A, to: GW, text: 'trama → gateway' }], arpFilled: true, showFrame: 'gw',
-    msg: 'Ahora sí viaja la trama — mirá sus <strong>DOS destinos</strong> (tarjeta de abajo): <strong>MAC destino = gateway</strong> (capa 2, este enlace) pero <strong>IP destino = servidor remoto</strong> (capa 3, el viaje completo).',
+    msg: 'Ahora sí viaja la trama: mirá sus <strong>DOS destinos</strong> (tarjeta de abajo): <strong>MAC destino = gateway</strong> (capa 2, este enlace) pero <strong>IP destino = servidor remoto</strong> (capa 3, el viaje completo).',
   },
   {
     cards: [{ from: GW, to: SRV, text: 'trama NUEVA' }], arpFilled: true, showFrame: 'srv',
@@ -83,7 +83,7 @@ const ES = {
   nextHopMac: 'BB:07:… (próximo salto)',
   rewritten: '(reescrita por el router)',
   tableHead: 'Tabla ARP de A',
-  empty: '(vacía — nunca habló con el gateway)',
+  empty: '(vacía, nunca habló con el gateway)',
   foot: 'se llena sola (plug-and-play) y expira por aging · <strong>IP = dirección postal</strong> (jerárquica, rutea) / <strong>MAC = DNI</strong> (plana, local)',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
@@ -105,7 +105,7 @@ const EN: typeof ES = {
   nextHopMac: 'BB:07:… (next hop)',
   rewritten: '(rewritten by the router)',
   tableHead: 'A’s ARP table',
-  empty: '(empty — it has never talked to the gateway)',
+  empty: '(empty, it has never talked to the gateway)',
   foot: 'it fills itself (plug-and-play) and entries expire by aging · <strong>IP = postal address</strong> (hierarchical, routable) / <strong>MAC = national ID</strong> (flat, local)',
   words: {
     'IP destino: 93.184.216.34 (remota)': 'destination IP: 93.184.216.34 (remote)',
@@ -123,8 +123,8 @@ const EN: typeof ES = {
     'The switch <strong>floods</strong> the broadcast out of every port (and learns where A lives along the way). It reaches the gateway… and B too.',
     'B looks at the query: "192.168.1.1? that’s not me" → it <strong>discards it silently</strong>. Only the owner of the IP replies.',
     'The gateway replies by <strong>UNICAST</strong> (it already knows A’s MAC: it came in the query) with its own MAC.',
-    'A <strong>caches</strong> the mapping in its ARP table (TTL ~20 min, with aging — look at the table). The next frames to the gateway go out without asking. ARP is <strong>plug-and-play</strong>: the table builds itself.',
-    'Now the frame really travels — look at its <strong>TWO destinations</strong> (card below): <strong>destination MAC = gateway</strong> (layer 2, this link) but <strong>destination IP = remote server</strong> (layer 3, the whole trip).',
+    'A <strong>caches</strong> the mapping in its ARP table (TTL ~20 min, with aging, look at the table). The next frames to the gateway go out without asking. ARP is <strong>plug-and-play</strong>: the table builds itself.',
+    'Now the frame really travels: look at its <strong>TWO destinations</strong> (card below): <strong>destination MAC = gateway</strong> (layer 2, this link) but <strong>destination IP = remote server</strong> (layer 3, the whole trip).',
     'The router decapsulates, routes by IP, and <strong>resolves again with ARP</strong> on the next link: it builds a <strong>new frame</strong> with new MACs… and the <strong>SAME IPs</strong>.',
   ],
   done: '<strong>The subtle point they ALWAYS ask about</strong>: to leave the subnet you resolve the <strong>gateway</strong>’s MAC, not the final destination’s. Along the whole trip the <strong>IP doesn’t change</strong>; the <strong>MAC is rewritten on every link</strong>. ARP lives right at the seam between layer 2 and layer 3.',

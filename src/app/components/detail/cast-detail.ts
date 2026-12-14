@@ -51,19 +51,19 @@ const MODES: Record<CastId, CastMode> = {
     id: 'broadcast', label: 'Broadcast', dst: '255.255.255.255',
     recipients: [0, 1, 2, 3, 4, 5],
     intro: '<strong>Broadcast (1 → todos)</strong>: dirección especial que significa "<strong>TODOS los de la subred</strong>". Ej: el DHCP DISCOVER, o un ARP query (MAC FF:FF:FF:FF:FF:FF). No sale del dominio de broadcast local.',
-    send: 'El paquete llega a <strong>TODOS</strong> los hosts de la subred — lo quieran o no. Por eso no escala: un router NO reenvía broadcast (los aísla). <strong>IPv6 lo eliminó</strong>: usa multicast bien dirigido en su lugar.',
+    send: 'El paquete llega a <strong>TODOS</strong> los hosts de la subred: lo quieran o no. Por eso no escala: un router NO reenvía broadcast (los aísla). <strong>IPv6 lo eliminó</strong>: usa multicast bien dirigido en su lugar.',
   },
   multicast: {
     id: 'multicast', label: 'Multicast', dst: '224.1.1.1',
     recipients: [1, 2, 5], members: [1, 2, 5],
     intro: '<strong>Multicast (1 → grupo)</strong>: la dirección identifica un <strong>GRUPO</strong> (224.0.0.0/4 en IPv4, FF00::/8 en IPv6). Solo reciben los hosts que <strong>se suscribieron</strong> al grupo (IGMP). Ideal para streaming/IPTV a muchos a la vez.',
-    send: 'El paquete llega <strong>solo a los suscriptos</strong> al grupo (borde ámbar). El emisor manda UNA copia y la red la replica hacia los miembros — mucho más eficiente que N unicasts.',
+    send: 'El paquete llega <strong>solo a los suscriptos</strong> al grupo (borde ámbar). El emisor manda UNA copia y la red la replica hacia los miembros: mucho más eficiente que N unicasts.',
   },
   anycast: {
     id: 'anycast', label: 'Anycast', dst: '2001:db8::1 (compartida)',
     recipients: [2], replicas: [2, 3, 5], nearest: 2,
     intro: '<strong>Anycast (1 → el más cercano)</strong>: <strong>VARIOS hosts comparten la MISMA dirección</strong>. La red (por BGP) entrega al <strong>más cercano</strong>. Así funcionan los <strong>root servers de DNS</strong> (13 IPs, cientos de réplicas) y las CDNs.',
-    send: 'Aunque 3 réplicas tienen la misma IP, el paquete va al <strong>MÁS CERCANO</strong> (H2). Las otras réplicas comparten la dirección pero no reciben ESTE paquete — atienden a los clientes cercanos a ellas.',
+    send: 'Aunque 3 réplicas tienen la misma IP, el paquete va al <strong>MÁS CERCANO</strong> (H2). Las otras réplicas comparten la dirección pero no reciben ESTE paquete: atienden a los clientes cercanos a ellas.',
   },
 };
 
@@ -124,9 +124,9 @@ const EN: typeof ES = {
   },
   send: {
     unicast: 'The packet is routed to <strong>that single host</strong> (H3). The others never even notice. Simple and direct.',
-    broadcast: 'The packet reaches <strong>EVERY</strong> host on the subnet — whether they want it or not. That is why it does not scale: a router does NOT forward broadcast (it isolates them). <strong>IPv6 removed it</strong>: it uses well-targeted multicast instead.',
-    multicast: 'The packet reaches <strong>only the group’s subscribers</strong> (amber border). The sender sends ONE copy and the network replicates it toward the members — much more efficient than N unicasts.',
-    anycast: 'Although 3 replicas have the same IP, the packet goes to the <strong>NEAREST</strong> one (H2). The other replicas share the address but do not receive THIS packet — they serve the clients close to them.',
+    broadcast: 'The packet reaches <strong>EVERY</strong> host on the subnet: whether they want it or not. That is why it does not scale: a router does NOT forward broadcast (it isolates them). <strong>IPv6 removed it</strong>: it uses well-targeted multicast instead.',
+    multicast: 'The packet reaches <strong>only the group’s subscribers</strong> (amber border). The sender sends ONE copy and the network replicates it toward the members: much more efficient than N unicasts.',
+    anycast: 'Although 3 replicas have the same IP, the packet goes to the <strong>NEAREST</strong> one (H2). The other replicas share the address but do not receive THIS packet: they serve the clients close to them.',
   },
   idle: 'Pick a mode above and press Play. Notice how many hosts (and which ones) the packet reaches in each case.',
 };

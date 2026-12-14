@@ -42,7 +42,7 @@ const STEPS: TrStep[] = [
   },
   {
     from: R1, to: PC, text: 'ICMP Time Exceeded (tipo 11)', color: 'var(--st-dead)', line: 0,
-    msg: '<strong>ICMP Time Exceeded</strong> — y ese mensaje viene con la <strong>IP de R1</strong>. Traceroute mide el RTT y escribe la línea 1 en la terminal →',
+    msg: '<strong>ICMP Time Exceeded</strong>, y ese mensaje viene con la <strong>IP de R1</strong>. Traceroute mide el RTT y escribe la línea 1 en la terminal →',
   },
   {
     from: PC, to: R1, text: 'UDP :33435 · TTL=2',
@@ -74,7 +74,7 @@ const STEPS: TrStep[] = [
   },
   {
     from: DST, to: PC, text: 'ICMP Port Unreachable (tipo 3)', color: 'var(--st-ok)', line: 2,
-    msg: 'El destino responde <strong>ICMP Port Unreachable</strong> (tipo 3, código puerto) — una señal <strong>DISTINTA</strong> a Time Exceeded. Así traceroute sabe que llegó al final y corta.',
+    msg: 'El destino responde <strong>ICMP Port Unreachable</strong> (tipo 3, código puerto): una señal <strong>DISTINTA</strong> a Time Exceeded. Así traceroute sabe que llegó al final y corta.',
   },
 ];
 
@@ -87,27 +87,27 @@ const TERM_LINES = [
 const ES = {
   ...COMMON_ES,
   title: 'Traceroute en detalle: TTL + ICMP, con la terminal en vivo',
-  caption: 'Datagramas que mueren a propósito en cada salto — y la salida real que se va imprimiendo.',
+  caption: 'Datagramas que mueren a propósito en cada salto, y la salida real que se va imprimiendo.',
   yourPc: 'Tu PC',
   dest: 'Destino',
   closedPort: 'puerto UDP cerrado',
   cmd: '$ traceroute www.ejemplo.com',
-  complete: '— traza completa: 3 saltos —',
+  complete: 'traza completa: 3 saltos',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Ruta mapeada</strong> con TTL creciente + dos tipos de ICMP: <strong>Time Exceeded (11)</strong> en cada salto intermedio y <strong>Port Unreachable (3)</strong> como señal de llegada. El mismo ICMP da vida a <code>ping</code> (Echo request/reply, tipos 8/0). En la vida real se mandan 3 sondas por TTL — por eso ves 3 tiempos por línea.',
+  done: '<strong>Ruta mapeada</strong> con TTL creciente + dos tipos de ICMP: <strong>Time Exceeded (11)</strong> en cada salto intermedio y <strong>Port Unreachable (3)</strong> como señal de llegada. El mismo ICMP da vida a <code>ping</code> (Echo request/reply, tipos 8/0). En la vida real se mandan 3 sondas por TTL: por eso ves 3 tiempos por línea.',
   idle: 'Presioná Reproducir y mirá la terminal de la derecha: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Traceroute in detail: TTL + ICMP, with a live terminal',
-  caption: 'Datagrams that die on purpose at every hop — and the real output being printed as it goes.',
+  caption: 'Datagrams that die on purpose at every hop, and the real output being printed as it goes.',
   yourPc: 'Your PC',
   dest: 'Destination',
   closedPort: 'closed UDP port',
   cmd: '$ traceroute www.example.com',
-  complete: '— trace complete: 3 hops —',
+  complete: 'trace complete: 3 hops',
   words: {
     '$ traceroute www.ejemplo.com': '$ traceroute www.example.com',
     'ICMP Time Exceeded (tipo 11)': 'ICMP Time Exceeded (type 11)',
@@ -118,7 +118,7 @@ const EN: typeof ES = {
     'Traceroute wants to discover <strong>the route hop by hop</strong>. Its trick: send UDP datagrams (to an unlikely port, e.g. 33434) with an <strong>increasing TTL</strong>, and make them "die on purpose" at each router along the way.',
     'First datagram: <strong>TTL=1</strong>. Every router decrements the TTL by 1…',
     'R1 decrements: <strong>TTL=0 → it DISCARDS the datagram</strong>. But it doesn’t discard it silently: it notifies the source…',
-    '<strong>ICMP Time Exceeded</strong> — and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal →',
+    '<strong>ICMP Time Exceeded</strong>, and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal →',
     'Second datagram, <strong>TTL=2</strong>: this one survives R1…',
     '…R1 decrements it to 1 and forwards it…',
     '…and it dies at R2. Same mechanism: discard + ICMP notice.',
@@ -126,9 +126,9 @@ const EN: typeof ES = {
     'Third datagram, <strong>TTL=3</strong>…',
     '…it gets past R1 (TTL=2)…',
     '…gets past R2 (TTL=1) and <strong>REACHES the destination</strong>. But no process is listening on UDP port 33436…',
-    'The destination replies <strong>ICMP Port Unreachable</strong> (type 3, port code) — a <strong>DIFFERENT</strong> signal from Time Exceeded. That’s how traceroute knows it reached the end and stops.',
+    'The destination replies <strong>ICMP Port Unreachable</strong> (type 3, port code): a <strong>DIFFERENT</strong> signal from Time Exceeded. That’s how traceroute knows it reached the end and stops.',
   ],
-  done: '<strong>Route mapped</strong> with an increasing TTL + two kinds of ICMP: <strong>Time Exceeded (11)</strong> at every intermediate hop and <strong>Port Unreachable (3)</strong> as the arrival signal. The same ICMP powers <code>ping</code> (Echo request/reply, types 8/0). In real life 3 probes are sent per TTL — that’s why you see 3 times per line.',
+  done: '<strong>Route mapped</strong> with an increasing TTL + two kinds of ICMP: <strong>Time Exceeded (11)</strong> at every intermediate hop and <strong>Port Unreachable (3)</strong> as the arrival signal. The same ICMP powers <code>ping</code> (Echo request/reply, types 8/0). In real life 3 probes are sent per TTL: that’s why you see 3 times per line.',
   idle: 'Press Play and watch the terminal on the right: every ICMP that comes back prints a line, just like the real traceroute.',
 };
 

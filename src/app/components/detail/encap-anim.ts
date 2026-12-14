@@ -50,7 +50,7 @@ const STEPS: EncapStep[] = [
   {
     fromX: XA, toX: XA, layers: [],
     highlight: { device: 'a', layers: ['Aplicación'] },
-    msg: '<strong>Capa de aplicación</strong> del Host A: el navegador genera el <strong>MENSAJE</strong> — un GET HTTP. Ahora empieza a bajar por la pila.',
+    msg: '<strong>Capa de aplicación</strong> del Host A: el navegador genera el <strong>MENSAJE</strong>. Un GET HTTP. Ahora empieza a bajar por la pila.',
   },
   {
     fromX: XA, toX: XA, layers: ['tcp'], appear: 'tcp',
@@ -70,7 +70,7 @@ const STEPS: EncapStep[] = [
   {
     fromX: XA, toX: XSW, layers: ['tcp', 'ip', 'eth'], ethText: ETH_A, ipText: IP1,
     highlight: { device: 'sw', layers: ['Enlace'] },
-    msg: 'La trama viaja por el medio hasta el <strong>switch</strong>, que <strong>procesa solo hasta la capa de enlace</strong>: mira la MAC destino en su tabla y reenvía. <strong>Ni se entera</strong> de que adentro hay un datagrama IP — para él es carga opaca, y <strong>no toca las MACs</strong>.',
+    msg: 'La trama viaja por el medio hasta el <strong>switch</strong>, que <strong>procesa solo hasta la capa de enlace</strong>: mira la MAC destino en su tabla y reenvía. <strong>Ni se entera</strong> de que adentro hay un datagrama IP: para él es carga opaca, y <strong>no toca las MACs</strong>.',
   },
   {
     fromX: XSW, toX: XRA, layers: ['tcp', 'ip', 'eth'], ethText: ETH_A, ipText: IP1,
@@ -80,7 +80,7 @@ const STEPS: EncapStep[] = [
   {
     fromX: XRA, toX: XRA, layers: ['tcp', 'ip'], ipText: IP2,
     highlight: { device: 'ra', layers: ['Red'] },
-    msg: 'La <strong>capa de red</strong> de router A abre el <strong>DATAGRAMA</strong>: hace el <strong>lookup por LPM</strong> en su tabla de reenvío, <strong>decrementa el TTL (64 → 63)</strong> y recalcula el checksum. La <strong>IP destino NO cambia</strong> — el router es solo un salto.',
+    msg: 'La <strong>capa de red</strong> de router A abre el <strong>DATAGRAMA</strong>: hace el <strong>lookup por LPM</strong> en su tabla de reenvío, <strong>decrementa el TTL (64 → 63)</strong> y recalcula el checksum. La <strong>IP destino NO cambia</strong>: el router es solo un salto.',
   },
   {
     fromX: XRA, toX: XRA, layers: ['tcp', 'ip', 'eth'], appear: 'eth', ethText: ETH_WAN, ipText: IP2,
@@ -95,7 +95,7 @@ const STEPS: EncapStep[] = [
   {
     fromX: XRB, toX: XRB, layers: ['tcp', 'ip'], ipText: IP3,
     highlight: { device: 'rb', layers: ['Red'] },
-    msg: 'La <strong>capa de red</strong> de router B abre el <strong>DATAGRAMA</strong>: otro <strong>lookup por LPM</strong> y <strong>decrementa el TTL de nuevo (63 → 62)</strong> — cada router que atraviesa lo baja en 1. La IP destino sigue intacta.',
+    msg: 'La <strong>capa de red</strong> de router B abre el <strong>DATAGRAMA</strong>: otro <strong>lookup por LPM</strong> y <strong>decrementa el TTL de nuevo (63 → 62)</strong>. Cada router que atraviesa lo baja en 1. La IP destino sigue intacta.',
   },
   {
     fromX: XRB, toX: XRB, layers: ['tcp', 'ip', 'eth'], appear: 'eth', ethText: ETH_B, ipText: IP3,
@@ -161,7 +161,7 @@ const ES = {
   names: { eth: 'trama', ip: 'datagrama', tcp: 'segmento', msg: 'mensaje' },
   steps: STEPS.map((s) => s.msg),
   done: '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian nunca), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.',
-  idle: 'Presioná Reproducir y mirá cómo el paquete se "viste" al bajar por la pila y se "desviste" al subir — y qué capas prende cada dispositivo.',
+  idle: 'Presioná Reproducir y mirá cómo el paquete se "viste" al bajar por la pila y se "desviste" al subir, y qué capas prende cada dispositivo.',
 };
 
 const EN: typeof ES = {
@@ -185,16 +185,16 @@ const EN: typeof ES = {
   e2e: 'end to end',
   names: { eth: 'frame', ip: 'datagram', tcp: 'segment', msg: 'message' },
   steps: [
-    "Host A’s <strong>application layer</strong>: the browser produces the <strong>MESSAGE</strong> — an HTTP GET. Now it starts going down the stack.",
+    "Host A’s <strong>application layer</strong>: the browser produces the <strong>MESSAGE</strong>. An HTTP GET. Now it starts going down the stack.",
     '<strong>Transport</strong> encapsulates it in a <strong>SEGMENT</strong>: a TCP header with ports (src 49152 → dst 80). This identifies the PROCESSES at each end.',
     '<strong>Network</strong> puts it in a <strong>DATAGRAM</strong>: source/destination IPs (this is what routes across the whole world) and TTL=64.',
     '<strong>Link</strong> builds the <strong>FRAME</strong>: MACs of the LOCAL link (A → router A, not the MAC of the final destination!) and a <strong>CRC</strong> trailer. Ready to go out onto the medium as bits.',
-    'The frame travels over the medium to the <strong>switch</strong>, which <strong>only processes up to the link layer</strong>: it looks up the destination MAC in its table and forwards. It <strong>has no idea</strong> there is an IP datagram inside — to it that is opaque payload, and it <strong>does not touch the MACs</strong>.',
+    'The frame travels over the medium to the <strong>switch</strong>, which <strong>only processes up to the link layer</strong>: it looks up the destination MAC in its table and forwards. It <strong>has no idea</strong> there is an IP datagram inside: to it that is opaque payload, and it <strong>does not touch the MACs</strong>.',
     "The <strong>FRAME</strong> reaches <strong>router A</strong> (the gateway of A’s network). Its <strong>link layer</strong> checks the <strong>CRC</strong> and sees that the <strong>destination MAC is its own</strong>: it strips the link header and passes the datagram up.",
-    "Router A’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: it does the <strong>LPM lookup</strong> in its forwarding table, <strong>decrements the TTL (64 → 63)</strong> and recomputes the checksum. The <strong>destination IP does NOT change</strong> — the router is just one hop.",
+    "Router A’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: it does the <strong>LPM lookup</strong> in its forwarding table, <strong>decrements the TTL (64 → 63)</strong> and recomputes the checksum. The <strong>destination IP does NOT change</strong>: the router is just one hop.",
     'It goes back down to <strong>link</strong>, which builds a <strong>NEW FRAME</strong> for the next hop: <strong>new MACs</strong> (router A → router B) and a <strong>new CRC</strong>, but the <strong>SAME datagram</strong>. The MAC is rewritten at every hop; the IP, never.',
     "The frame <strong>crosses to the other network</strong> over the link between routers and reaches <strong>router B</strong> (the gateway of B’s network). Its <strong>link layer</strong> checks the <strong>CRC</strong>: the destination MAC is its own, so it strips the header and passes the datagram up.",
-    "Router B’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: another <strong>LPM lookup</strong> and it <strong>decrements the TTL again (63 → 62)</strong> — every router it crosses lowers it by 1. The destination IP stays intact.",
+    "Router B’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: another <strong>LPM lookup</strong> and it <strong>decrements the TTL again (63 → 62)</strong>. Every router it crosses lowers it by 1. The destination IP stays intact.",
     "Router B goes down to <strong>link</strong> and builds the <strong>NEW FRAME</strong> for the last leg: <strong>MACs of B’s local link</strong> (router B → B) and a <strong>new CRC</strong>. Once again, the datagram is not touched.",
     'The frame reaches <strong>Host B</strong>. Its <strong>link layer</strong> checks the <strong>CRC</strong> (if it were wrong, it would silently drop it). Since the destination MAC is its own, it strips the header and passes the datagram up.',
     "B’s <strong>network</strong> layer: it opens the <strong>DATAGRAM</strong>, the destination IP <strong>is mine</strong>. The <em>protocol=6</em> field tells it TCP is waiting above → it passes the segment up to transport.",
@@ -202,7 +202,7 @@ const EN: typeof ES = {
     "B’s <strong>application</strong> layer: the web server receives the <strong>MESSAGE</strong> (GET /index.html) on its socket. <strong>Fully decapsulated</strong>: each layer removed exactly what its peer had added.",
   ],
   done: "<strong>The golden rule</strong>: hosts implement the <strong>4 layers of the TCP/IP model</strong>; routers process up to the <strong>network layer</strong> (they need the IP to route); switches up to the <strong>link layer</strong> (they only look at MACs). And look at the panel: <strong>the IP and the ports are end to end</strong> (they never change), but <strong>the MAC is rewritten at every hop</strong>. The names get asked on exams: <strong>message → segment → datagram → frame</strong>.",
-  idle: 'Press Play and watch the packet "get dressed" going down the stack and "undressed" going up — and which layers each device lights up.',
+  idle: 'Press Play and watch the packet "get dressed" going down the stack and "undressed" going up, and which layers each device lights up.',
 };
 
 @Component({

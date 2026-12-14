@@ -5,7 +5,7 @@ import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
 
-/* Convergencia de Distance-Vector (Bellman-Ford) — ejemplo clásico de Kurose (Fig. 5.6):
+/* Convergencia de Distance-Vector (Bellman-Ford): ejemplo clásico de Kurose (Fig. 5.6):
    3 nodos x, y, z. Costos: c(x,y)=2, c(y,z)=1, c(x,z)=7.
    Cada nodo arranca sabiendo solo a sus vecinos y converge intercambiando vectores. */
 
@@ -130,15 +130,15 @@ const ES = {
   unknown: 'aún no sabe',
   changed: 'cambió esta ronda',
   traveling: 'vector viajando',
-  init: 'Ronda 0 — inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
+  init: 'Ronda 0: inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
   round: (n: number, ch: string) =>
-    'Ronda ' + n + ' — cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
+    'Ronda ' + n + ': cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
     'Cambió: <strong>' + ch + '</strong>. Vuelven a mandar sus vectores.',
   converged: (n: number) =>
     '¡CONVERGIÓ! Esta ronda <strong>no cambió NINGUNA celda</strong> → las tablas son estables. Cada D<sub>v</sub>(dest) es ya el <strong>costo de camino mínimo</strong>. Le tomó ' +
     n + ' ronda(s) de intercambio productiva(s).',
-  doneExtra: ' <strong>Buenas noticias viajan rápido</strong>; las malas (caída de enlace) pueden gatillar el count-to-infinity — ese caso está en el otro diagrama.',
+  doneExtra: ' <strong>Buenas noticias viajan rápido</strong>; las malas (caída de enlace) pueden gatillar el count-to-infinity: ese caso está en el otro diagrama.',
   idle: 'Presioná Reproducir: cada nodo empieza sabiendo solo a sus vecinos, y con Bellman-Ford converge al costo mínimo hacia todos.',
 };
 
@@ -157,15 +157,15 @@ const EN: typeof ES = {
   unknown: 'not known yet',
   changed: 'changed this round',
   traveling: 'vector in transit',
-  init: 'Round 0 — initialization: each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
+  init: 'Round 0: initialization: each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
   round: (n, ch) =>
-    'Round ' + n + ' — each node applies <strong>Bellman-Ford</strong> to the vectors it received: ' +
+    'Round ' + n + ': each node applies <strong>Bellman-Ford</strong> to the vectors it received: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
     'Changed: <strong>' + ch + '</strong>. They send their vectors again.',
   converged: (n) =>
     'CONVERGED! This round <strong>changed NO cell at all</strong> → the tables are stable. Every D<sub>v</sub>(dest) is now the <strong>least-cost path cost</strong>. It took ' +
     n + ' productive exchange round(s).',
-  doneExtra: ' <strong>Good news travels fast</strong>; bad news (a link failure) can trigger count-to-infinity — that case is in the other diagram.',
+  doneExtra: ' <strong>Good news travels fast</strong>; bad news (a link failure) can trigger count-to-infinity: that case is in the other diagram.',
   idle: 'Press Play: each node starts out knowing only its neighbors, and with Bellman-Ford converges to the least cost towards all of them.',
 };
 

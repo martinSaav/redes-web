@@ -70,7 +70,7 @@ const STEPS: AStep[] = [
     ver: 'ap3.1', idea: 'Cifrar la contraseña',
     lines: [{ who: 'A', text: '"Soy Alice" · K(password)' }],
     verdict: 'accepts',
-    msg: '<strong>ap3.1</strong>: obvio, <strong>ciframos la contraseña</strong>. Ahora Trudy la escucha pero no puede leerla. Parece resuelto… <strong>y acá está la trampa del oral</strong>.',
+    msg: '<strong>ap3.1</strong>: obvio, <strong>ciframos la contraseña</strong>. Ahora Trudy la escucha pero no puede leerla. Parece resuelto… <strong>y acá está la trampa</strong>.',
   },
   {
     ver: 'ap3.1', idea: 'Cifrar la contraseña',
@@ -215,7 +215,7 @@ const EN: typeof ES = {
     '<strong>Broken by IP spoofing</strong>: Trudy crafts packets <strong>putting Alice’s IP in the source field</strong>. Nothing in IP prevents writing a fake source IP.',
     '<strong>ap3.0</strong>: let’s use a <strong>secret</strong> only Alice and Bob know: a <strong>password</strong>. Now Trudy shouldn’t be able to…',
     '<strong>Broken by sniffing</strong>: the password travels <strong>in the clear</strong>. Trudy listens to the channel once, reads it, and then uses it whenever she wants.',
-    '<strong>ap3.1</strong>: obviously, <strong>we encrypt the password</strong>. Now Trudy hears it but can’t read it. Looks solved… <strong>and here is the oral exam trap</strong>.',
+    '<strong>ap3.1</strong>: obviously, <strong>we encrypt the password</strong>. Now Trudy hears it but can’t read it. Looks solved… <strong>and here is the trap</strong>.',
     '<strong>Broken by REPLAY</strong>: Trudy <strong>doesn’t need to decrypt anything</strong>. She records the encrypted bytes as they are and <strong>resends them later</strong>. Bob decrypts them, they check out, and he lets her in. <strong>Encrypting isn’t enough if the message is always the same.</strong>',
     '<strong>ap4.0</strong>: Bob sends a <strong>nonce R</strong>. A random number <strong>used only once</strong>. Alice must send back <span class="f">K(R)</span>. Bob decrypts it and checks that it is his R.',
     '<strong>Replay no longer works</strong>: what Trudy recorded answers an old R, and Bob <strong>sends a new R every time</strong>. The nonce proves that Alice is <strong>alive and answering NOW</strong>, not that someone recorded something earlier.',

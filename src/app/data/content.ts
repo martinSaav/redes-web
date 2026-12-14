@@ -501,7 +501,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Multiplexing</strong> (en el emisor): recolectar los datos de <strong>varios sockets</strong>, ponerle a cada chunk su <strong>header</strong> con los puertos, y entregárselos a la capa de red. Muchos procesos hablando, <strong>un solo canal</strong> hacia abajo.</li>
 <li><strong>Demultiplexing</strong> (en el receptor): tomar cada segmento que sube de la capa de red y <strong>entregarlo al socket correcto</strong>. El header dice a quién le corresponde.</li>
 </ul>
-<h4>Cómo demultiplexa cada uno (pregunta frecuentísima)</h4>
+<h4>Cómo demultiplexa cada uno</h4>
 <p>Acá está la diferencia conceptual grande entre los dos protocolos:</p>
 <ul>
 <li><strong>UDP</strong> demultiplexa por <strong>2 valores</strong>: <strong>(IP destino, puerto destino)</strong>. Es decir: <strong>dos segmentos con distinto origen pero el mismo puerto destino van al MISMO socket</strong>. A UDP no le importa quién los mandó: si la app quiere saberlo, tiene que leer la IP origen que le informa la API.</li>
@@ -534,7 +534,7 @@ export const SECTIONS: Section[] = [
         title: 'RDT: construyendo la confiabilidad (rdt1.0 → 3.0)',
         refs: REFS.transporte.rdt,
         html: `
-<p>Uno de los clásicos de oral. La idea es <strong>construir un canal confiable paso a paso</strong>, arrancando de un canal perfecto y agregando <strong>de a una</strong> las cosas que pueden salir mal. Lo importante no es memorizar los nombres sino <strong>qué problema resuelve cada versión</strong> y <strong>qué mecanismo aparece</strong>.</p>
+<p>Uno de los clásicos de la materia. La idea es <strong>construir un canal confiable paso a paso</strong>, arrancando de un canal perfecto y agregando <strong>de a una</strong> las cosas que pueden salir mal. Lo importante no es memorizar los nombres sino <strong>qué problema resuelve cada versión</strong> y <strong>qué mecanismo aparece</strong>.</p>
 <h4>rdt1.0: canal perfecto</h4>
 <p>Se asume que <strong>nada se corrompe ni se pierde</strong>. El emisor manda, el receptor recibe. <strong>No hace falta ningún mecanismo</strong>. Sirve como punto de partida.</p>
 <h4>rdt2.0: aparecen errores de bit</h4>
@@ -808,7 +808,7 @@ export const SECTIONS: Section[] = [
 <p><strong>Vegas</strong> y <strong>BBR</strong> miran el <strong>RTT</strong> en su lugar: si el RTT medido empieza a <strong>crecer por encima del mínimo observado</strong>, es que <strong>se están formando colas</strong> → hay que bajar <strong>ANTES</strong> de que se pierda nada. La señal llega <em>antes</em> del daño.</p>
 <p><strong>BBR</strong> (Google, 2016) va más allá: estima por separado el <strong>ancho de banda disponible</strong> y el <strong>RTT mínimo</strong> del camino, y apunta a operar exactamente en el punto óptimo. Su lema es <em>"mantener el caño lleno, pero no más que lleno"</em>. Corre en el backbone <strong>B4</strong> de Google y en <strong>YouTube</strong>.</p>
 <span class="warn">El costo de ser "educado": un algoritmo basado en demora <strong>cede terreno</strong> frente a uno basado en pérdida. Si un flujo Vegas comparte enlace con uno Reno/CUBIC, el Vegas frena al ver crecer el RTT mientras el otro <strong>sigue empujando hasta llenar el buffer</strong> → el prudente sale perdiendo. Es el problema de <strong>equidad entre algoritmos distintos</strong>, y la razón por la que migrar el ecosistema es difícil.</span>
-<span class="tip"><strong>El panorama para el oral</strong>, ordenado por señal de congestión: <strong>pérdida</strong> → Tahoe, Reno, CUBIC · <strong>demora (RTT)</strong> → Vegas, BBR · <strong>señal explícita de la red</strong> → <strong>ECN</strong> (el router <em>marca</em> el paquete en vez de tirarlo, y el receptor se lo informa al emisor, la única señal que no requiere ni perder ni adivinar).</span>`,
+<span class="tip"><strong>El panorama completo</strong>, ordenado por señal de congestión: <strong>pérdida</strong> → Tahoe, Reno, CUBIC · <strong>demora (RTT)</strong> → Vegas, BBR · <strong>señal explícita de la red</strong> → <strong>ECN</strong> (el router <em>marca</em> el paquete en vez de tirarlo, y el receptor se lo informa al emisor, la única señal que no requiere ni perder ni adivinar).</span>`,
       },
       {
         title: 'QUIC: el cierre perfecto del capítulo',
@@ -1021,7 +1021,7 @@ export const SECTIONS: Section[] = [
 <h4>Lease, renovación y relay</h4>
 <p>La IP es un <strong>préstamo con vencimiento</strong>: si el equipo se va sin avisar, el lease vence y la dirección <strong>vuelve al pool</strong> (por eso funciona en redes con equipos que entran y salen). Para renovar, el cliente manda un <strong>REQUEST directo</strong> al servidor que ya conoce, no repite todo DORA.</p>
 <p>Y como los mensajes son <strong>broadcast</strong>, no cruzan routers. En redes grandes no se pone un servidor DHCP por subred: se usa un <strong>relay agent</strong> en el router, que <strong>recibe el broadcast local y lo reenvía en unicast</strong> al servidor central.</p>
-<span class="tip">Dos observaciones de oral: <strong>(1)</strong> DHCP es de capa de aplicación (usa UDP) pero <strong>configura la capa de red</strong>. Otra costura entre capas, como ARP. <strong>(2)</strong> Es el <strong>primer protocolo que corre</strong> cuando enchufás una máquina: sin DHCP no hay IP, sin IP no hay DNS, y sin DNS no hay web. Por eso es el arranque del "día en la vida" del integrador.</span>`,
+<span class="tip">Dos observaciones: <strong>(1)</strong> DHCP es de capa de aplicación (usa UDP) pero <strong>configura la capa de red</strong>. Otra costura entre capas, como ARP. <strong>(2)</strong> Es el <strong>primer protocolo que corre</strong> cuando enchufás una máquina: sin DHCP no hay IP, sin IP no hay DNS, y sin DNS no hay web. Por eso es el arranque del "día en la vida" del integrador.</span>`,
       },
       {
         title: 'IPv6 y la transición',
@@ -1436,7 +1436,7 @@ export const SECTIONS: Section[] = [
 <span class="warn"><strong>ARP NUNCA se usa para una IP fuera de tu subred.</strong> Si el destino está afuera, no preguntás por la MAC del destino final (nadie te contestaría: el broadcast no sale de la subred). Preguntás por la MAC de <strong>tu default gateway</strong>. Confundir esto es el error clásico.</span>
 
 <h4>El viaje paso a paso: A → B en OTRA subred</h4>
-<p>El recorrido completo que se pide en el oral. <strong>A</strong> (111.111.111.111) le manda a <strong>B</strong> (222.222.222.222), y en el medio está el router <strong>R</strong> con dos interfaces: <em>1</em> en la subred de A y <em>2</em> en la de B.</p>
+<p>El recorrido completo, paso a paso. <strong>A</strong> (111.111.111.111) le manda a <strong>B</strong> (222.222.222.222), y en el medio está el router <strong>R</strong> con dos interfaces: <em>1</em> en la subred de A y <em>2</em> en la de B.</p>
 <ol>
 <li><strong>A decide si el destino es local</strong>: aplica su <strong>máscara de subred</strong> a la IP destino y la compara con su propia subred. No coinciden → <strong>el destino está afuera</strong> → hay que mandárselo al <strong>default gateway</strong>.</li>
 <li><strong>A hace ARP por la IP del gateway</strong> (la interfaz 1 de R), <strong>no</strong> por la de B. Obtiene la MAC de R.</li>
@@ -1634,7 +1634,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Scanning activo</strong>: el host <strong>transmite un Probe Request</strong> en broadcast y los APs contestan con <strong>Probe Response</strong>. Descubre <strong>mucho más rápido</strong>, a costa de batería y de ocupar el canal.</li>
 </ul>
 <p>Después elige el AP (típicamente el de <strong>mayor potencia de señal</strong>, el criterio lo define el SO, no el estándar), manda <strong>Association Request</strong> y recibe <strong>Association Response</strong>. Recién ahí, ya asociado en capa 2, corre <strong>DHCP</strong> para conseguir IP, máscara, gateway y DNS.</p>
-<span class="tip">Secuencia completa para el oral: <strong>scanning → (autenticación WPA2/WPA3) → asociación → DHCP</strong>. Asociarse es capa 2; tener IP es capa 3. Son dos cosas distintas y se preguntan por separado.</span>`,
+<span class="tip">Secuencia completa: <strong>scanning → (autenticación WPA2/WPA3) → asociación → DHCP</strong>. Asociarse es capa 2; tener IP es capa 3. Son dos cosas distintas y se preguntan por separado.</span>`,
       },
       {
         title: 'Terminal oculto: la colisión invisible y RTS/CTS',
@@ -1687,7 +1687,7 @@ export const SECTIONS: Section[] = [
         refs: REFS.wireless.frame,
         widget: 'frame80211-detail',
         html: `
-<p>Pregunta clásica de oral. Ethernet usa <strong>2 direcciones</strong> (destino y origen); 802.11 usa <strong>3</strong> en modo infraestructura. ¿Por qué la de más?</p>
+<p>Pregunta clásica. Ethernet usa <strong>2 direcciones</strong> (destino y origen); 802.11 usa <strong>3</strong> en modo infraestructura. ¿Por qué la de más?</p>
 <p>Porque el <strong>AP es un puente</strong> entre dos medios distintos, y hay que responder <em>dos</em> preguntas a la vez: <strong>quién agarra la trama ahora por el aire</strong> y <strong>a quién va del otro lado del AP</strong>:</p>
 <ul>
 <li><strong>Address 1</strong>: MAC del <strong>receptor inmediato</strong> por radio (el AP, si sube; el host, si baja).</li>
@@ -2094,14 +2094,14 @@ export const SECTIONS: Section[] = [
     icon: '🚀',
     color: '#fbbf24',
     layerTag: 'Bloque 8 · Cap. 6.7',
-    tagline: 'El relato estrella del oral: todas las capas en un solo flujo.',
+    tagline: 'El relato que lo une todo: todas las capas en un solo flujo.',
     topics: [
       {
         title: 'El relato que junta todo',
         refs: REFS.integrador.day,
         widget: 'day-detail',
         html: `
-<p>Escenario: enchufás una notebook a una red y escribís <code>www.google.com</code>. En 30 segundos de navegación pasa <strong>el programa entero de la materia</strong>. Dale play y seguí cada paso nombrando la capa y el protocolo: eso es lo que impresiona en el oral.</p>`,
+<p>Escenario: enchufás una notebook a una red y escribís <code>www.google.com</code>. En 30 segundos de navegación pasa <strong>el programa entero de la materia</strong>. Dale play y seguí cada paso nombrando la capa y el protocolo.</p>`,
       },
       {
         title: 'El checklist del relato (para repasar sin la animación)',
@@ -2116,7 +2116,7 @@ export const SECTIONS: Section[] = [
 <li><strong>7. HTTP</strong>: GET → 200 OK, y el browser renderiza.</li>
 <li><strong>En cada router</strong>: LPM, TTL−1 (ICMP si muere), MACs reescritas. La IP no cambia, salvo en el NAT de tu casa. Rutas pre-armadas por OSPF (intra) y BGP (inter).</li>
 </ul>
-<span class="tip">Si contás esto de corrido y con seguridad, demostrás que entendés cómo encaja TODO: exactamente lo que un oral integrador busca.</span>`,
+<span class="tip">Si contás esto de corrido y con seguridad, demostrás que entendés cómo encaja TODO.</span>`,
       },
     ],
   },

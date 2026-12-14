@@ -54,7 +54,7 @@ export const QUESTIONS_EN: Question[] = [
       'None: the queries travel straight over IP.',
     ],
     correct: 0,
-    explain: 'DNS uses UDP/53 (it switches to TCP for large responses or zone transfers). It is the classic trick question of the oral exam.',
+    explain: 'DNS uses UDP/53 (it switches to TCP for large responses or zone transfers). It is the classic trick question.',
   },
   {
     sec: 'Aplicación',

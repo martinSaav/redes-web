@@ -49,7 +49,7 @@ export const WIRELESS: Section = {
 <li><strong>Active scanning</strong>: the host <strong>broadcasts a Probe Request</strong> and APs answer with a <strong>Probe Response</strong>. It discovers <strong>much faster</strong>, at the cost of battery and channel time.</li>
 </ul>
 <p>Then it picks the AP (typically the one with the <strong>strongest signal</strong>, the criterion is set by the OS, not the standard), sends an <strong>Association Request</strong> and receives an <strong>Association Response</strong>. Only then, already associated at layer 2, does it run <strong>DHCP</strong> to get an IP, mask, gateway and DNS.</p>
-<span class="tip">The full sequence for the oral exam: <strong>scanning → (WPA2/WPA3 authentication) → association → DHCP</strong>. Associating is layer 2; having an IP is layer 3. They're two different things and are asked separately.</span>`,
+<span class="tip">The full sequence: <strong>scanning → (WPA2/WPA3 authentication) → association → DHCP</strong>. Associating is layer 2; having an IP is layer 3. They're two different things and are asked separately.</span>`,
     },
     {
       title: 'Hidden terminal: the invisible collision and RTS/CTS',
@@ -99,7 +99,7 @@ export const WIRELESS: Section = {
       title: 'The 802.11 frame: why it has 3 addresses (not 2)',
       widget: 'frame80211-detail',
       html: `
-<p>A classic oral-exam question. Ethernet uses <strong>2 addresses</strong> (destination and source); 802.11 uses <strong>3</strong> in infrastructure mode. Why the extra one?</p>
+<p>A classic question. Ethernet uses <strong>2 addresses</strong> (destination and source); 802.11 uses <strong>3</strong> in infrastructure mode. Why the extra one?</p>
 <p>Because the <strong>AP is a bridge</strong> between two different media, and <em>two</em> questions must be answered at once: <strong>who picks up the frame now over the air</strong> and <strong>whom it's for on the other side of the AP</strong>:</p>
 <ul>
 <li><strong>Address 1</strong>: MAC of the <strong>immediate receiver</strong> over the radio (the AP, going up; the host, going down).</li>

@@ -77,7 +77,7 @@ code {
   font-size: 0.95em;
 }
 .topic-body .tip::before {
-  content: '🎯 Para el oral: ';
+  content: '💡 Clave: ';
   font-weight: 700;
   color: var(--accent);
 }
@@ -98,7 +98,7 @@ code {
 }
 
 /* callout labels in English */
-:root:lang(en) .topic-body .tip::before { content: '🎯 For the oral exam: '; }
+:root:lang(en) .topic-body .tip::before { content: '💡 Key point: '; }
 :root:lang(en) .topic-body .warn::before { content: '⚠️ Pitfall: '; }
 
 .topic-body .formula {

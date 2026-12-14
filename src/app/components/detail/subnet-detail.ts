@@ -61,7 +61,7 @@ const ES = {
   cols: ['#', 'red / CIDR', 'rango de hosts', 'broadcast'],
   more: (n: number) => `… y ${n} subredes más (mismo patrón)`,
   rowLabel: (i: number, net: string) => `Subred ${i}: ${net}`,
-  tip: 'Para el oral: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta con la máscara más larga (la más específica).',
+  tip: 'Clave: subnetting es <b>robar bits al host para crear jerarquía</b>. Cada bit prestado <b>duplica</b> la cantidad de subredes y <b>parte a la mitad</b> los hosts. El router usa <b>Longest Prefix Match</b>: gana la ruta con la máscara más larga (la más específica).',
 };
 
 const EN: typeof ES = {
@@ -94,7 +94,7 @@ const EN: typeof ES = {
   cols: ['#', 'network / CIDR', 'host range', 'broadcast'],
   more: (n) => `… and ${n} more subnets (same pattern)`,
   rowLabel: (i, net) => `Subnet ${i}: ${net}`,
-  tip: 'For the oral exam: subnetting is <b>stealing bits from the host to create hierarchy</b>. Each borrowed bit <b>doubles</b> the number of subnets and <b>halves</b> the hosts. The router uses <b>Longest Prefix Match</b>: the route with the longest mask (the most specific one) wins.',
+  tip: 'Key point: subnetting is <b>stealing bits from the host to create hierarchy</b>. Each borrowed bit <b>doubles</b> the number of subnets and <b>halves</b> the hosts. The router uses <b>Longest Prefix Match</b>: the route with the longest mask (the most specific one) wins.',
 };
 
 @Component({

@@ -92,7 +92,7 @@ export const ENLACE: Section = {
 <span class="warn"><strong>ARP is NEVER used for an IP outside your subnet.</strong> If the destination is outside, you don't ask for the final destination's MAC (nobody would answer: the broadcast doesn't leave the subnet). You ask for the MAC of <strong>your default gateway</strong>. Confusing this is the classic mistake.</span>
 
 <h4>The trip step by step: A → B on ANOTHER subnet</h4>
-<p>The full walkthrough asked in the oral exam. <strong>A</strong> (111.111.111.111) sends to <strong>B</strong> (222.222.222.222), and in between there's router <strong>R</strong> with two interfaces: <em>1</em> on A's subnet and <em>2</em> on B's.</p>
+<p>The full walkthrough, step by step. <strong>A</strong> (111.111.111.111) sends to <strong>B</strong> (222.222.222.222), and in between there's router <strong>R</strong> with two interfaces: <em>1</em> on A's subnet and <em>2</em> on B's.</p>
 <ol>
 <li><strong>A decides whether the destination is local</strong>: it applies its <strong>subnet mask</strong> to the destination IP and compares it with its own subnet. They don't match → <strong>the destination is outside</strong> → it must be sent to the <strong>default gateway</strong>.</li>
 <li><strong>A does ARP for the gateway's IP</strong> (R's interface 1), <strong>not</strong> for B's. It gets R's MAC.</li>

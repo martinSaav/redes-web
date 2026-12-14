@@ -67,7 +67,7 @@ interface SStep { prop: number; phase: 'garantiza' | 'ataque' | 'mecanismo' | 'c
 const STEPS: SStep[] = [
   {
     prop: -1, phase: 'cierre',
-    msg: 'La seguridad no es <strong>una</strong> cosa: son <strong>cinco propiedades distintas e independientes</strong>. El error clásico de oral es creer que <strong>cifrar</strong> las resuelve todas: cada una necesita <strong>su propio mecanismo</strong>.',
+    msg: 'La seguridad no es <strong>una</strong> cosa: son <strong>cinco propiedades distintas e independientes</strong>. El error clásico es creer que <strong>cifrar</strong> las resuelve todas: cada una necesita <strong>su propio mecanismo</strong>.',
   },
   ...PROPS.flatMap((p, i): SStep[] => [
     { prop: i, phase: 'garantiza', msg: `<strong>${p.name}</strong>: ${p.garantiza}` },
@@ -146,7 +146,7 @@ const EN: typeof ES = {
   mechanism: 'mechanism',
   mh: ['property', 'attacked by…', 'achieved with…'],
   steps: [
-    'Security is not <strong>one</strong> thing: it is <strong>five distinct, independent properties</strong>. The classic oral exam mistake is believing that <strong>encryption</strong> solves them all: each one needs <strong>its own mechanism</strong>.',
+    'Security is not <strong>one</strong> thing: it is <strong>five distinct, independent properties</strong>. The classic mistake is believing that <strong>encryption</strong> solves them all: each one needs <strong>its own mechanism</strong>.',
     ...PROPS_EN.flatMap((p) => [
       `<strong>${p.name}</strong>: ${p.garantiza}`,
       `<strong>If it is missing</strong>: ${p.ataqueEj} <em>(${p.ataque})</em>`,

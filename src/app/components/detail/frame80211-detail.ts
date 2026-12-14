@@ -35,7 +35,7 @@ interface FStep {
 
 const UP: FStep[] = [
   {
-    msg: 'Escenario clásico: <strong>H1</strong> (host WiFi) le manda un paquete a <strong>R1</strong> (la interfaz del router en la LAN cableada), pasando por el <strong>AP</strong>. La pregunta de oral: <strong>¿por qué la trama 802.11 tiene 3 direcciones si Ethernet usa 2?</strong>',
+    msg: 'Escenario clásico: <strong>H1</strong> (host WiFi) le manda un paquete a <strong>R1</strong> (la interfaz del router en la LAN cableada), pasando por el <strong>AP</strong>. La pregunta: <strong>¿por qué la trama 802.11 tiene 3 direcciones si Ethernet usa 2?</strong>',
     hi: ['Address 1', 'Address 2', 'Address 3'],
   },
   {
@@ -92,7 +92,7 @@ const DOWN: FStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'La trama 802.11: por qué necesita 3 direcciones (y no 2)',
-  caption: 'El AP como puente entre el aire y el cable: la pregunta clásica de oral.',
+  caption: 'El AP como puente entre el aire y el cable: por qué hacen falta 3 direcciones.',
   upBtn: 'Subida H1→R1',
   downBtn: 'Bajada R1→H1',
   format: 'Formato de la trama 802.11',
@@ -119,7 +119,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'The 802.11 frame: why it needs 3 addresses (and not 2)',
-  caption: 'The AP as a bridge between the air and the cable: the classic oral exam question.',
+  caption: 'The AP as a bridge between the air and the cable: why 3 addresses are needed.',
   upBtn: 'Uplink H1→R1',
   downBtn: 'Downlink R1→H1',
   format: '802.11 frame format',
@@ -137,7 +137,7 @@ const EN: typeof ES = {
     ['<b>ad hoc</b> only / between APs', 'networks without infrastructure'],
   ],
   upSteps: [
-    'Classic scenario: <strong>H1</strong> (a WiFi host) sends a packet to <strong>R1</strong> (the router’s interface on the wired LAN), going through the <strong>AP</strong>. The oral exam question: <strong>why does the 802.11 frame have 3 addresses when Ethernet uses 2?</strong>',
+    'Classic scenario: <strong>H1</strong> (a WiFi host) sends a packet to <strong>R1</strong> (the router’s interface on the wired LAN), going through the <strong>AP</strong>. The question: <strong>why does the 802.11 frame have 3 addresses when Ethernet uses 2?</strong>',
     'H1 builds the <strong>802.11</strong> frame. <strong>Address 1 = the AP’s MAC</strong>: it is the <strong>immediate receiver</strong> over the air, the one that has to <em>pick up</em> this frame now.',
     '<strong>Address 2 = H1’s MAC</strong>: the <strong>transmitter</strong>. The AP needs it to know who to send the layer-2 <strong>ACK</strong> to (remember: in WiFi every frame is acknowledged).',
     '<strong>Address 3 = R1’s MAC</strong>: the <strong>final destination on the other side of the AP</strong>. <strong>This is the one Ethernet doesn’t need</strong>: without it, the AP would receive the frame and <strong>wouldn’t know who to forward it to</strong> on the wired LAN.',

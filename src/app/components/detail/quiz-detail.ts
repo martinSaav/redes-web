@@ -81,7 +81,7 @@ const QUESTIONS: BankQuestion[] = [
       'Ninguno: las consultas viajan directamente sobre IP.',
     ],
     correct: 0,
-    explain: 'DNS usa UDP/53 (pasa a TCP para respuestas grandes o transferencias de zona). Es la pregunta trampa clásica del oral.',
+    explain: 'DNS usa UDP/53 (pasa a TCP para respuestas grandes o transferencias de zona). Es la pregunta trampa clásica.',
   },
   {
     sec: 'Aplicación',

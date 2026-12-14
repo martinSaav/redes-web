@@ -150,8 +150,8 @@ const ES = {
   phasesLabel: 'Fases',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Checklist completo</strong>: DHCP, switch, ARP, DNS con caché, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP y HTTP. En menos de un segundo pasó el programa entero. Si contás este relato de corrido, nombrando en cada paso <strong>la capa y el protocolo</strong>, demostraste que entendés cómo encaja TODO: exactamente lo que busca un oral integrador.',
-  idle: 'Presioná Reproducir (o saltá de fase con los botones). Consejo para el oral: en cada paso, decí en voz alta la CAPA y el PROTOCOLO. La etiqueta de capa te marca cuál toca.',
+  done: '<strong>Checklist completo</strong>: DHCP, switch, ARP, DNS con caché, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP y HTTP. En menos de un segundo pasó el programa entero. Si contás este relato de corrido, nombrando en cada paso <strong>la capa y el protocolo</strong>, demostraste que entendés cómo encaja TODO.',
+  idle: 'Presioná Reproducir (o saltá de fase con los botones). Consejo: en cada paso, decí en voz alta la CAPA y el PROTOCOLO. La etiqueta de capa te marca cuál toca.',
 };
 
 const EN: typeof ES = {
@@ -218,8 +218,8 @@ const EN: typeof ES = {
     'The response comes back: <strong>TCP</strong> guarantees order and recovers losses (with its congestion control regulating the rate), <strong>NAT</strong> undoes the translation, <strong>TLS</strong> decrypts and checks integrity.',
     'The browser <strong>renders the page</strong>. <strong>Less than a second</strong> went by, and you used literally <strong>the whole course syllabus</strong>.',
   ],
-  done: '<strong>Checklist complete</strong>: DHCP, switch, ARP, DNS with caching, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP and HTTP. The entire syllabus went by in less than a second. If you can tell this story straight through, naming <strong>the layer and the protocol</strong> at each step, you have shown you understand how EVERYTHING fits together: exactly what a comprehensive oral exam is looking for.',
-  idle: 'Press Play (or jump between phases with the buttons). Tip for the oral exam: at each step, say the LAYER and the PROTOCOL out loud. The layer tag tells you which one applies.',
+  done: '<strong>Checklist complete</strong>: DHCP, switch, ARP, DNS with caching, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP and HTTP. The entire syllabus went by in less than a second. If you can tell this story straight through, naming <strong>the layer and the protocol</strong> at each step, you have shown you understand how EVERYTHING fits together.',
+  idle: 'Press Play (or jump between phases with the buttons). Tip: at each step, say the LAYER and the PROTOCOL out loud. The layer tag tells you which one applies.',
 };
 
 @Component({

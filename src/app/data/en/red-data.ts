@@ -178,7 +178,7 @@ export const RED_DATA: Section = {
 <h4>Lease, renewal and relay</h4>
 <p>The IP is a <strong>loan with an expiry</strong>: if the device leaves without notice, the lease expires and the address <strong>goes back to the pool</strong> (that's why it works on networks with devices coming and going). To renew, the client sends a <strong>direct REQUEST</strong> to the server it already knows: it doesn't repeat the whole DORA.</p>
 <p>And since the messages are <strong>broadcast</strong>, they don't cross routers. In large networks you don't put a DHCP server on each subnet: a <strong>relay agent</strong> on the router is used, which <strong>receives the local broadcast and forwards it as unicast</strong> to the central server.</p>
-<span class="tip">Two oral-exam observations: <strong>(1)</strong> DHCP is an application-layer protocol (it uses UDP) but it <strong>configures the network layer</strong>. Another seam between layers, like ARP. <strong>(2)</strong> It's the <strong>first protocol that runs</strong> when you plug in a machine: without DHCP there's no IP, without IP there's no DNS, and without DNS there's no web. That's why it's the start of the integrator's "day in the life".</span>`,
+<span class="tip">Two observations: <strong>(1)</strong> DHCP is an application-layer protocol (it uses UDP) but it <strong>configures the network layer</strong>. Another seam between layers, like ARP. <strong>(2)</strong> It's the <strong>first protocol that runs</strong> when you plug in a machine: without DHCP there's no IP, without IP there's no DNS, and without DNS there's no web. That's why it's the start of the integrator's "day in the life".</span>`,
     },
     {
       title: 'IPv6 and the transition',

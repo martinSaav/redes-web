@@ -44,7 +44,7 @@ const ES = {
   detected: 'resto ≠ 0 → <b>¡ERROR DETECTADO!</b> El CRC hizo su trabajo.',
   clearErr: 'quitar errores',
   rxNote: 'Un CRC de r bits detecta <b>toda ráfaga de error de longitud ≤ r</b>. Ethernet usa CRC-32. Para engañarlo, invertí justo los bits donde caerían los 1 de G.',
-  tip: 'Para el oral: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo). El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.',
+  tip: 'Clave: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo). El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.',
 };
 
 const EN: typeof ES = {
@@ -79,7 +79,7 @@ const EN: typeof ES = {
   detected: 'remainder ≠ 0 → <b>ERROR DETECTED!</b> The CRC did its job.',
   clearErr: 'clear errors',
   rxNote: 'An r-bit CRC detects <b>every error burst of length ≤ r</b>. Ethernet uses CRC-32. To fool it, flip exactly the bits where the 1s of G would fall.',
-  tip: 'For the oral exam: R is the <b>remainder</b> of dividing D·2ʳ by G in modulo 2 (additions and subtractions are <b>XOR</b>, no carries). The receiver divides what it received by G: <b>remainder 0 → OK</b>, remainder ≠ 0 → error. It is computed in <b>hardware</b>, which is why it is the link-layer standard.',
+  tip: 'Key point: R is the <b>remainder</b> of dividing D·2ʳ by G in modulo 2 (additions and subtractions are <b>XOR</b>, no carries). The receiver divides what it received by G: <b>remainder 0 → OK</b>, remainder ≠ 0 → error. It is computed in <b>hardware</b>, which is why it is the link-layer standard.',
 };
 
 @Component({

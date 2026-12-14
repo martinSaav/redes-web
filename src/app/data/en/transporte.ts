@@ -21,7 +21,7 @@ export const TRANSPORTE: Section = {
 <li><strong>Multiplexing</strong> (at the sender): gather the data from <strong>several sockets</strong>, put a <strong>header</strong> with the ports on each chunk, and hand them to the network layer. Many processes talking, <strong>a single channel</strong> going down.</li>
 <li><strong>Demultiplexing</strong> (at the receiver): take each segment coming up from the network layer and <strong>deliver it to the right socket</strong>. The header says whom it belongs to.</li>
 </ul>
-<h4>How each one demultiplexes (a very frequent question)</h4>
+<h4>How each one demultiplexes</h4>
 <p>Here lies the big conceptual difference between the two protocols:</p>
 <ul>
 <li><strong>UDP</strong> demultiplexes by <strong>2 values</strong>: <strong>(destination IP, destination port)</strong>. That is: <strong>two segments with different sources but the same destination port go to the SAME socket</strong>. UDP doesn't care who sent them: if the app wants to know, it has to read the source IP the API reports.</li>
@@ -52,7 +52,7 @@ export const TRANSPORTE: Section = {
     {
       title: 'RDT: building reliability (rdt1.0 → 3.0)',
       html: `
-<p>One of the oral-exam classics. The idea is to <strong>build a reliable channel step by step</strong>, starting from a perfect channel and adding <strong>one at a time</strong> the things that can go wrong. What matters isn't memorizing the names but <strong>which problem each version solves</strong> and <strong>which mechanism appears</strong>.</p>
+<p>One of the course classics. The idea is to <strong>build a reliable channel step by step</strong>, starting from a perfect channel and adding <strong>one at a time</strong> the things that can go wrong. What matters isn't memorizing the names but <strong>which problem each version solves</strong> and <strong>which mechanism appears</strong>.</p>
 <h4>rdt1.0: perfect channel</h4>
 <p>It is assumed that <strong>nothing gets corrupted or lost</strong>. The sender sends, the receiver receives. <strong>No mechanism is needed</strong>. It serves as the starting point.</p>
 <h4>rdt2.0: bit errors appear</h4>
@@ -318,7 +318,7 @@ export const TRANSPORTE: Section = {
 <p><strong>Vegas</strong> and <strong>BBR</strong> look at the <strong>RTT</strong> instead: if the measured RTT starts to <strong>grow above the minimum observed</strong>, <strong>queues are forming</strong> → you have to back off <strong>BEFORE</strong> anything is lost. The signal arrives <em>before</em> the damage.</p>
 <p><strong>BBR</strong> (Google, 2016) goes further: it separately estimates the <strong>available bandwidth</strong> and the path's <strong>minimum RTT</strong>, and aims to operate exactly at the optimal point: its motto is <em>"keep the pipe full, but no fuller"</em>. It runs on Google's <strong>B4</strong> backbone and on <strong>YouTube</strong>.</p>
 <span class="warn">The cost of being "polite": a delay-based algorithm <strong>gives ground</strong> to a loss-based one. If a Vegas flow shares a link with a Reno/CUBIC one, Vegas slows down when it sees the RTT grow while the other <strong>keeps pushing until the buffer fills</strong> → the prudent one loses out. It's the problem of <strong>fairness between different algorithms</strong>, and the reason migrating the ecosystem is hard.</span>
-<span class="tip"><strong>The big picture for the oral exam</strong>, ordered by congestion signal: <strong>loss</strong> → Tahoe, Reno, CUBIC · <strong>delay (RTT)</strong> → Vegas, BBR · <strong>explicit network signal</strong> → <strong>ECN</strong> (the router <em>marks</em> the packet instead of dropping it, and the receiver reports it to the sender, the only signal that requires neither losing nor guessing).</span>`,
+<span class="tip"><strong>The full picture</strong>, ordered by congestion signal: <strong>loss</strong> → Tahoe, Reno, CUBIC · <strong>delay (RTT)</strong> → Vegas, BBR · <strong>explicit network signal</strong> → <strong>ECN</strong> (the router <em>marks</em> the packet instead of dropping it, and the receiver reports it to the sender, the only signal that requires neither losing nor guessing).</span>`,
     },
     {
       title: 'QUIC: the perfect close to the chapter',

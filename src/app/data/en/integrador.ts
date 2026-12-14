@@ -7,13 +7,13 @@ export const INTEGRADOR: Section = {
   icon: '🚀',
   color: '#fbbf24',
   layerTag: 'Block 8 · Ch. 6.7',
-  tagline: "The oral exam's star story: every layer in a single flow.",
+  tagline: 'The story that ties it all together: every layer in a single flow.',
   topics: [
     {
       title: 'The story that ties it all together',
       widget: 'day-detail',
       html: `
-<p>Scenario: you plug a laptop into a network and type <code>www.google.com</code>. In 30 seconds of browsing, <strong>the entire course syllabus</strong> goes by. Press play and follow each step naming the layer and the protocol: that's what impresses in the oral exam.</p>`,
+<p>Scenario: you plug a laptop into a network and type <code>www.google.com</code>. In 30 seconds of browsing, <strong>the entire course syllabus</strong> goes by. Press play and follow each step naming the layer and the protocol.</p>`,
     },
     {
       title: 'The story checklist (to review without the animation)',
@@ -28,7 +28,7 @@ export const INTEGRADOR: Section = {
 <li><strong>7. HTTP</strong>: GET → 200 OK, and the browser renders.</li>
 <li><strong>At every router</strong>: LPM, TTL−1 (ICMP if it dies), MACs rewritten. The IP doesn’t change, except at your home NAT. Routes pre-built by OSPF (intra) and BGP (inter).</li>
 </ul>
-<span class="tip">If you tell this straight through and with confidence, you show you understand how EVERYTHING fits together: exactly what an integrating oral exam is looking for.</span>`,
+<span class="tip">If you tell this straight through and with confidence, you show you understand how EVERYTHING fits together.</span>`,
     },
   ],
 };

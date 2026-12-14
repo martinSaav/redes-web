@@ -36,6 +36,7 @@ import { SwitchingDetail } from '../components/detail/switching-detail';
 import { FlowctlDetail } from '../components/detail/flowctl-detail';
 import { MacDetail } from '../components/detail/mac-detail';
 import { CastDetail } from '../components/detail/cast-detail';
+import { MuxDetail } from '../components/detail/mux-detail';
 import { DvconvDetail } from '../components/detail/dvconv-detail';
 import { MobilityDetail } from '../components/detail/mobility-detail';
 import { MediumDetail } from '../components/detail/medium-detail';
@@ -102,6 +103,7 @@ import { WidgetError } from '../components/widget-error';
     FlowctlDetail,
     MacDetail,
     CastDetail,
+    MuxDetail,
     DvconvDetail,
     MobilityDetail,
     MediumDetail,
@@ -321,6 +323,10 @@ import { WidgetError } from '../components/widget-error';
                 @defer (on viewport; prefetch on idle) { <app-cast-detail /> }
                 @placeholder { <div class="wph"></div> }
                 @error { <app-widget-error /> }
+              }
+              @case ('mux-detail') {
+                @defer (on viewport; prefetch on idle) { <app-mux-detail /> }
+                @placeholder { <div class="wph"></div> }
               }
               @case ('dvconv-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dvconv-detail /> }

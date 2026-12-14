@@ -41,6 +41,7 @@ export interface Topic {
     | 'flowctl-detail'
     | 'mac-detail'
     | 'cast-detail'
+    | 'mux-detail'
     | 'dvconv-detail'
     | 'mobility-detail'
     | 'medium-detail'
@@ -490,6 +491,7 @@ export const SECTIONS: Section[] = [
       {
         title: 'Rol: de host-a-host a proceso-a-proceso',
         refs: REFS.transporte.role,
+        widget: 'mux-detail',
         html: `
 <p>La capa de red entrega datagramas <strong>de host a host</strong>: sabe llevar un paquete hasta una máquina, pero no tiene idea de <em>qué programa</em> adentro lo estaba esperando. La capa de transporte <strong>extiende esa entrega hasta el proceso</strong>: es la diferencia entre "llegó a tu edificio" y "llegó a tu departamento".</p>
 <p><strong>Dónde vive</strong>: <strong>solo en los hosts</strong>. Los routers intermedios <strong>no miran</strong> la capa de transporte: abren hasta el header IP y nada más. Es la primera capa <strong>punta a punta pura</strong> del stack, y por eso todo lo que TCP hace (confiabilidad, control de flujo, congestión) se implementa <strong>en los extremos</strong>, según el principio end-to-end.</p>

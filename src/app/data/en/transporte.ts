@@ -11,6 +11,7 @@ export const TRANSPORTE: Section = {
   topics: [
     {
       title: 'Role: from host-to-host to process-to-process',
+      widget: 'mux-detail',
       html: `
 <p>The network layer delivers datagrams <strong>host to host</strong>: it knows how to take a packet to a machine, but has no idea <em>which program</em> inside was waiting for it. The transport layer <strong>extends that delivery to the process</strong>: the difference between "it reached your building" and "it reached your apartment".</p>
 <p><strong>Where it lives</strong>: <strong>only in the hosts</strong>. Intermediate routers <strong>do not look at</strong> the transport layer: they open up to the IP header and no further. It is the first <strong>purely end-to-end</strong> layer of the stack, and that's why everything TCP does (reliability, flow control, congestion) is implemented <strong>at the ends</strong>, following the end-to-end principle.</p>

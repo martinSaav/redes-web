@@ -7,7 +7,6 @@ text { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
 .p { font-size: 13px; font-weight: 700; fill: #e6e9f0; text-anchor: middle; }
 .l { font-size: 12px; fill: #8b97a6; text-anchor: end; letter-spacing: 0.04em; }
 .pt { font-size: 10.5px; font-weight: 700; fill: #e6e9f0; text-anchor: middle; }
-.q { font-size: 24px; font-weight: 800; text-anchor: middle; }
 .c { font-size: 12.5px; fill: #8b97a6; text-anchor: middle; }
 </style>
 <defs>
@@ -49,7 +48,8 @@ text { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
 <text x="798" y="202" class="l">transporte</text>
 <text x="798" y="230" class="l">red</text>
 <circle cx="570" cy="160" r="26" fill="#161c24" stroke="#3fb950" stroke-width="2"/>
-<text x="570" y="168" class="q" fill="#3fb950">?</text>
+<text x="570" y="158" class="pt">puerto</text>
+<text x="570" y="171" class="pt">dst</text>
 <line x1="543.4" y1="138" x2="475" y2="94" stroke="#3fb950" stroke-width="2" marker-end="url(#g)"/>
 <line x1="570.0" y1="132" x2="570" y2="94" stroke="#3fb950" stroke-width="2" marker-end="url(#g)"/>
 <line x1="596.6" y1="138" x2="665" y2="94" stroke="#3fb950" stroke-width="2" marker-end="url(#g)"/>

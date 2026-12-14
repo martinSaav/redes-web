@@ -262,7 +262,8 @@ const PKT_PITCH = 40; // a packet on the belt
     .wire { fill: none; stroke: var(--st-idle-line); stroke-width: 2; transition: stroke 0.2s; }
     .node { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 2; transition: fill 0.2s, stroke 0.2s; }
     .u-name { fill: var(--text); font: 800 11px Consolas, monospace; text-anchor: middle; }
-    .u-st { fill: var(--st-idle); font-size: 10px; font-weight: 700; }
+    /* a halo in the stage colour masks the wires that bend up behind the label */
+    .u-st { fill: var(--st-idle); font-size: 10px; font-weight: 700; paint-order: stroke; stroke: var(--w-stage); stroke-width: 4px; stroke-linejoin: round; }
     .user[data-st='act'] .wire { stroke: var(--st-act); }
     .user[data-st='act'] .node { fill: var(--st-act-bg); stroke: var(--st-act); }
     .user[data-st='act'] .u-st { fill: var(--st-act-fg); }

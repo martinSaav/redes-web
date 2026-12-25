@@ -25,7 +25,8 @@ html, body {
   color: var(--text);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   line-height: 1.65;
-  scroll-behavior: smooth;
+  /* no smooth scrolling: on the way to a topic it would load the widgets it passes, and as they
+     take the place of their placeholders the target moves and the scroll ends in another topic */
 }
 
 a { color: var(--accent); text-decoration: none; }

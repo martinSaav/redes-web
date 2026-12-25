@@ -14,6 +14,9 @@
   gap: 18px;
   position: sticky;
   top: 0;
+  /* sticky makes a stacking context: without a z-index the search dialog, which lives in here,
+     would end up under the positioned parts of the widgets */
+  z-index: 50;
   height: 100vh;
   overflow-y: auto;
 }
@@ -119,7 +122,6 @@
     position: fixed;
     left: -290px; /* ancho + la sombra, para que no asome */
     top: 0;
-    z-index: 50;
     transition: left 0.22s ease;
     box-shadow: 8px 0 30px rgba(0, 0, 0, 0.5);
   }

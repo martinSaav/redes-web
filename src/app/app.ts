@@ -41,6 +41,7 @@ export class App {
 
   readonly lang = this.i18n.lang;
   readonly sections = this.i18n.sections;
+  readonly enFailed = this.i18n.enFailed;
   readonly t = computed(() => (this.lang() === 'en' ? EN : ES));
   readonly menuOpen = signal(false);
 
@@ -71,6 +72,10 @@ export class App {
 
   setLang(l: Lang): void {
     this.i18n.set(l);
+  }
+
+  dismissEnFailed(): void {
+    this.i18n.enFailed.set(false);
   }
 
   toggleMenu(): void {

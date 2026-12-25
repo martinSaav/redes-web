@@ -59,6 +59,7 @@ import { SocketDetail } from '../components/detail/socket-detail';
 import { CdmaDetail } from '../components/detail/cdma-detail';
 import { DcDetail } from '../components/detail/dc-detail';
 import { Refs } from '../components/refs';
+import { WidgetError } from '../components/widget-error';
 
 @Component({
   selector: 'app-section',
@@ -123,6 +124,7 @@ import { Refs } from '../components/refs';
     SocketDetail,
     CongcostDetail,
     TcpscenDetail,
+    WidgetError,
   ],
   template: `
     @if (section(); as sec) {
@@ -147,230 +149,287 @@ import { Refs } from '../components/refs';
               @case ('cwnd') {
                 @defer (on viewport; prefetch on idle) { <app-cwnd-chart /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('tcp-seq') {
                 @defer (on viewport; prefetch on idle) { <app-tcp-seq /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('gbn-sim') {
                 @defer (on viewport; prefetch on idle) { <app-gbn-sim /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('nat-detail') {
                 @defer (on viewport; prefetch on idle) { <app-nat-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('encap') {
                 @defer (on viewport; prefetch on idle) { <app-encap-anim /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('switch-detail') {
                 @defer (on viewport; prefetch on idle) { <app-switch-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('dns-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dns-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('day-detail') {
                 @defer (on viewport; prefetch on idle) { <app-day-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('delays-detail') {
                 @defer (on viewport; prefetch on idle) { <app-delays-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('cdn-detail') {
                 @defer (on viewport; prefetch on idle) { <app-cdn-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('mitm-detail') {
                 @defer (on viewport; prefetch on idle) { <app-mitm-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('dhcp-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dhcp-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('traceroute-detail') {
                 @defer (on viewport; prefetch on idle) { <app-traceroute-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('arp-detail') {
                 @defer (on viewport; prefetch on idle) { <app-arp-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('wifi-detail') {
                 @defer (on viewport; prefetch on idle) { <app-wifi-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('tls-detail') {
                 @defer (on viewport; prefetch on idle) { <app-tls-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('frag-detail') {
                 @defer (on viewport; prefetch on idle) { <app-frag-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('dijkstra-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dijkstra-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('bgp-detail') {
                 @defer (on viewport; prefetch on idle) { <app-bgp-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('subnet-detail') {
                 @defer (on viewport; prefetch on idle) { <app-subnet-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('csmacd-detail') {
                 @defer (on viewport; prefetch on idle) { <app-csmacd-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('quiz-detail') {
                 @defer (on viewport; prefetch on idle) { <app-quiz-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('router-detail') {
                 @defer (on viewport; prefetch on idle) { <app-router-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('sdn-detail') {
                 @defer (on viewport; prefetch on idle) { <app-sdn-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('dv-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dv-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('http2-detail') {
                 @defer (on viewport; prefetch on idle) { <app-http2-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('wpa-detail') {
                 @defer (on viewport; prefetch on idle) { <app-wpa-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('ipsec-detail') {
                 @defer (on viewport; prefetch on idle) { <app-ipsec-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('playout-detail') {
                 @defer (on viewport; prefetch on idle) { <app-playout-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('tcp-sim') {
                 @defer (on viewport; prefetch on idle) { <app-tcp-sim /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('crc-detail') {
                 @defer (on viewport; prefetch on idle) { <app-crc-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('switching-detail') {
                 @defer (on viewport; prefetch on idle) { <app-switching-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('flowctl-detail') {
                 @defer (on viewport; prefetch on idle) { <app-flowctl-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('mac-detail') {
                 @defer (on viewport; prefetch on idle) { <app-mac-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('cast-detail') {
                 @defer (on viewport; prefetch on idle) { <app-cast-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('dvconv-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dvconv-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('mobility-detail') {
                 @defer (on viewport; prefetch on idle) { <app-mobility-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('medium-detail') {
                 @defer (on viewport; prefetch on idle) { <app-medium-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('cellular-detail') {
                 @defer (on viewport; prefetch on idle) { <app-cellular-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('assoc-detail') {
                 @defer (on viewport; prefetch on idle) { <app-assoc-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('csmaca-detail') {
                 @defer (on viewport; prefetch on idle) { <app-csmaca-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('frame80211-detail') {
                 @defer (on viewport; prefetch on idle) { <app-frame80211-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('crypto-detail') {
                 @defer (on viewport; prefetch on idle) { <app-crypto-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('cbc-detail') {
                 @defer (on viewport; prefetch on idle) { <app-cbc-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('sign-detail') {
                 @defer (on viewport; prefetch on idle) { <app-sign-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('authproto-detail') {
                 @defer (on viewport; prefetch on idle) { <app-authproto-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('firewall-detail') {
                 @defer (on viewport; prefetch on idle) { <app-firewall-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('secprops-detail') {
                 @defer (on viewport; prefetch on idle) { <app-secprops-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('fabric-detail') {
                 @defer (on viewport; prefetch on idle) { <app-fabric-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('bgppropag-detail') {
                 @defer (on viewport; prefetch on idle) { <app-bgppropag-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('ospf-detail') {
                 @defer (on viewport; prefetch on idle) { <app-ospf-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('rip-detail') {
                 @defer (on viewport; prefetch on idle) { <app-rip-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('dc-detail') {
                 @defer (on viewport; prefetch on idle) { <app-dc-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('cdma-detail') {
                 @defer (on viewport; prefetch on idle) { <app-cdma-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('socket-detail') {
                 @defer (on viewport; prefetch on idle) { <app-socket-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('congcost-detail') {
                 @defer (on viewport; prefetch on idle) { <app-congcost-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
               @case ('tcpscen-detail') {
                 @defer (on viewport; prefetch on idle) { <app-tcpscen-detail /> }
                 @placeholder { <div class="wph"></div> }
+                @error { <app-widget-error /> }
               }
             }
             @if (t.refs; as refs) {

@@ -124,7 +124,7 @@ const ES = {
   lsdbFilling: 'Se va completando a medida que el flooding cubre el área.',
   floodSteps: FLOOD.map((s) => s.msg),
   areaSteps: AREA_STEPS.map((s) => s.msg),
-  floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router "mentiroso" solo daña su propia tabla (a diferencia de DV, donde el error se propaga). Probá la vista <strong>Jerarquía de áreas</strong>.',
+  floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router que <strong>calcula mal</strong> solo daña su propia tabla (en DV el error se propaga). Pero un <strong>costo falso</strong> en su LSA sí les llega a todos. Probá la vista <strong>Jerarquía de áreas</strong>.',
   areasDone: '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía: la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.',
   idle: 'Presioná Reproducir. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.',
 };
@@ -154,7 +154,7 @@ const EN: typeof ES = {
     '<strong>ABRs (Area Border Routers)</strong> belong to two areas: they summarize their area’s info towards the backbone and vice versa. That way a router in area 1 doesn’t need the detailed map of area 2.',
     '<strong>Internal</strong> routers only know their own area in depth; to get out, they send towards their ABR. <strong>Flooding and Dijkstra stay contained per area</strong> → it scales to huge ASes. OSPF extras: LSA authentication and ECMP (splitting over equal-cost paths).',
   ],
-  floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a "lying" router only damages its own table (unlike DV, where the error propagates). Try the <strong>Area hierarchy</strong> view.',
+  floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a router that <strong>computes wrongly</strong> only damages its own table (in DV the error propagates). But a <strong>false cost</strong> in its LSA does reach everyone. Try the <strong>Area hierarchy</strong> view.',
   areasDone: '<strong>Areas = OSPF scales</strong>: flooding and Dijkstra contained per area, ABRs summarizing towards the backbone (area 0). It is link-state with hierarchy: the reason OSPF runs huge ASes that RIP (distance-vector, max 15 hops) can’t reach.',
   idle: 'Press Play. In "Flooding", watch the LSA spread until EVERYONE has it; in "Areas", how it is contained per region.',
 };

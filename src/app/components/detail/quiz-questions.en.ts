@@ -576,7 +576,7 @@ export const QUESTIONS_EN: Question[] = [
       'Only changes to the default routes.',
     ],
     correct: 0,
-    explain: 'The difference from RIP: OSPF passes around the raw map, RIP passes around already computed distances. That’s why in OSPF a lying router only ruins its own table, while in DV the error PROPAGATES through the vectors.',
+    explain: 'The difference from RIP: OSPF passes around the raw map, RIP passes around already computed distances. That’s why in OSPF a router that computes wrongly only ruins its own table, while in DV the error PROPAGATES through the vectors. Careful: a false cost advertised in an LSA does reach everyone.',
   },
 
   /* ---------- Link ---------- */
@@ -659,12 +659,12 @@ export const QUESTIONS_EN: Question[] = [
     q: 'In CSMA/CA, if the channel becomes busy while the backoff is counting down, what happens to the counter?',
     options: [
       'It FREEZES at its current value and resumes after the next DIFS. It is NOT reset.',
-      'It restarts with a new random value, as in Ethernet.',
+      'It is discarded and a new random value is drawn.',
       'It drops to zero and transmits as soon as the channel is free.',
       'It doubles, through exponential backoff.',
     ],
     correct: 0,
-    explain: 'It is THE difference from Ethernet, where it is drawn again. Freezing it gives FAIRNESS: whoever has already waited a long time doesn’t go back to the end of the line.',
+    explain: 'It is THE difference from Ethernet, where the wait keeps running even if the channel gets busy and a new value is drawn only after another collision. Freezing it gives FAIRNESS: whoever has already waited a long time doesn’t go back to the end of the line.',
   },
   {
     sec: 'Inalámbrica',

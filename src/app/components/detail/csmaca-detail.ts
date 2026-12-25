@@ -94,7 +94,7 @@ const STEP_MSGS = [
   'La estación <strong>A</strong> está transmitiendo. <strong>B</strong> quiere transmitir, escucha el canal (<em>carrier sense</em>) y lo encuentra <strong>ocupado</strong> → <strong>no interrumpe</strong>, espera a que termine.',
   'A terminó. Pero B <strong>no transmite de una</strong>: primero espera un <strong>DIFS</strong> (Distributed Inter-Frame Space) con el canal libre. Es el "tiempo de cortesía" antes de que cualquiera pueda pelear por el canal.',
   'Pasado el DIFS, B <strong>no transmite todavía</strong>: elige un <strong>backoff aleatorio</strong> (acá 5 slots) y lo va <strong>decrementando de a 1</strong> mientras el canal siga libre. <strong>Este random es el corazón del "CA"</strong>: si dos estaban esperando, van a elegir números distintos y <strong>no chocan</strong>.',
-  '<strong>El detalle que más se pregunta</strong>: llega <strong>otra estación (C)</strong> y ocupa el canal. El contador de B <strong>NO se reinicia</strong>: <strong>se CONGELA</strong> en el valor que iba (2). En Ethernet (CSMA/CD) se sortea de nuevo; acá <strong>se guarda lo ya esperado</strong>.',
+  '<strong>El detalle que más se pregunta</strong>: llega <strong>otra estación (C)</strong> y ocupa el canal. El contador de B <strong>NO se reinicia</strong>: <strong>se CONGELA</strong> en el valor que iba (2). En Ethernet (CSMA/CD) la espera <strong>sigue corriendo</strong> aunque el canal se ocupe, y solo se sortea otro valor si hay <strong>otra colisión</strong>; acá el conteo <strong>se pausa</strong> y se guarda lo ya esperado.',
   'C terminó → otra vez <strong>DIFS</strong>, y B <strong>retoma el conteo desde donde quedó</strong> (2 → 1 → 0), no desde 5. Esto le da <strong>equidad</strong>: el que ya esperó mucho tiene ventaja sobre el que recién llega.',
   'El contador llega a <strong>0</strong> → <strong>B transmite</strong>. Ojo: como no puede detectar colisiones, transmite la trama <strong>entera</strong> sin saber todavía si llegó bien.',
   'El receptor espera un <strong>SIFS</strong> (<strong>más corto que el DIFS</strong>) y manda el <strong>ACK</strong>. Ese detalle es intencional: como SIFS &lt; DIFS, <strong>el ACK sale antes de que nadie más pueda arrancar</strong> → el ACK tiene <strong>prioridad</strong> y nadie se lo pisa.',
@@ -103,7 +103,7 @@ const STEP_MSGS = [
 const ES = {
   ...COMMON_ES,
   title: 'CSMA/CA en el tiempo: DIFS, backoff congelado y SIFS',
-  caption: 'Por qué el backoff NO se reinicia (≠ Ethernet) y por qué el ACK siempre gana la carrera.',
+  caption: 'Por qué el backoff se congela (en Ethernet sigue corriendo) y por qué el ACK siempre gana la carrera.',
   diagram:
     'Línea de tiempo en carriles: uno por estación (A, C, B y el receptor), con el tiempo hacia la derecha. Cada trama es una barra en el carril de quien la manda; en el de B se ven la espera, los DIFS, los slots de backoff con el valor del contador y el tramo en que queda congelado mientras transmite C. En el del receptor, el SIFS y el ACK.',
   time: 'tiempo →',
@@ -143,7 +143,7 @@ const ES = {
   cmpRows: [
     ['¿detecta la colisión?', 'Sí, y <b>aborta</b>', 'No puede → la <b>evita</b>'],
     ['¿ACK de capa 2?', 'No hace falta', '<b>Sí, obligatorio</b>'],
-    ['backoff si el canal se ocupa', 'se <b>reinicia</b>', 'se <b>congela</b> y retoma'],
+    ['backoff si el canal se ocupa', '<b>sigue corriendo</b>', 'se <b>congela</b> y retoma'],
     ['espera antes de transmitir', 'transmite apenas libre', '<b>DIFS + backoff</b> igual'],
   ],
   steps: STEP_MSGS,
@@ -154,7 +154,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'CSMA/CA over time: DIFS, frozen backoff and SIFS',
-  caption: 'Why the backoff does NOT restart (≠ Ethernet) and why the ACK always wins the race.',
+  caption: 'Why the backoff freezes (in Ethernet it keeps running) and why the ACK always wins the race.',
   diagram:
     'A timeline in swim lanes: one per station (A, C, B and the receiver), with time going right. Each frame is a bar in its sender’s lane; B’s lane shows the wait, the DIFS gaps, the backoff slots with the counter’s value and the stretch where it stays frozen while C transmits. The receiver’s lane has the SIFS and the ACK.',
   time: 'time →',
@@ -194,7 +194,7 @@ const EN: typeof ES = {
   cmpRows: [
     ['does it detect the collision?', 'Yes, and it <b>aborts</b>', 'It can’t → it <b>avoids</b> it'],
     ['layer-2 ACK?', 'Not needed', '<b>Yes, mandatory</b>'],
-    ['backoff if the channel gets busy', 'it <b>restarts</b>', 'it <b>freezes</b> and resumes'],
+    ['backoff if the channel gets busy', 'it <b>keeps running</b>', 'it <b>freezes</b> and resumes'],
     ['wait before transmitting', 'transmits as soon as idle', '<b>DIFS + backoff</b> anyway'],
   ],
 
@@ -202,7 +202,7 @@ const EN: typeof ES = {
     'Station <strong>A</strong> is transmitting. <strong>B</strong> wants to transmit, listens to the channel (<em>carrier sense</em>) and finds it <strong>busy</strong> → it <strong>doesn’t interrupt</strong>, it waits for it to finish.',
     'A is done. But B <strong>doesn’t transmit right away</strong>: first it waits for a <strong>DIFS</strong> (Distributed Inter-Frame Space) with the channel idle. It is the "courtesy time" before anyone can compete for the channel.',
     'After the DIFS, B <strong>still doesn’t transmit</strong>: it picks a <strong>random backoff</strong> (5 slots here) and <strong>decrements it by 1</strong> as long as the channel stays idle. <strong>This randomness is the heart of "CA"</strong>: if two were waiting, they’ll pick different numbers and <strong>won’t collide</strong>.',
-    '<strong>The detail they ask about most</strong>: <strong>another station (C)</strong> shows up and takes the channel. B’s counter is <strong>NOT reset</strong>: it <strong>FREEZES</strong> at the value it had reached (2). In Ethernet (CSMA/CD) a new draw is made; here <strong>the time already waited is kept</strong>.',
+    '<strong>The detail they ask about most</strong>: <strong>another station (C)</strong> shows up and takes the channel. B’s counter is <strong>NOT reset</strong>: it <strong>FREEZES</strong> at the value it had reached (2). In Ethernet (CSMA/CD) the wait <strong>keeps running</strong> even if the channel gets busy, and a new value is drawn only after <strong>another collision</strong>; here the count <strong>pauses</strong> and the time already waited is kept.',
     'C is done → <strong>DIFS</strong> again, and B <strong>resumes counting from where it left off</strong> (2 → 1 → 0), not from 5. This gives it <strong>fairness</strong>: whoever has already waited a long time has an edge over a newcomer.',
     'The counter reaches <strong>0</strong> → <strong>B transmits</strong>. Note: since it can’t detect collisions, it transmits the <strong>whole</strong> frame without knowing yet whether it arrived correctly.',
     'The receiver waits a <strong>SIFS</strong> (<strong>shorter than the DIFS</strong>) and sends the <strong>ACK</strong>. That detail is intentional: since SIFS &lt; DIFS, <strong>the ACK goes out before anyone else can start</strong> → the ACK has <strong>priority</strong> and nobody steps on it.',

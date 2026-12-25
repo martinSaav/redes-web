@@ -67,7 +67,7 @@ const STEPS: BStep[] = [
       { from: 'as4', to: 'as2', text: '138.16/16', color: 'var(--st-ok)' },
       { from: 'as4', to: 'as3', text: '138.16/16', color: 'var(--st-ok)' },
     ],
-    msg: 'AS4 <strong>anuncia su prefijo a sus proveedores</strong> AS2 y AS3. Regla base: siempre le contás a tu proveedor las redes que sabés alcanzar (empezando por las tuyas).',
+    msg: 'AS4 <strong>anuncia su prefijo a sus proveedores</strong> AS2 y AS3. Regla base: a tu proveedor le anunciás <strong>tus redes y las de tus clientes</strong>, nunca las que aprendiste de otro proveedor o de un peer.',
   },
   {
     hops: [{ from: 'as2', to: 'r1a', text: 'AS-PATH: AS2 AS4' }],
@@ -164,7 +164,7 @@ const EN: typeof ES = {
   ],
   steps: [
     'Scenario: <strong>AS4</strong> owns the prefix <strong>138.16.0.0/16</strong>. Business relationships: AS4 is a <strong>customer</strong> ($) of AS2 and of AS3; AS1–AS2, AS1–AS3 and AS2–AS3 are <strong>peers</strong> (=). The question: which way does AS1 send a packet to 138.16.x.x?',
-    'AS4 <strong>advertises its prefix to its providers</strong> AS2 and AS3. Base rule: you always tell your provider the networks you can reach (starting with your own).',
+    'AS4 <strong>advertises its prefix to its providers</strong> AS2 and AS3. Base rule: you advertise <strong>your networks and your customers’</strong> to your provider, never the ones you learned from another provider or a peer.',
     'AS2 learned the route from a <strong>CUSTOMER</strong> (AS4). Gao-Rexford golden rule: customer routes are advertised to <strong>EVERYONE</strong> (peers and providers). Sending traffic towards a customer <strong>makes money</strong>. So AS2 advertises it to its peer AS1 (it enters through router 1a). AS-PATH = <code>AS2 AS4</code>.',
     'AS3 does the same: it advertises its customer AS4’s route to its peer AS1 (it enters through 1b). Now <strong>AS1 has TWO routes</strong> to the same prefix: via AS2 (through 1a) and via AS3 (through 1b). AS-PATH = <code>AS3 AS4</code>.',
     'The business “hole”: AS2 does <strong>NOT</strong> re-advertise to AS1 the routes it learns from its <strong>peer</strong> AS3 (nor the other way round). Peer/provider routes are advertised <strong>to customers only</strong>. That’s why the physical path AS1→AS2→AS3→AS4 <strong>exists but not commercially</strong>: nobody provides free transit for a peer.',

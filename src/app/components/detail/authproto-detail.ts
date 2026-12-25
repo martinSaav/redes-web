@@ -9,8 +9,9 @@ import { StepFooter } from '../kit/step-footer';
    Cada versión cae por un ataque distinto; el nonce es lo que frena el replay. */
 
 type Who = 'A' | 'B' | 'T';
-/** tap: Trudy listens to the message above (sniffs or records it); reject: Bob turns it down */
-interface Line { who: Who; text: string; evil?: boolean; kind?: 'tap' | 'reject'; }
+/** tap: Trudy listens to the message above (sniffs or records it); reject: Bob turns it down;
+    caught: Bob's message ends at Trudy, who is posing as Alice */
+interface Line { who: Who; text: string; evil?: boolean; kind?: 'tap' | 'reject' | 'caught'; }
 /** how Bob ends the step: fooled by Trudy, accepts (neutral or as a real proof), or rejects the replay */
 type Verdict = 'fooled' | 'accepts' | 'proves' | 'rejects';
 
@@ -110,23 +111,23 @@ const STEPS: AStep[] = [
       { who: 'A', text: '"Soy Alice"' },
       { who: 'B', text: 'nonce R' },
       { who: 'A', text: 'priv-A(R): firma el nonce con su PRIVADA' },
-      { who: 'B', text: 'verifica con pub-A' },
+      { who: 'A', text: 'pub-A: su clave PÚBLICA' },
     ],
     broken: false,
     verdict: 'proves',
-    msg: '<strong>ap5.0</strong>: la misma idea sin secreto compartido. Alice <strong>firma el nonce con su clave privada</strong> y Bob verifica con la pública. Ventaja: no hace falta acordar una clave de antemano.',
+    msg: '<strong>ap5.0</strong>: la misma idea sin secreto compartido. Alice <strong>firma el nonce con su clave privada</strong> y le manda a Bob su pública, con la que él verifica. Ventaja: no hace falta acordar una clave de antemano.',
   },
   {
     ver: 'ap5.0', idea: 'Lo mismo pero con criptografía asimétrica',
     lines: [
-      { who: 'A', text: '"Soy Alice"' },
-      { who: 'B', text: 'nonce R' },
-      { who: 'A', text: 'priv-A(R)' },
-      { who: 'T', text: 'le pasa a Bob SU pública como si fuera de Alice', evil: true },
+      { who: 'T', text: '"Soy Alice"', evil: true },
+      { who: 'B', text: 'nonce R', kind: 'caught' },
+      { who: 'T', text: 'priv-T(R): firma con SU privada', evil: true },
+      { who: 'T', text: 'pub-T: "es la pública de Alice"', evil: true },
     ],
     broken: true, attack: 'MITM sobre la clave pública',
     verdict: 'fooled',
-    msg: 'Pero ap5.0 <strong>cae por MITM</strong> si Bob no puede confirmar de quién es esa clave pública: Trudy le pasa la suya haciéndose pasar por Alice. <strong>La solución son los certificados</strong>: por eso la cripto asimétrica <strong>siempre viene acompañada de PKI</strong>.',
+    msg: 'Pero ap5.0 <strong>cae por MITM</strong> si Bob no puede confirmar de quién es esa clave pública: Trudy dice ser Alice, <strong>firma R con su propia privada</strong> y manda <strong>su propia pública</strong> como si fuera la de Alice. La firma verifica, y Bob le cree. <strong>La solución son los certificados</strong>: por eso la cripto asimétrica <strong>siempre viene acompañada de PKI</strong>.',
   },
 ];
 
@@ -208,8 +209,9 @@ const EN: typeof ES = {
     'K(R): cifra ESE nonce': 'K(R): encrypts THAT nonce',
     'reenvía K(R viejo)… pero Bob mandó OTRO R': 'resends K(old R)… but Bob sent ANOTHER R',
     'priv-A(R): firma el nonce con su PRIVADA': 'priv-A(R): signs the nonce with her PRIVATE key',
-    'verifica con pub-A': 'verifies with pub-A',
-    'le pasa a Bob SU pública como si fuera de Alice': 'hands Bob HER public key as if it were Alice’s',
+    'pub-A: su clave PÚBLICA': 'pub-A: her PUBLIC key',
+    'priv-T(R): firma con SU privada': 'priv-T(R): signs with HER OWN private key',
+    'pub-T: "es la pública de Alice"': 'pub-T: "this is Alice’s public key"',
   },
   steps: [
     '<strong>ap1.0</strong>: Alice tells Bob "I am Alice". <strong>Anyone can say the same thing</strong>: there is nothing proving the identity. Trudy sends the same message and Bob believes her.',
@@ -222,8 +224,8 @@ const EN: typeof ES = {
     '<strong>Broken by REPLAY</strong>: Trudy <strong>doesn’t need to decrypt anything</strong>. She records the encrypted bytes as they are and <strong>resends them later</strong>. Bob decrypts them, they check out, and he lets her in. <strong>Encrypting isn’t enough if the message is always the same.</strong>',
     '<strong>ap4.0</strong>: Bob sends a <strong>nonce R</strong>. A random number <strong>used only once</strong>. Alice must send back <span class="f">K(R)</span>. Bob decrypts it and checks that it is his R.',
     '<strong>Replay no longer works</strong>: what Trudy recorded answers an old R, and Bob <strong>sends a new R every time</strong>. The nonce proves that Alice is <strong>alive and answering NOW</strong>, not that someone recorded something earlier.',
-    '<strong>ap5.0</strong>: the same idea without a shared secret. Alice <strong>signs the nonce with her private key</strong> and Bob verifies with the public one. Advantage: no key needs to be agreed on beforehand.',
-    'But ap5.0 <strong>falls to MITM</strong> if Bob can’t confirm whose public key that is: Trudy hands him hers while posing as Alice. <strong>The solution is certificates</strong>: that’s why asymmetric crypto <strong>always comes with a PKI</strong>.',
+    '<strong>ap5.0</strong>: the same idea without a shared secret. Alice <strong>signs the nonce with her private key</strong> and sends Bob her public one, which he uses to verify. Advantage: no key needs to be agreed on beforehand.',
+    'But ap5.0 <strong>falls to MITM</strong> if Bob can’t confirm whose public key that is: Trudy claims to be Alice, <strong>signs R with her own private key</strong> and sends <strong>her own public key</strong> as if it were Alice’s. The signature checks out, and Bob believes her. <strong>The solution is certificates</strong>: that’s why asymmetric crypto <strong>always comes with a PKI</strong>.',
   ],
   done: '<strong>The moral of the ladder</strong>: every intuitive fix falls to a different attack. The two ideas that remain: <strong>(1) the nonce</strong>, which forces you to prove you are alive NOW and kills <strong>replay</strong>; <strong>(2) certificates</strong>, because without them the public key can be swapped and everything falls to <strong>MITM</strong>. Encryption, on its own, <strong>doesn’t authenticate</strong>.',
   idle: 'Press Play: you’ll see five attempts to authenticate Alice, and how each one breaks.',
@@ -467,7 +469,7 @@ export class AuthprotoDetail extends SteppedAnim implements OnDestroy {
       const p = k < from ? 1 : Math.min(1, Math.max(0, pr * fresh - (k - from)));
       const y = Y_FIRST + k * GAP;
       const x1 = l.who === 'A' ? XA : l.who === 'B' ? XB : XT;
-      const x2 = l.who === 'B' ? XA : XB;
+      const x2 = l.kind === 'caught' ? XT : l.who === 'B' ? XA : XB;
       return {
         k,
         y,

@@ -91,7 +91,7 @@ export const WIRELESS: Section = {
 <li>The receiver waits a <strong>SIFS</strong> and sends the <strong>ACK</strong>.</li>
 </ol>
 <span class="warn">👉 <strong>The two most-asked details.</strong><br>
-<strong>(1) The backoff FREEZES, it doesn't restart.</strong> If someone takes the channel while you're counting, the counter <strong>is kept</strong> at the value it had and resumes after the next DIFS. In Ethernet (CSMA/CD) it's drawn again. Freezing it gives <strong>fairness</strong>: whoever already waited a long time doesn't go back to the end of the line.<br>
+<strong>(1) The backoff FREEZES, it doesn't restart.</strong> If someone takes the channel while you're counting, the counter <strong>is kept</strong> at the value it had and resumes after the next DIFS. In Ethernet (CSMA/CD) the wait <strong>keeps running</strong> even if the channel gets busy, and a new K is drawn only after <strong>another collision</strong>. Freezing it gives <strong>fairness</strong>: whoever already waited a long time doesn't go back to the end of the line.<br>
 <strong>(2) SIFS &lt; DIFS, and that's on purpose.</strong> Since the ACK waits only a SIFS and anyone else has to wait a (longer) DIFS, <strong>the ACK always goes first</strong>: nobody can step on it. It's priority implemented with timing.</span>
 <p>If the <strong>ACK doesn't arrive</strong>, a collision is assumed: the <strong>contention window is doubled</strong> (exponential backoff, just like Ethernet) and it retries.</p>`,
     },

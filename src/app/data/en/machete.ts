@@ -73,7 +73,7 @@ export const MACHETE: Section = {
       html: `
 <ul>
 <li><strong>LS</strong> (Dijkstra, full map, converges fast) vs <strong>DV</strong> (Bellman-Ford, neighbors, count-to-infinity → partial poisoned reverse).</li>
-<li>Root of count-to-infinity: in DV you know the <strong>cost but not the path</strong>. Poisoned reverse solves <strong>2-node loops, NOT 3+</strong>. In LS a lying router only ruins its own table; in DV the error <strong>propagates</strong>.</li>
+<li>Root of count-to-infinity: in DV you know the <strong>cost but not the path</strong>. Poisoned reverse solves <strong>2-node loops, NOT 3+</strong>. In LS a router that <strong>computes wrongly</strong> only ruins its own table, and it can only lie about its own links; in DV the error <strong>propagates</strong>.</li>
 <li>OSPF floods <strong>LSAs</strong> → everyone with the same <strong>LSDB</strong> (the raw map) → each runs Dijkstra. Pipeline: LSA → flooding → LSDB → Dijkstra → table. Scales with <strong>areas</strong> (backbone = area 0, ABRs).</li>
 <li>IGP: OSPF (LS) / RIP (DV, metric = <strong>hops</strong>, max 15 = ∞ at 16, vectors every 30 s, table <em>subnet/next router/hops</em>). EGP: <strong>BGP</strong> (TCP/179, policies).</li>
 <li>BGP is <strong>path-vector</strong>: it announces the full AS-PATH → detects loops instantly (sees its own ASN → discards) and that's why it <strong>doesn't suffer count-to-infinity</strong>.</li>
@@ -102,7 +102,7 @@ export const MACHETE: Section = {
       html: `
 <ul>
 <li>No CSMA/CD for <strong>2 reasons</strong>: your signal drowns out others', and the collision happens <strong>at the receiver</strong> (hidden terminal). Hence: CSMA/<strong>CA</strong> + <strong>explicit ACK</strong> (its absence = the only failure signal) + optional RTS/CTS.</li>
-<li>CSMA/CA cycle: listen → <strong>DIFS</strong> → <strong>random backoff that FREEZES</strong> if the channel gets busy (≠ Ethernet, which restarts) → transmit → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> on purpose: the ACK has priority.</li>
+<li>CSMA/CA cycle: listen → <strong>DIFS</strong> → <strong>random backoff that FREEZES</strong> if the channel gets busy (≠ Ethernet, where the wait keeps running) → transmit → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> on purpose: the ACK has priority.</li>
 <li><strong>NAV</strong> = <em>virtual carrier sensing</em>, fed by the Duration field. <strong>Hidden</strong> terminal (collides without knowing) vs <strong>exposed</strong> (stays quiet unnecessarily).</li>
 <li>802.11 frame: the format provides 4 addresses but in <strong>infrastructure mode 3 are used</strong>. addr1 radio receiver, addr2 transmitter (for the ACK), addr3 <strong>the other end</strong> (the air↔wire bridge). Addr4 only ad hoc.</li>
 <li>Association: <strong>passive</strong> scanning (listen to beacons) vs <strong>active</strong> (probe request). Sequence: scanning → (auth) → association → <strong>DHCP</strong>. Non-overlapping channels at 2.4 GHz: <strong>1, 6, 11</strong>.</li>

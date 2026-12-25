@@ -581,7 +581,7 @@ const QUESTIONS: Question[] = [
       'Solo los cambios de las rutas por defecto.',
     ],
     correct: 0,
-    explain: 'La diferencia con RIP: OSPF se pasa el mapa crudo, RIP se pasa distancias ya calculadas. Por eso en OSPF un router mentiroso solo arruina su propia tabla, mientras que en DV el error se PROPAGA por los vectores.',
+    explain: 'La diferencia con RIP: OSPF se pasa el mapa crudo, RIP se pasa distancias ya calculadas. Por eso en OSPF un router que calcula mal solo arruina su propia tabla, mientras que en DV el error se PROPAGA por los vectores. Ojo: un costo falso anunciado en un LSA sí les llega a todos.',
   },
 
   /* ---------- Enlace ---------- */
@@ -664,12 +664,12 @@ const QUESTIONS: Question[] = [
     q: 'En CSMA/CA, si el canal se ocupa mientras el backoff va contando, ¿qué pasa con el contador?',
     options: [
       'Se CONGELA en el valor que iba y retoma después del siguiente DIFS. NO se reinicia.',
-      'Se reinicia con un valor aleatorio nuevo, como en Ethernet.',
+      'Se descarta y se sortea un valor aleatorio nuevo.',
       'Se pone en cero y transmite apenas se libere.',
       'Se duplica, por backoff exponencial.',
     ],
     correct: 0,
-    explain: 'Es LA diferencia con Ethernet, donde se sortea de nuevo. Congelarlo da EQUIDAD: el que ya esperó mucho no vuelve al fondo de la cola.',
+    explain: 'Es LA diferencia con Ethernet, donde la espera sigue corriendo aunque el canal se ocupe y solo se sortea otro valor tras otra colisión. Congelarlo da EQUIDAD: el que ya esperó mucho no vuelve al fondo de la cola.',
   },
   {
     sec: 'Inalámbrica',

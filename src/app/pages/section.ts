@@ -142,7 +142,8 @@ import { WidgetError } from '../components/widget-error';
         </nav>
 
         @for (t of sec.topics; track $index; let i = $index) {
-          <article class="topic" [id]="'t' + i">
+          <!-- focusable from code: coming from a link to the topic, Tab continues from here -->
+          <article class="topic" [id]="'t' + i" tabindex="-1">
             <h2><span class="num">{{ i + 1 }}</span> {{ t.title }}</h2>
             <div class="topic-body" [innerHTML]="t.html"></div>
             @switch (t.widget) {
@@ -491,7 +492,10 @@ import { WidgetError } from '../components/widget-error';
     }
     .toc-item:hover { color: var(--c); border-color: var(--c); }
 
-    .topic { margin-bottom: 36px; scroll-margin-top: 20px; }
+    .topic { margin-bottom: 36px; scroll-margin-top: 20px; outline: none; }
+    @media (max-width: 880px) {
+      .topic { scroll-margin-top: 66px; } /* below the menu button, which is fixed */
+    }
     /* space kept while a deferred widget loads, so the scroll doesn't jump */
     .wph { min-height: 420px; margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
     .topic h2 {

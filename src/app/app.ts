@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationSkipped, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { InfoTip } from './components/info-tip';
 import { Search } from './components/search';
 import { I18n, Lang } from './i18n';
+import { ScrollMemory } from './scroll-memory';
 
 const ES = {
   sub: 'TCP/IP interactivo',
@@ -54,9 +55,12 @@ export class App {
   );
 
   constructor() {
-    // on mobile, any navigation (for example, a search result) closes the menu
+    inject(ScrollMemory);
+
+    // on mobile, any navigation (for example, a search result) closes the menu, also to the topic
+    // that is already open (the router skips that one)
     this.router.events.subscribe((e) => {
-      if (e instanceof NavigationEnd) this.closeMenu();
+      if (e instanceof NavigationEnd || e instanceof NavigationSkipped) this.closeMenu();
     });
 
     // tab title and description follow the section and the language

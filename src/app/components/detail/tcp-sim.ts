@@ -10,6 +10,7 @@ interface Flight {
   kind: 'data' | 'ack';
   p: number; // 0..1
   lost: boolean;
+  lostAt: number; // where it was when it got lost: it fades there
   retx: boolean;
 }
 
@@ -41,11 +42,10 @@ const ES = {
   lose: 'Click para perder',
   server: 'SERVIDOR',
   expects: 'espera',
-  legOk: 'ACKeado',
+  legOk: 'ACKeado / entregado a la app',
   legSent: 'enviado, sin ACK',
   legReady: 'usable (en ventana)',
   legBuf: 'recibido fuera de orden (buffer)',
-  legDel: 'entregado a la app',
   legTmr: 'timer RTO corriendo',
   intro:
     'Arrancá con Auto (o mandá segmentos con Enviar). Cuando haya varios en vuelo, hacé <strong>click en uno</strong> para perderlo y observá el cwnd y los ACKs duplicados.',
@@ -69,6 +69,8 @@ const ES = {
     'Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
   dup: (ack: number, d: number) =>
     'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit: todavía falta.',
+  oldDup: (ack: number) =>
+    'Cliente: ACK ' + ack + ' duplicado, pero por un segmento de <strong>antes del timeout</strong>: ya no cuenta, la pérdida ya se está atendiendo.',
   timeout: (base: number, nss: number, few: boolean) =>
     '<strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). El RTO <strong>se duplica</strong> hasta que llegue un ACK nuevo.' +
     (few ? ' No llegaron 3 ACKs duplicados para el fast retransmit.' : ''),
@@ -91,11 +93,10 @@ const EN: typeof ES = {
   lose: 'Click to lose it',
   server: 'SERVER',
   expects: 'expects',
-  legOk: 'ACKed',
+  legOk: 'ACKed / delivered to the app',
   legSent: 'sent, not ACKed',
   legReady: 'usable (in window)',
   legBuf: 'received out of order (buffer)',
-  legDel: 'delivered to the app',
   legTmr: 'RTO timer running',
   intro:
     'Start with Auto (or send segments with Send). When several are in flight, <strong>click one</strong> to lose it and watch cwnd and the duplicate ACKs.',
@@ -119,6 +120,8 @@ const EN: typeof ES = {
     'Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
   dup: (ack, d) =>
     'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires, not there yet.',
+  oldDup: (ack) =>
+    'Client: duplicate ACK ' + ack + ', but for a segment from <strong>before the timeout</strong>: it no longer counts, that loss is already being handled.',
   timeout: (base, nss, few) =>
     '<strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). The RTO <strong>doubles</strong> until a new ACK arrives.' +
     (few ? ' There weren’t 3 duplicate ACKs for fast retransmit.' : ''),
@@ -151,7 +154,7 @@ type Text = typeof ES;
           </button>
           <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ dec(s) }}×</button>
             }
           </div>
         </div>
@@ -228,7 +231,7 @@ type Text = typeof ES;
               [class.ack]="f.kind === 'ack'"
               [class.retx]="f.retx"
               [class.lost]="f.lost"
-              [style.left.%]="flightX(f)"
+              [style.left]="'clamp(26px, ' + flightX(f) + '%, 100% - 26px)'"
               [style.top.px]="flightY(f)"
               [style.opacity]="flightOpacity(f)"
               (click)="shoot(f.id)"
@@ -261,10 +264,9 @@ type Text = typeof ES;
       <div class="legend">
         <span class="chip ok">{{ t().legOk }}</span>
         <span class="chip act">{{ t().legSent }}</span>
-        <span class="chip">{{ t().legReady }}</span>
+        <span class="chip ready">{{ t().legReady }}</span>
         <span class="chip want">{{ t().legBuf }}</span>
-        <span class="chip ok">{{ t().legDel }}</span>
-        <span class="chip want">{{ t().legTmr }}</span>
+        <span class="chip"><i class="tkey"></i>{{ t().legTmr }}</span>
       </div>
 
       <app-event-log [entries]="entries()" [done]="done()">
@@ -276,7 +278,7 @@ type Text = typeof ES;
     .caption ::ng-deep strong { color: var(--text); }
 
     .cpanel { display: flex; gap: 12px; align-items: stretch; margin-bottom: 12px; flex-wrap: wrap; }
-    .metrics { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 300px; }
+    .metrics { display: flex; gap: 8px; flex-wrap: wrap; }
     .metric { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; justify-content: center; min-width: 92px; }
     .metric.big { min-width: 110px; }
     .mlab { font-size: 0.6rem; color: var(--st-idle); text-transform: uppercase; letter-spacing: 0.03em; }
@@ -287,7 +289,7 @@ type Text = typeof ES;
     .mval.dup.hot { color: var(--st-wait-fg); }
     .phase { width: fit-content; }
 
-    .spark { width: 260px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+    .spark { flex: 1; min-width: 260px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
     .spark svg { width: 100%; height: 62px; }
     .ssline { stroke: var(--st-idle); stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
     .cwline { fill: none; stroke: var(--st-act); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
@@ -338,6 +340,23 @@ type Text = typeof ES;
     .flight:hover:not(.lost) { outline: 2px solid var(--text); }
 
     .legend { margin-top: 10px; }
+    .chip.ready { border-style: dashed; color: var(--text); }
+    .tkey { width: 18px; height: 4px; border-radius: 2px; background: var(--st-wait); }
+
+    /* on a phone the names go above and below the strips, so the boxes get the whole width */
+    @media (max-width: 720px) {
+      .board { padding: 10px 8px; }
+      .strip-row { flex-direction: column; align-items: stretch; gap: 6px; }
+      .channel + .strip-row { flex-direction: column-reverse; gap: 14px; }
+      .side-label { width: auto; flex-direction: row; align-items: baseline; gap: 8px; }
+      .channel { margin-left: 0; }
+      .sq { margin: 0 1px; min-width: 0; font-size: 0.66rem; border-radius: 5px; }
+      .metrics { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+      .metric { min-width: 0; }
+      .metric:last-child { grid-column: 1 / -1; }
+      .spark { min-width: 100%; }
+      .channel-hint { white-space: normal; width: 80%; text-align: center; }
+    }
   `,
 })
 export class TcpSim implements OnDestroy {
@@ -376,6 +395,8 @@ export class TcpSim implements OnDestroy {
   private rtoTimer: number | null = null; // ms del timer del segmento más viejo sin ACK
   /** se duplica en cada timeout y vuelve a RTO con el primer ACK nuevo */
   private rto = RTO;
+  /** segments sent before the last timeout: their duplicate ACKs say nothing new */
+  private recover = 0;
   readonly timerTick = signal(0);
 
   private nextId = 1;
@@ -469,21 +490,26 @@ export class TcpSim implements OnDestroy {
     return !this.done() && this.nextSeq() - this.sendBase() < this.windowSize() && this.nextSeq() < N;
   }
 
+  dec(n: number): string {
+    return String(n).replace('.', this.t().decimal);
+  }
+  /** over its box; the last ACK asks for a segment that has no box */
   flightX(f: Flight): number {
     const laneOffset = f.kind === 'ack' ? 2.2 : -1.2;
-    return ((f.seq + 0.5) / N) * 100 + laneOffset;
+    return ((Math.min(f.seq, N - 1) + 0.5) / N) * 100 + laneOffset;
   }
   flightY(f: Flight): number {
     const h = 150;
-    const p = Math.min(f.lost ? Math.min(f.p, 0.55) : f.p, 1);
+    const p = f.lost ? f.lostAt : Math.min(f.p, 1);
     return f.kind === 'data' ? 8 + p * h : 8 + (1 - p) * h;
   }
   flightOpacity(f: Flight): number {
     if (!f.lost) return 1;
-    return Math.max(0, 1 - Math.max(0, f.p - 0.55) / 0.25);
+    return Math.max(0, 1 - Math.max(0, f.p - f.lostAt - 0.15) / 0.25);
   }
 
   toggleAuto(): void {
+    if (this.done()) this.reset(); // the transfer ended: start another one
     this.auto.update((v) => !v);
     if (this.auto()) {
       this.autoAcc = AUTO_GAP;
@@ -506,10 +532,10 @@ export class TcpSim implements OnDestroy {
   shoot(id: number): void {
     this.flights.update((arr) =>
       arr.map((f) => {
-        if (f.id === id && !f.lost && f.p < 0.85) {
+        if (f.id === id && !f.lost) {
           const what = (f.kind === 'data' ? 'seq ' : 'ack ') + f.seq;
           this.logEv((t) => t.lost(what));
-          return { ...f, lost: true };
+          return { ...f, lost: true, lostAt: f.p };
         }
         return f;
       }),
@@ -517,10 +543,10 @@ export class TcpSim implements OnDestroy {
   }
 
   private spawnData(seq: number, retx: boolean): void {
-    this.flights.update((arr) => [...arr, { id: this.nextId++, seq, kind: 'data', p: 0, lost: false, retx }]);
+    this.flights.update((arr) => [...arr, { id: this.nextId++, seq, kind: 'data', p: 0, lost: false, lostAt: 0, retx }]);
   }
   private spawnAck(ackNum: number): void {
-    this.flights.update((arr) => [...arr, { id: this.nextId++, seq: ackNum, kind: 'ack', p: 0, lost: false, retx: false }]);
+    this.flights.update((arr) => [...arr, { id: this.nextId++, seq: ackNum, kind: 'ack', p: 0, lost: false, lostAt: 0, retx: false }]);
   }
 
   private ensureLoop(): void {
@@ -536,7 +562,7 @@ export class TcpSim implements OnDestroy {
 
   private readonly tick = (now: number): void => {
     if (!this.loopOn) return;
-    const dt = Math.min(now - this.lastTs, 100) * this.speed();
+    const dt = Math.max(0, Math.min(now - this.lastTs, 100)) * this.speed();
     this.lastTs = now;
 
     const arrivedData: number[] = [];
@@ -546,7 +572,7 @@ export class TcpSim implements OnDestroy {
       for (const f of arr) {
         const np = f.p + dt / TRAVEL;
         if (f.lost) {
-          if (np < 0.85) next.push({ ...f, p: np });
+          if (np < f.lostAt + 0.4) next.push({ ...f, p: np });
           continue;
         }
         if (np >= 1) {
@@ -643,6 +669,8 @@ export class TcpSim implements OnDestroy {
       }
       this.pushCwnd();
       this.rtoTimer = this.sendBase() < this.nextSeq() ? 0 : null;
+    } else if (ack === base && base < this.recover) {
+      this.logEv((t) => t.oldDup(ack));
     } else if (ack === base) {
       // ACK DUPLICADO
       this.dupAcks.update((d) => d + 1);
@@ -686,6 +714,7 @@ export class TcpSim implements OnDestroy {
     this.spawnData(base, true);
     this.rtoTimer = 0;
     this.rto *= 2;
+    this.recover = this.nextSeq();
     this.pushCwnd('to');
     this.logEv((t) => t.timeout(base, nss, few));
   }
@@ -718,12 +747,13 @@ export class TcpSim implements OnDestroy {
     this.cwndHist.set([{ cwnd: 1, ss: SSTHRESH0 }]);
     this.rtoTimer = null;
     this.rto = RTO;
+    this.recover = 0;
     this.timerTick.update((v) => v + 1);
     this.events.set([]);
   }
 
   private logEv(e: (t: Text) => string): void {
-    this.events.update((l) => [...l.slice(-199), e]);
+    this.events.update((l) => [...l, e]);
   }
 
   ngOnDestroy(): void {

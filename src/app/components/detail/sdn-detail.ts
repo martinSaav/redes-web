@@ -24,14 +24,15 @@ interface SStep {
   msg: string;
   appHot?: boolean; // la app de ruteo "pensando"
   table?: 'none' | 'v1' | 'v1flash' | 'v2' | 'v2flash'; // flow table de s1
+  pkts?: number; // lo que lleva contado la regla de s1 al terminar el paso
   linkDown?: boolean; // s2-s4 caído (persiste desde que ocurre)
   path?: 'a' | 'b' | null; // camino iluminado: a = s1-s2-s4 · b = s1-s3-s4
 }
 
-const CTRL: Pos = { x: 50, y: 15 };
+const CTRL: Pos = { x: 50, y: 20 };
 const S1: Pos = { x: 13, y: 62 };
-const S2: Pos = { x: 45, y: 45 };
-const S3: Pos = { x: 45, y: 88 };
+const S2: Pos = { x: 40, y: 46 };
+const S3: Pos = { x: 57, y: 81 };
 const S4: Pos = { x: 84, y: 62 };
 
 const STEPS: SStep[] = [
@@ -57,27 +58,27 @@ const STEPS: SStep[] = [
       { from: CTRL, to: S2, text: 'FLOW-MOD', color: 'var(--st-ok)' },
       { from: CTRL, to: S4, text: 'FLOW-MOD', color: 'var(--st-ok)' },
     ],
-    table: 'v1flash',
+    table: 'v1flash', pkts: 0,
     msg: '<strong>FLOW-MOD</strong>: instala la regla <code>match: dst 10.0.4/24 → action: forward</code> en <strong>TODOS los switches del camino</strong> de una sola vez. Mirá la flow table de s1 →',
   },
   {
-    cards: [{ from: S1, to: S2, text: 'match' }], table: 'v1', path: 'a',
+    cards: [{ from: S1, to: S2, text: 'match' }], table: 'v1', pkts: 1, path: 'a',
     msg: 'Ahora el paquete (y TODOS los siguientes del flujo) <strong>matchean en hardware</strong> y vuelan sin molestar al controlador…',
   },
   {
-    cards: [{ from: S2, to: S4, text: '→ destino' }], table: 'v1', path: 'a',
+    cards: [{ from: S2, to: S4, text: '→ destino' }], table: 'v1', pkts: 1, path: 'a',
     msg: '…s2 → s4 y afuera. Bonus conceptual: con otras reglas, la <strong>misma caja</strong> es router (match IP), switch (match MAC), firewall (action: drop) o NAT (action: modify-field).',
   },
   {
-    cards: [], static: true, linkDown: true, table: 'v1',
+    cards: [], static: true, linkDown: true, table: 'v1', pkts: 412,
     msg: '<strong>¡Se cae el enlace s2–s4!</strong> En el mundo clásico, ahora arrancaría la reconvergencia distribuida de OSPF. Acá…',
   },
   {
-    cards: [{ from: S2, to: CTRL, text: 'PORT-STATUS', color: 'var(--st-dead)' }], linkDown: true, table: 'v1',
+    cards: [{ from: S2, to: CTRL, text: 'PORT-STATUS', color: 'var(--st-dead)' }], linkDown: true, table: 'v1', pkts: 412,
     msg: '…el switch avisa con <strong>PORT-STATUS</strong>: "se me murió un puerto". El controlador actualiza su vista de la topología.',
   },
   {
-    cards: [], static: true, appHot: true, linkDown: true, table: 'v1',
+    cards: [], static: true, appHot: true, linkDown: true, table: 'v1', pkts: 412,
     msg: 'La app de ruteo <strong>recalcula</strong> con la topología nueva: el camino ahora es <strong>s1 → s3 → s4</strong>. Un programa con la foto completa, sin negociación distribuida.',
   },
   {
@@ -85,15 +86,15 @@ const STEPS: SStep[] = [
       { from: CTRL, to: S1, text: 'FLOW-MOD (update)', color: 'var(--st-ok)' },
       { from: CTRL, to: S3, text: 'FLOW-MOD', color: 'var(--st-ok)' },
     ],
-    linkDown: true, table: 'v2flash',
+    linkDown: true, table: 'v2flash', pkts: 412,
     msg: 'Nuevas <strong>flow-mods</strong>: en s1 la regla <strong>cambia el action</strong> (ahora sale por el puerto hacia s3) y s3 recibe la suya. La tabla de s1 se actualiza →',
   },
   {
-    cards: [{ from: S1, to: S3, text: 'match' }], linkDown: true, table: 'v2', path: 'b',
+    cards: [{ from: S1, to: S3, text: 'match' }], linkDown: true, table: 'v2', pkts: 413, path: 'b',
     msg: 'El tráfico sigue fluyendo por el camino nuevo…',
   },
   {
-    cards: [{ from: S3, to: S4, text: '→ destino' }], linkDown: true, table: 'v2', path: 'b',
+    cards: [{ from: S3, to: S4, text: '→ destino' }], linkDown: true, table: 'v2', pkts: 413, path: 'b',
     msg: '…s3 → s4. Falla detectada, ruta recalculada e instalada, <strong>sin que ningún switch haya "hablado" con otro switch</strong>. Lo que antes hacían mil routers negociando, lo hizo un programa.',
   },
 ];
@@ -101,11 +102,10 @@ const STEPS: SStep[] = [
 interface FlowRow {
   match: string;
   action: string;
-  counters: string;
 }
 
-const TABLE_V1: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 2 (s2)', counters: '1 pkt' };
-const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 3 (s3)', counters: '412 pkts' };
+const TABLE_V1: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 2 (s2)' };
+const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 3 (s3)' };
 
 const ES = {
   ...COMMON_ES,
@@ -229,7 +229,7 @@ const EN: typeof ES = {
               <div class="frow" [class.flash]="tableFlash()">
                 <span class="fm">{{ r.match }}</span>
                 <span class="fa">{{ t().words[r.action] ?? r.action }}</span>
-                <span class="fc">{{ r.counters }}</span>
+                <span class="fc">{{ pkts() }} {{ pkts() === 1 ? 'pkt' : 'pkts' }}</span>
               </div>
             } @else {
               <div class="tempty">{{ t().empty }}</div>
@@ -259,7 +259,7 @@ const EN: typeof ES = {
     .app {
       position: absolute; left: 50%; top: 2.5%; transform: translateX(-50%); z-index: 2;
       font-size: 0.62rem; font-weight: 700; color: var(--st-idle);
-      background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 8px; padding: 2px 10px;
+      background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 8px; padding: 2px 10px; white-space: nowrap;
       transition: box-shadow 0.25s;
     }
     .app small { color: var(--text-dim); font-weight: 500; margin-left: 4px; }
@@ -284,13 +284,13 @@ const EN: typeof ES = {
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.78rem; color: var(--text); }
-    .node small { font-size: 0.56rem; color: var(--st-idle); font-family: Consolas, monospace; }
-    .node.ctrln { min-width: 200px; }
+    .node small { font-size: 0.56rem; color: var(--st-idle); font-family: Consolas, monospace; white-space: nowrap; }
+    .node.ctrln { width: max-content; min-width: 200px; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
     .node.hot { border-color: var(--st-act); }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 5;
+      position: absolute; transform: translate(-50%, -50%); z-index: 5; margin-top: 39px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 4px 8px; font-family: Consolas, monospace; font-size: 0.64rem; color: var(--text); white-space: nowrap;
     }
@@ -393,6 +393,12 @@ export class SdnDetail extends SteppedAnim implements OnDestroy {
     const st = this.tableState();
     if (st === 'none') return null;
     return st === 'v1' || st === 'v1flash' ? TABLE_V1 : TABLE_V2;
+  });
+
+  readonly pkts = computed(() => {
+    const i = this.finished() ? STEPS.length - 1 : this.index();
+    if (i < 0) return 0;
+    return (this.progress() >= 1 || this.finished() ? STEPS[i].pkts : STEPS[i - 1]?.pkts) ?? 0;
   });
 
   readonly tableFlash = computed(() => {

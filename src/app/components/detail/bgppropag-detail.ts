@@ -12,7 +12,6 @@ interface Card {
   from: As;
   to: As;
   path: As[]; // AS-PATH que viaja
-  reject?: boolean;
 }
 interface Learn {
   as: As;
@@ -181,7 +180,7 @@ const EN: typeof ES = {
           <div class="dec" [class.on]="decideAt()">
             <div class="dhead">{{ t().decHead }}</div>
             @for (d of t().decision; track $index; let i = $index) {
-              <div class="dline" [class.hot]="i === 1"><b>{{ i + 1 }}.</b> {{ d }}</div>
+              <div class="dline" [class.hot]="i === 1 && !!decideAt()"><b>{{ i + 1 }}.</b> {{ d }}</div>
             }
           </div>
         </div>
@@ -202,7 +201,7 @@ const EN: typeof ES = {
     .asn.decide { border-color: var(--st-act); background: var(--st-act-bg); }
     .asn.reject { border-color: var(--st-dead); background: var(--st-dead-bg); }
 
-    .card { position: absolute; transform: translate(-50%,-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 9px; }
+    .card { position: absolute; transform: translateX(-50%); z-index: 4; margin-top: 29px; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 9px; }
     .card.reject { border-color: var(--st-dead); border-style: dashed; }
     .cpfx { font-family: Consolas, monospace; font-size: 0.6rem; color: var(--text-dim); }
     .cpath { font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 800; color: var(--st-act-fg); white-space: nowrap; } .card.reject .cpath { color: var(--st-dead-fg); }
@@ -251,7 +250,7 @@ export class BgppropagDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
       path: c.path,
-      reject: c.reject,
+      reject: this.rejectAt() === c.to,
       x: POS[c.from].x + (POS[c.to].x - POS[c.from].x) * p,
       y: POS[c.from].y + (POS[c.to].y - POS[c.from].y) * p,
     }));
@@ -279,7 +278,7 @@ export class BgppropagDetail extends SteppedAnim implements OnDestroy {
       if (!reached) continue;
       learned.push(...(STEPS[s].learn ?? []));
     }
-    const decided = this.decideAt() === 'AS1' || this.finished();
+    const decided = upto >= STEPS.findIndex((s) => s.decideAt === 'AS1');
     // gana el AS-PATH más corto
     const shortest = Math.min(...learned.filter((l) => l.as === 'AS1').map((l) => l.path.length));
     return (['AS3', 'AS2', 'AS1'] as As[]).flatMap((as) =>

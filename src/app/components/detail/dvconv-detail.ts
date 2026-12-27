@@ -195,7 +195,7 @@ function roundMsg(t: Text, r: RoundState): string {
 
       <div class="board">
         <div class="graph">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pos.x.x" [attr.y1]="pos.x.y" [attr.x2]="pos.y.x" [attr.y2]="pos.y.y" class="edge" />
             <line [attr.x1]="pos.y.x" [attr.y1]="pos.y.y" [attr.x2]="pos.z.x" [attr.y2]="pos.z.y" class="edge" />
             <line [attr.x1]="pos.x.x" [attr.y1]="pos.x.y" [attr.x2]="pos.z.x" [attr.y2]="pos.z.y" class="edge" />
@@ -210,7 +210,7 @@ function roundMsg(t: Text, r: RoundState): string {
           @for (n of nodes; track n) {
             <div class="gnode" [class]="'n-' + n" [class.sending]="isSending(n)" [style.left.%]="pos[n].x" [style.top.%]="pos[n].y">{{ n }}</div>
           }
-          @for (b of beams(); track 'd' + $index) {
+          @for (b of progress() < 1 ? beams() : []; track 'd' + $index) {
             <div class="vdot" [style.left.%]="b.dx" [style.top.%]="b.dy"></div>
           }
         </div>
@@ -251,7 +251,7 @@ function roundMsg(t: Text, r: RoundState): string {
     .edge { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .beam { stroke: var(--st-act); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.6; }
     .elabel { position: absolute; transform: translate(-50%,-50%); font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text-dim); background: var(--w-stage); padding: 0 5px; border-radius: 5px; border: 1px solid var(--w-line); white-space: nowrap; }
-    .gnode { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', system-ui, Arial, sans-serif; font-size: 1.4rem; font-style: italic; font-weight: 800; color: var(--text); border: 2px solid var(--st-idle-line); transition: box-shadow 0.3s, border-color 0.3s; }
+    .gnode { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', system-ui, Arial, sans-serif; font-size: 1.4rem; font-style: italic; font-weight: 800; color: var(--text); background: var(--w-card); border: 2px solid var(--st-idle-line); transition: box-shadow 0.3s, border-color 0.3s; }
     .gnode.sending { border-color: var(--st-act); background: var(--st-act-bg); }
     .vdot { position: absolute; transform: translate(-50%,-50%); z-index: 4; width: 11px; height: 11px; border-radius: 50%; background: var(--st-act); border: 1.5px solid var(--w-stage); }
 

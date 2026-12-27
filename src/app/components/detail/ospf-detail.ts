@@ -121,7 +121,8 @@ const ES = {
   lsdbSub: 'El LSA de cada router = sus enlaces con su costo. Es el "mapa" de la red.',
   itsLinks: 'sus enlaces (vecino:costo)',
   lsdbDone: 'Los 6 routers terminan con <b>esta misma base</b> → cada uno corre <b>Dijkstra</b> sobre ella y arma su tabla de forwarding.',
-  lsdbFilling: 'Se va completando a medida que el flooding cubre el área.',
+  haveIt: 'Ya tienen el LSA de A:',
+  lsdbFilling: 'Cada router difunde el suyo de la misma forma. Acá seguimos el de A.',
   floodSteps: FLOOD.map((s) => s.msg),
   areaSteps: AREA_STEPS.map((s) => s.msg),
   floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router que <strong>calcula mal</strong> solo daña su propia tabla (en DV el error se propaga). Pero un <strong>costo falso</strong> en su LSA sí les llega a todos. Probá la vista <strong>Jerarquía de áreas</strong>.',
@@ -140,7 +141,8 @@ const EN: typeof ES = {
   lsdbSub: 'Each router’s LSA = its links with their cost. It is the "map" of the network.',
   itsLinks: 'its links (neighbor:cost)',
   lsdbDone: 'All 6 routers end up with <b>this same database</b> → each one runs <b>Dijkstra</b> on it and builds its forwarding table.',
-  lsdbFilling: 'It fills in as the flooding covers the area.',
+  haveIt: 'These already have A’s LSA:',
+  lsdbFilling: 'Each router floods its own in the same way. Here we follow A’s.',
   floodSteps: [
     'OSPF is <strong>link-state</strong>: each router describes ITS links (who it connects to and at what cost) in an <strong>LSA</strong> (Link-State Advertisement). Router <strong>A</strong> detects a change and generates its LSA.',
     'A does <strong>reliable flooding</strong>: it sends its LSA to ALL its neighbors (B and D). "Reliable" = acknowledged, so none of them misses it.',
@@ -212,7 +214,7 @@ const EN: typeof ES = {
               @if (hasLsa(r)) { <span class="lsatag">LSA</span> }
             </div>
           }
-          @for (b of beams(); track 'd' + $index) {
+          @for (b of progress() < 1 ? beams() : []; track 'd' + $index) {
             <div class="pkt" [style.left.%]="b.dx" [style.top.%]="b.dy"></div>
           }
         } @else {
@@ -231,13 +233,17 @@ const EN: typeof ES = {
           <div class="lsub">{{ t().lsdbSub }}</div>
           <div class="lrow lh"><span>router</span><span>{{ t().itsLinks }}</span></div>
           @for (e of lsdb; track e.r) {
-            <div class="lrow" [class.on]="hasLsa(e.r)">
+            <div class="lrow" [class.act]="e.r === 'A' && index() >= 0 && !hasLsa('F')" [class.on]="e.r === 'A' && hasLsa('F')">
               <span class="lr">{{ e.r }}</span>
               <span class="ll">
                 @for (k of e.links; track k.n) { <span class="lk">{{ k.n }}:{{ k.c }}</span> }
               </span>
             </div>
           }
+          <div class="lsub who">{{ t().haveIt }}</div>
+          <div class="ll">
+            @for (r of frouters; track r) { <span class="chip" [class.ok]="hasLsa(r)">{{ r }}</span> }
+          </div>
           <div class="lnote" [class.done]="hasLsa('F')" [innerHTML]="hasLsa('F') ? t().lsdbDone : t().lsdbFilling"></div>
         </div>
       }
@@ -253,10 +259,12 @@ const EN: typeof ES = {
     .lsdb { width: 250px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: flex-start; }
     .lhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 0; }
     .lsub { font-size: 0.64rem; color: var(--text-dim); margin: 3px 0 8px; line-height: 1.35; }
+    .lsub.who { margin: 10px 0 5px; }
     .lrow { display: grid; grid-template-columns: 0.5fr 1.5fr; gap: 4px; align-items: center; padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; }
     .lrow.lh { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.52rem; margin-bottom: 5px; }
-    .lrow:not(.lh) { background: var(--w-stage); border: 1px solid var(--w-line); opacity: 0.4; transition: opacity 0.3s, background 0.3s, border-color 0.3s; }
-    .lrow.on { opacity: 1; background: var(--st-ok-bg); border-color: var(--st-ok); }
+    .lrow:not(.lh) { background: var(--w-stage); border: 1px solid var(--w-line); transition: background 0.3s, border-color 0.3s; }
+    .lrow.act { background: var(--st-act-bg); border-color: var(--st-act); }
+    .lrow.on { background: var(--st-ok-bg); border-color: var(--st-ok); }
     .lr { font-family: Consolas, monospace; font-weight: 800; font-size: 0.85rem; color: var(--text); text-align: center; }
     .ll { display: flex; flex-wrap: wrap; gap: 3px; }
     .lk { font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 700; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; padding: 1px 5px; }
@@ -273,7 +281,7 @@ const EN: typeof ES = {
     .rt.k-abr { border-style: double; border-width: 3px; }
     .rt.hi { border-color: var(--st-act); background: var(--st-act-bg); }
     .abrtag { font-size: 0.52rem; font-weight: 800; color: var(--text-dim); }
-    .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; font-size: 0.9rem; }
+    .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; width: 12px; height: 12px; border-radius: 50%; background: var(--st-act); }
     .clabel { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-family: Consolas, monospace; font-size: 0.6rem; font-weight: 700; color: var(--text-dim); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 5px; padding: 0 4px; }
 
     .arealbl { position: absolute; z-index: 1; font-size: 0.66rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; }

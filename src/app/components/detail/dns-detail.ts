@@ -43,7 +43,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true,
-    msg: '<strong>Cache MISS</strong>: la tabla está vacía (mirala a la derecha). El Local va a tener que resolver contra la jerarquía, y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
+    msg: '<strong>Cache MISS</strong>: la caché del Local está vacía. El Local va a tener que resolver contra la jerarquía, y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
   },
   {
     from: LOCAL, to: ROOT, text: Q + ' (iterativa)',
@@ -211,7 +211,7 @@ const ES = {
     '<strong>El patrón real de Internet</strong>: recursiva del host al Local (delega todo) + iterativas del Local a la jerarquía (referencias) + <strong>caché con TTL</strong> que absorbe casi todo el tráfico. Probá el modo "Recursiva" para ver el contraejemplo.',
   recDone:
     '<strong>Por eso NO se usa recursión completa</strong>: los servidores de arriba (root, TLD) cargarían con el trabajo y el estado de TODA Internet. La respuesta real: recursiva solo host→Local, iterativa hacia arriba. Volvé al modo "Iterativa (real)".',
-  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché de la derecha: en el modo real hay una segunda consulta que ni sale del Local.',
+  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché del Local: en el modo real hay una segunda consulta que ni sale del Local.',
 };
 
 const EN: typeof ES = {
@@ -250,7 +250,7 @@ const EN: typeof ES = {
   iterSteps: [
     'The browser needs the IP of <strong>www.ejemplo.com</strong>. It asks its resolver with a <strong>RECURSIVE</strong> query: "resolve ALL of it for me and bring me the final answer". (UDP, port 53.)',
     'From the host to the <strong>Local DNS</strong> (the ISP’s resolver, which DHCP configured). The host knows nothing about the hierarchy: it delegates.',
-    '<strong>Cache MISS</strong>: the table is empty (look at it on the right). The Local will have to resolve against the hierarchy, and with its peers it uses <strong>ITERATIVE</strong> queries.',
+    '<strong>Cache MISS</strong>: the Local’s cache is empty. The Local will have to resolve against the hierarchy, and with its peers it uses <strong>ITERATIVE</strong> queries.',
     'Local → <strong>Root</strong> (13 logical identities, over a thousand replicas via anycast IP).',
     'The root <strong>does NOT resolve</strong>: it returns a <strong>REFERRAL</strong>. "I don’t know, but ask the .com TLD" (NS + A records). <strong>That is what iterative means</strong>: you get a hint, not the answer.',
     'The Local keeps going, now against the <strong>.com TLD</strong>.',
@@ -280,7 +280,7 @@ const EN: typeof ES = {
     '<strong>The real Internet pattern</strong>: recursive from the host to the Local (it delegates everything) + iterative from the Local to the hierarchy (referrals) + a <strong>cache with TTL</strong> that absorbs almost all the traffic. Try the "Recursive" mode to see the counterexample.',
   recDone:
     '<strong>That is why full recursion is NOT used</strong>: the servers at the top (root, TLD) would carry the work and state of the WHOLE Internet. The real answer: recursive only host→Local, iterative upwards. Go back to the "Iterative (real)" mode.',
-  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the cache on the right: in the real mode there is a second query that never even leaves the Local.',
+  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the Local’s cache: in the real mode there is a second query that never even leaves the Local.',
 };
 
 @Component({

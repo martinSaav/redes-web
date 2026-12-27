@@ -97,7 +97,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Ruta mapeada</strong> con TTL creciente + dos tipos de ICMP: <strong>Time Exceeded (11)</strong> en cada salto intermedio y <strong>Port Unreachable (3)</strong> como señal de llegada. El mismo ICMP da vida a <code>ping</code> (Echo request/reply, tipos 8/0). En la vida real se mandan 3 sondas por TTL: por eso ves 3 tiempos por línea.',
-  idle: 'Presioná Reproducir y mirá la terminal de la derecha: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.',
+  idle: 'Presioná Reproducir y mirá la terminal: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.',
 };
 
 const EN: typeof ES = {
@@ -130,7 +130,7 @@ const EN: typeof ES = {
     'The destination replies <strong>ICMP Port Unreachable</strong> (type 3, port code): a <strong>DIFFERENT</strong> signal from Time Exceeded. That’s how traceroute knows it reached the end and stops.',
   ],
   done: '<strong>Route mapped</strong> with an increasing TTL + two kinds of ICMP: <strong>Time Exceeded (11)</strong> at every intermediate hop and <strong>Port Unreachable (3)</strong> as the arrival signal. The same ICMP powers <code>ping</code> (Echo request/reply, types 8/0). In real life 3 probes are sent per TTL: that’s why you see 3 times per line.',
-  idle: 'Press Play and watch the terminal on the right: every ICMP that comes back prints a line, just like the real traceroute.',
+  idle: 'Press Play and watch the terminal: every ICMP that comes back prints a line, just like the real traceroute.',
 };
 
 @Component({

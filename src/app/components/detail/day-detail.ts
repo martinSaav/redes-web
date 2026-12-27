@@ -42,7 +42,7 @@ const SLIM = new Map<Pos, Pos>([
 const STEPS: DayStep[] = [
   {
     from: NB, to: NB, text: 'sin IP · sin gateway · sin DNS', static: true, layer: 'Arranque',
-    msg: 'La notebook recién enchufada <strong>no sabe NADA</strong>: ni su IP, ni quién es el gateway, ni qué DNS usar. Objetivo: cargar <strong>https://www.google.com</strong>. Mirá el checklist de la derecha: se va a completar solo.',
+    msg: 'La notebook recién enchufada <strong>no sabe NADA</strong>: ni su IP, ni quién es el gateway, ni qué DNS usar. Objetivo: cargar <strong>https://www.google.com</strong>. Mirá el checklist: se va a completar solo.',
   },
   {
     from: NB, to: GW, text: 'DHCP DISCOVER (broadcast)', layer: 'Aplicación · DHCP/UDP',
@@ -199,7 +199,7 @@ const EN: typeof ES = {
     'la tabla ya estaba lista': 'the table was already built',
   },
   steps: [
-    'The freshly plugged-in laptop <strong>knows NOTHING</strong>: not its IP, not who the gateway is, not which DNS to use. Goal: load <strong>https://www.google.com</strong>. Watch the checklist on the right: it will fill itself in.',
+    'The freshly plugged-in laptop <strong>knows NOTHING</strong>: not its IP, not who the gateway is, not which DNS to use. Goal: load <strong>https://www.google.com</strong>. Watch the checklist: it will fill itself in.',
     '<strong>DHCP DISCOVER</strong> as a broadcast: UDP 68→67, source IP 0.0.0.0 → destination 255.255.255.255, destination MAC FF:FF:FF:FF:FF:FF. The <strong>switch</strong> in the middle floods the broadcast, and along the way <strong>learns</strong> which port the laptop lives on.',
     'The DHCP server, usually the router itself, <strong>offers</strong> an IP with its configuration. It also goes as a broadcast: the laptop has no address yet.',
     'The laptop formally <strong>requests</strong> that offer. If there were other DHCP servers, this is how they learn they weren’t chosen.',

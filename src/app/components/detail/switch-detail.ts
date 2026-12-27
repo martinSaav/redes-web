@@ -108,7 +108,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí · destino por el MISMO puerto por el que entró → la descarta (<strong>filtrado</strong>) · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO. Lo "convierte" en hub y permite sniffear.',
-  idle: 'Presioná Reproducir y mirá la tabla de la derecha: arranca vacía y se completa sola, mirando la MAC ORIGEN de cada trama.',
+  idle: 'Presioná Reproducir y mirá la tabla del switch: arranca vacía y se completa sola, mirando la MAC ORIGEN de cada trama.',
 };
 
 const EN: typeof ES = {
@@ -138,7 +138,7 @@ const EN: typeof ES = {
     'Direct delivery to C. The switch “trained” itself, just watching frames go by.',
   ],
   done: '<strong>The 3 cases</strong>: destination in the table on ANOTHER port → forward only there · destination on the SAME port it came in by → discard it (<strong>filtering</strong>) · not there → flood. <strong>Security</strong>: if an attacker floods the table with fake MACs until it overflows, the switch floods EVERYTHING. It “turns” it into a hub and allows sniffing.',
-  idle: 'Press Play and watch the table on the right: it starts empty and fills itself, looking at the SOURCE MAC of each frame.',
+  idle: 'Press Play and watch the switch’s table: it starts empty and fills itself, looking at the SOURCE MAC of each frame.',
 };
 
 @Component({

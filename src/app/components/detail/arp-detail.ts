@@ -90,7 +90,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>El punto sutil que se pregunta SIEMPRE</strong>: para salir de la subred se resuelve la MAC del <strong>gateway</strong>, no la del destino final. En todo el trayecto la <strong>IP no cambia</strong> (salvo NAT); la <strong>MAC se reescribe en cada enlace</strong>. ARP vive justo en la costura entre capa 2 y capa 3.',
-  idle: 'Presioná Reproducir. Atento a dos cosas: la tabla ARP de A (derecha) y la tarjeta de la trama con sus DOS destinos (abajo).',
+  idle: 'Presioná Reproducir. Atento a dos cosas: la tabla ARP de A y la tarjeta de la trama, con sus DOS destinos.',
 };
 
 const EN: typeof ES = {
@@ -130,7 +130,7 @@ const EN: typeof ES = {
     'The router decapsulates, routes by IP, and <strong>resolves again with ARP</strong> on the next link: it builds a <strong>new frame</strong> with new MACs… and the <strong>SAME IPs</strong>.',
   ],
   done: '<strong>The subtle point they ALWAYS ask about</strong>: to leave the subnet you resolve the <strong>gateway</strong>’s MAC, not the final destination’s. Along the whole trip the <strong>IP doesn’t change</strong> (except with NAT); the <strong>MAC is rewritten on every link</strong>. ARP lives right at the seam between layer 2 and layer 3.',
-  idle: 'Press Play. Watch two things: A’s ARP table (right) and the frame card with its TWO destinations (below).',
+  idle: 'Press Play. Watch two things: A’s ARP table and the frame card, with its TWO destinations.',
 };
 
 @Component({

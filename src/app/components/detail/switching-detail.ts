@@ -91,7 +91,7 @@ const ES = {
     '<strong>Circuitos</strong>: recursos reservados = garantía de ancho de banda, pero <strong>desperdicio</strong> en los silencios y un <strong>techo rígido</strong> de usuarios. Probá el modo <strong>Paquetes</strong> para ver el contraste.',
   packDone:
     '<strong>Paquetes</strong>: multiplexación estadística = <strong>mucha más gente</strong> con tráfico a ráfagas, a cambio de <strong>congestión, colas y pérdidas</strong> posibles. Sin reserva, sin garantías: la apuesta de Internet.',
-  idle: 'Presioná Reproducir. Mirá el panel de la derecha: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
+  idle: 'Presioná Reproducir. Mirá también el argumento cuantitativo: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
 };
 
 const EN: typeof ES = {
@@ -136,7 +136,7 @@ const EN: typeof ES = {
     '<strong>Circuits</strong>: reserved resources = guaranteed bandwidth, but <strong>waste</strong> during silences and a <strong>hard ceiling</strong> on users. Try the <strong>Packets</strong> mode to see the contrast.',
   packDone:
     '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet’s bet.',
-  idle: 'Press Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
+  idle: 'Press Play. Look at the quantitative argument too: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
 };
 
 /* SVG geometry: users on the left wired into the multiplexer, the shared link to its right */

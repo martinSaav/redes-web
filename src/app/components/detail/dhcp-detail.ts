@@ -103,7 +103,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. Todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones. Por eso los servers usan IP fija o DNS dinámico.',
-  idle: 'Presioná Reproducir y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.',
+  idle: 'Presioná Reproducir y mirá el panel del cliente: arranca sin NADA y termina con la configuración completa.',
 };
 
 const EN: typeof ES = {
@@ -137,7 +137,7 @@ const EN: typeof ES = {
     '4. <strong>ACK</strong>, broadcast again: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
   ],
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. All over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions. That is why servers use a fixed IP or dynamic DNS.',
-  idle: 'Press Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
+  idle: 'Press Play and watch the client’s panel: it starts with NOTHING and ends with the full configuration.',
 };
 
 @Component({

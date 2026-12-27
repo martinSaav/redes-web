@@ -357,6 +357,9 @@ type Text = typeof ES;
       .spark { min-width: 100%; }
       .channel-hint { white-space: normal; width: 80%; text-align: center; }
     }
+    @media (max-width: 360px) {
+      .sq { margin: 0 0.5px; font-size: 0.58rem; letter-spacing: -0.5px; }
+    }
   `,
 })
 export class TcpSim implements OnDestroy {

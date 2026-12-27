@@ -128,7 +128,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).',
-  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst del encabezado y la tabla de la derecha.',
+  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst del encabezado ni la tabla NAT.',
 };
 
 const EN: typeof ES = {
@@ -166,7 +166,7 @@ const EN: typeof ES = {
     'Both connections share the public IP 200.1.2.3 but with different ports: the table resolves all the return traffic.',
   ],
   done: '<strong>That is NAT</strong>: the whole private network multiplexed over one public IP using ports. Exam drawbacks: it breaks the <strong>end-to-end</strong> model (nobody can start a connection inwards without port forwarding) and it <strong>"violates" layering</strong> (a network device manipulating transport ports).',
-  idle: 'Press Play, and keep an eye on the src/dst fields of the header and the table on the right.',
+  idle: 'Press Play, and keep an eye on the src/dst fields of the header and the NAT table.',
 };
 
 @Component({

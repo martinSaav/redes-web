@@ -22,8 +22,8 @@ interface WStep {
   secure?: boolean;
 }
 
-const CLI: Pos = { x: 15, y: 52 };
-const AP: Pos = { x: 85, y: 52 };
+const CLI: Pos = { x: 18, y: 45 };
+const AP: Pos = { x: 82, y: 45 };
 
 const STEPS: WStep[] = [
   {
@@ -47,15 +47,15 @@ const STEPS: WStep[] = [
     msg: 'El AP ya tiene los dos nonces → deriva la <strong>MISMA PTK</strong> y verifica el MIC: el cliente es auténtico (autenticación MUTUA: el msg 3 le probará al cliente que el AP también tiene la PMK).',
   },
   {
-    from: AP, to: CLI, text: 'msg 3 · GTK + install', color: 'var(--st-ok)', keys: 6,
+    from: AP, to: CLI, text: 'msg 3 · GTK cifrada + MIC', color: 'var(--st-ok)', keys: 6,
     msg: '<strong>Mensaje 3</strong>: el AP manda la <strong>GTK</strong> (Group Temporal Key, para el tráfico broadcast/multicast de la celda) <strong>cifrada con la PTK</strong>, y la orden de instalar las claves.',
   },
   {
-    from: CLI, to: AP, text: 'msg 4 · ACK', color: 'var(--st-ok)', keys: 6,
+    from: CLI, to: AP, text: 'msg 4 · ACK + MIC', keys: 6,
     msg: '<strong>Mensaje 4</strong>: confirmación. Ambos <strong>instalan</strong> PTK (unicast) y GTK (grupo). Four-way handshake completo.',
   },
   {
-    from: CLI, to: AP, text: 'datos cifrados (AES-CCMP)', keys: 6, secure: true,
+    from: CLI, to: AP, text: 'datos cifrados (AES-CCMP)', color: 'var(--st-ok)', keys: 6, secure: true,
     msg: 'Recién AHORA empieza el tráfico cifrado (AES-CCMP). Cada trama lleva su contador de nonce: <strong>nunca se debe reusar un nonce con la misma clave</strong>… guardá esa frase para el final.',
   },
 ];
@@ -71,7 +71,7 @@ const KEY_ROWS: KeyRow[] = [
   { k: 'ANonce', v: 'del AP · en claro', kind: 'nonce' },
   { k: 'SNonce', v: 'del cliente', kind: 'nonce' },
   { k: 'PTK (cliente)', v: 'f(PMK, nonces, MACs)', kind: 'ptk' },
-  { k: 'PTK (AP)', v: 'la misma: MIC', kind: 'ptk' },
+  { k: 'PTK (AP)', v: 'la misma (MIC verificado)', kind: 'ptk' },
   { k: 'GTK', v: 'clave de grupo (broadcast)', kind: 'gtk' },
 ];
 
@@ -105,12 +105,13 @@ const EN: typeof ES = {
     'asociado, pero nada cifrado aún': 'associated, but nothing encrypted yet',
     'derivando PTK…': 'deriving PTK…',
     'verifica MIC': 'checks MIC',
+    'msg 3 · GTK cifrada + MIC': 'msg 3 · encrypted GTK + MIC',
     'datos cifrados (AES-CCMP)': 'encrypted data (AES-CCMP)',
     'de la passphrase / EAP': 'from the passphrase / EAP',
     'del AP · en claro': 'from the AP · in the clear',
     'del cliente': 'from the client',
     'PTK (cliente)': 'PTK (client)',
-    'la misma: MIC': 'the same one: MIC',
+    'la misma (MIC verificado)': 'the same one (MIC checked)',
     'clave de grupo (broadcast)': 'group key (broadcast)',
   },
   steps: [
@@ -210,8 +211,9 @@ const EN: typeof ES = {
     .node small { font-size: 0.6rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
+    /* it travels below the line, so it doesn't cover the node it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 4;
+      position: absolute; transform: translate(-50%, -50%); margin-top: 54px; z-index: 4;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text); white-space: nowrap;
     }
@@ -229,6 +231,7 @@ const EN: typeof ES = {
       .board { flex-direction: column; }
       .table { width: 100%; }
     }
+    @media (max-width: 640px) { .node { width: max-content; min-width: 0; max-width: 132px; } }
   `,
 })
 export class WpaDetail extends SteppedAnim implements OnDestroy {

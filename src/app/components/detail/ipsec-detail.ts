@@ -19,16 +19,17 @@ interface Chip {
 interface IStep {
   from: Pos;
   to: Pos;
+  via?: Pos[];
   chips: Chip[];
   msg: string;
   static?: boolean;
   saFlash?: boolean;
 }
 
-const A: Pos = { x: 9, y: 30 };
-const GW1: Pos = { x: 30, y: 58 };
-const GW2: Pos = { x: 70, y: 58 };
-const B: Pos = { x: 91, y: 30 };
+const A: Pos = { x: 13, y: 25 };
+const GW1: Pos = { x: 32, y: 53 };
+const GW2: Pos = { x: 68, y: 53 };
+const B: Pos = { x: 87, y: 25 };
 
 const CLEAR: Chip[] = [
   { text: 'IP 10.1.0.5 → 10.2.0.9', kind: 'ip' },
@@ -92,7 +93,7 @@ const TRANSPORT_STEPS: IStep[] = [
     msg: 'A encapsula: se cifra <strong>SOLO el payload</strong> (TCP + datos) y se inserta el header ESP. El <strong>header IP ORIGINAL queda visible</strong>: hace falta para rutear hasta B.',
   },
   {
-    from: A, to: B, chips: TRANSPORTED,
+    from: A, to: B, via: [GW1, GW2], chips: TRANSPORTED,
     msg: 'En tránsito, cualquiera puede ver <strong>QUIÉNES hablan</strong> (198.51.100.5 → 203.0.113.9: los extremos reales)… pero no <strong>QUÉ dicen</strong>. Menos privacidad de metadatos que el túnel, menos overhead.',
   },
   {
@@ -125,7 +126,7 @@ const ES = {
   transportSteps: TRANSPORT_STEPS.map((s) => s.msg),
   tunnelDone: '<strong>Modo túnel</strong> = el caso VPN: datagrama ENTERO cifrado + header nuevo gateway→gateway; oculta hasta las IPs internas y los hosts ni se enteran. Compará con "Transporte" para ver la diferencia exacta.',
   transportDone: '<strong>Modo transporte</strong>: solo el payload cifrado, header original visible, trabajo en los hosts. Regla mnemotécnica: <strong>túnel = gateways + todo adentro; transporte = hosts + solo el contenido</strong>.',
-  idle: 'Presioná Reproducir y mirá los "chips" del datagrama: qué headers se agregan y qué parte queda rayada (cifrada).',
+  idle: 'Presioná Reproducir y mirá los "chips" del datagrama: qué headers se agregan y qué parte queda en verde (cifrada).',
 };
 
 const EN: typeof ES = {
@@ -168,7 +169,7 @@ const EN: typeof ES = {
   ],
   tunnelDone: '<strong>Tunnel mode</strong> = the VPN case: the ENTIRE datagram encrypted + a new gateway→gateway header; it hides even the internal IPs and the hosts don’t notice. Compare with "Transport" to see the exact difference.',
   transportDone: '<strong>Transport mode</strong>: only the payload is encrypted, the original header is visible, the work happens on the hosts. Mnemonic: <strong>tunnel = gateways + everything inside; transport = hosts + only the content</strong>.',
-  idle: 'Press Play and watch the datagram’s "chips": which headers are added and which part is hatched (encrypted).',
+  idle: 'Press Play and watch the datagram’s "chips": which headers are added and which part turns green (encrypted).',
 };
 
 @Component({
@@ -217,7 +218,10 @@ const EN: typeof ES = {
           </div>
 
           @if (pkt(); as p) {
-            <div appKeepInside class="pkt" [style.left.%]="p.x" [style.top.%]="p.y">
+            @if (p.moving) {
+              <i class="mark" [class.enc]="p.enc" [style.left.%]="p.x" [style.top.%]="p.y"></i>
+            }
+            <div appKeepInside class="pkt" [class.enc]="p.enc" [style.left.%]="p.x">
               @for (ch of p.chips; track $index) {
                 <span class="fld" [class]="ch.kind">{{ t().words[ch.text] ?? ch.text }}</span>
               }
@@ -277,8 +281,12 @@ const EN: typeof ES = {
     .node.gwn.dim strong, .node.gwn.dim small { opacity: 0.45; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
+    /* where the datagram is, and what it carries there */
+    .mark { position: absolute; transform: translate(-50%, -50%); z-index: 2; width: 16px; height: 11px; border-radius: 3px; background: var(--w-card); border: 2px solid var(--st-act); }
+    .mark.enc { border-color: var(--st-ok); }
+    .pkt.enc { border-color: var(--st-ok); }
     .pkt {
-      position: absolute; transform: translate(-50%, -50%); z-index: 4;
+      position: absolute; top: 78%; transform: translate(-50%, -50%); z-index: 4;
       display: flex; flex-wrap: wrap; width: max-content; max-width: calc(100% - 12px); border-radius: 8px; overflow: hidden;
       border: 1.5px solid var(--st-act); background: var(--w-card);
     }
@@ -319,7 +327,8 @@ export class IpsecDetail extends SteppedAnim implements OnDestroy {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].static ? 500 : 1500;
+    const st = this.steps()[i];
+    return st.static ? 500 : st.via ? 2600 : 1500;
   }
   protected override stepDwell(): number {
     return 3500;
@@ -336,11 +345,17 @@ export class IpsecDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return null;
     const s = this.steps()[i];
     if (s.chips.length === 0) return null;
-    const p = this.ease(this.progress());
+    // over the wires, through the nodes in between
+    const path = [s.from, ...(s.via ?? []), s.to];
+    const at = this.ease(this.progress()) * (path.length - 1);
+    const leg = Math.min(Math.floor(at), path.length - 2);
+    const [a, b, p] = [path[leg], path[leg + 1], at - leg];
     return {
       chips: s.chips,
-      x: s.from.x + (s.to.x - s.from.x) * p,
-      y: s.from.y + (s.to.y - s.from.y) * p - 14,
+      enc: s.chips.some((c) => c.kind === 'enc'),
+      moving: !s.static && this.progress() < 1,
+      x: a.x + (b.x - a.x) * p,
+      y: a.y + (b.y - a.y) * p,
     };
   });
 

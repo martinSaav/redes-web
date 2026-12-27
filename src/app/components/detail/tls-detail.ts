@@ -15,7 +15,7 @@ interface TlsStep {
   from: Pos;
   to: Pos;
   text: string;
-  color?: string;
+  enc?: boolean; // viaja cifrado
   msg: string;
   static?: boolean;
   keys?: number; // cuántas filas del panel de claves quedan visibles al completar el paso
@@ -23,10 +23,10 @@ interface TlsStep {
   caCheck?: boolean; // la CA se ilumina (verificación de cadena)
 }
 
-const CLI: Pos = { x: 13, y: 62 };
-const SRV: Pos = { x: 87, y: 62 };
+const CLI: Pos = { x: 16, y: 58 };
+const SRV: Pos = { x: 84, y: 58 };
 const CA: Pos = { x: 50, y: 14 };
-const MID: Pos = { x: 50, y: 62 };
+const MID: Pos = { x: 50, y: 58 };
 
 const STEPS: TlsStep[] = [
   {
@@ -46,23 +46,23 @@ const STEPS: TlsStep[] = [
     msg: '3. El cliente <strong>valida la cadena de firmas</strong> hasta una CA raíz de su trust store (mirá la CA iluminada). Sin este paso, cualquiera podría meterse en el medio con una clave propia: es lo que frena el <strong>MITM</strong>.',
   },
   {
-    from: CLI, to: SRV, text: 'PMS cifrado con K_pública del server', keys: 3,
+    from: CLI, to: SRV, text: 'PMS, con la K_pública del server', enc: true, keys: 3,
     msg: '4. El cliente genera el <strong>Pre-Master Secret</strong> y lo manda cifrado con la <strong>clave pública del server</strong>: solo él, con su privada, puede descifrarlo. Trudy en el medio solo ve ruido.',
   },
   {
     from: MID, to: MID, text: 'derivando claves…', static: true, both: true, keys: 8,
-    msg: '5. AMBOS derivan el <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: los nonces evitan reusar material de sesiones viejas (anti-replay entre sesiones). Del MS salen <strong>4 claves</strong>: cifrado + MAC, para CADA sentido. Panel completo →',
+    msg: '5. AMBOS derivan el <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: los nonces evitan reusar material de sesiones viejas (anti-replay entre sesiones). Del MS salen <strong>4 claves</strong>: cifrado + MAC, para CADA sentido. El panel quedó completo.',
   },
   {
-    from: CLI, to: SRV, text: 'GET / + MAC + seq', color: 'var(--st-ok)', keys: 8,
+    from: CLI, to: SRV, text: 'GET / + MAC + seq', enc: true, keys: 8,
     msg: '6. Datos de verdad: cada registro viaja <strong>cifrado</strong> y con <strong>MAC + número de secuencia</strong> implícito (frena reordenamientos y replay DENTRO de la sesión).',
   },
   {
-    from: SRV, to: CLI, text: '200 OK', color: 'var(--st-ok)', keys: 8,
+    from: SRV, to: CLI, text: '200 OK + MAC + seq', enc: true, keys: 8,
     msg: 'La respuesta vuelve por el mismo canal seguro, con SUS claves (las del sentido server→cliente).',
   },
   {
-    from: CLI, to: SRV, text: 'close-notify', keys: 8,
+    from: CLI, to: SRV, text: 'close-notify', enc: true, keys: 8,
     msg: '7. El cierre es EXPLÍCITO: <strong>close-notify</strong>. Sin él, un atacante podría cortar la conexión TCP y hacerte creer que el mensaje terminó ahí (<strong>truncation attack</strong>).',
   },
 ];
@@ -87,7 +87,7 @@ const KEY_ROWS: KeyRow[] = [
 const ES = {
   ...COMMON_ES,
   title: 'TLS en detalle: el handshake y las claves derivándose en vivo',
-  caption: 'Certificado → PMS → Master Secret → 4 claves de sesión. El panel de la derecha se completa paso a paso.',
+  caption: 'Certificado → PMS → Master Secret → 4 claves de sesión. El panel de claves se completa paso a paso.',
   caRoot: 'CA raíz',
   caSub: 'en el trust store del browser',
   chainOk: 'cadena válida',
@@ -95,18 +95,19 @@ const ES = {
   server: 'Servidor',
   serverSub: 'con certificado X.509 · :443',
   keysHead: 'Material criptográfico (ambos lados)',
+  enc: 'cifrado',
   empty: '(nada todavía, el canal es texto plano)',
   foot: 'Versión simplificada, con RSA como en TLS 1.2. TLS 1.3 acuerda el secreto con Diffie-Hellman: 1-RTT (0-RTT al reconectar) y forward secrecy',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Canal seguro completo</strong>: autenticación (certificado + CA), confidencialidad (cifrado simétrico con claves de sesión) e integridad (MAC + secuencia). <strong>QUIC</strong> integra este handshake con el de transporte: conexión + claves en 1 solo RTT. Y PGP hace el mismo combo para mail: firmar y cifrar.',
-  idle: 'Presioná Reproducir y seguí el panel de la derecha: arranca vacío y termina con las 4 claves de sesión derivadas.',
+  idle: 'Presioná Reproducir y seguí el panel de claves: arranca vacío y termina con las 4 claves de sesión derivadas.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'TLS in detail: the handshake and the keys being derived live',
-  caption: 'Certificate → PMS → Master Secret → 4 session keys. The panel on the right fills in step by step.',
+  caption: 'Certificate → PMS → Master Secret → 4 session keys. The key panel fills in step by step.',
   caRoot: 'Root CA',
   caSub: 'in the browser’s trust store',
   chainOk: 'valid chain',
@@ -114,13 +115,14 @@ const EN: typeof ES = {
   server: 'Server',
   serverSub: 'with an X.509 certificate · :443',
   keysHead: 'Cryptographic material (both sides)',
+  enc: 'encrypted',
   empty: '(nothing yet, the channel is plain text)',
   foot: 'Simplified version, with RSA as in TLS 1.2. TLS 1.3 agrees on the secret with Diffie-Hellman: 1-RTT (0-RTT when reconnecting) and forward secrecy',
   words: {
     'quiero HTTPS con el server': 'I want HTTPS with the server',
     'ClientHello · versiones + suites + nonce_C': 'ClientHello · versions + suites + nonce_C',
     'verificando certificado…': 'checking the certificate…',
-    'PMS cifrado con K_pública del server': 'PMS encrypted with the server’s public K',
+    'PMS, con la K_pública del server': 'PMS, with the server’s public K',
     'derivando claves…': 'deriving keys…',
     'secreto compartido': 'shared secret',
     'k_cifrado C→S': 'k_enc C→S',
@@ -133,13 +135,13 @@ const EN: typeof ES = {
     '2. <strong>Server Hello</strong>: the chosen suite + its <strong>X.509 certificate</strong> (identity + public key, signed by a CA) + the <strong>server nonce</strong>.',
     '3. The client <strong>validates the chain of signatures</strong> up to a root CA in its trust store (see the CA light up). Without this step, anyone could sit in the middle with their own key: this is what stops <strong>MITM</strong>.',
     '4. The client generates the <strong>Pre-Master Secret</strong> and sends it encrypted with the <strong>server’s public key</strong>: only the server, with its private key, can decrypt it. Trudy in the middle sees only noise.',
-    '5. BOTH sides derive the <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: the nonces prevent reusing material from old sessions (anti-replay across sessions). The MS yields <strong>4 keys</strong>: encryption + MAC, for EACH direction. Full panel →',
+    '5. BOTH sides derive the <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: the nonces prevent reusing material from old sessions (anti-replay across sessions). The MS yields <strong>4 keys</strong>: encryption + MAC, for EACH direction. The panel is complete.',
     '6. Real data: each record travels <strong>encrypted</strong> and with a <strong>MAC + sequence number</strong> implicit (it stops reordering and replay WITHIN the session).',
     'The response comes back over the same secure channel, with ITS keys (the ones for the server→client direction).',
     '7. Closing is EXPLICIT: <strong>close-notify</strong>. Without it, an attacker could cut the TCP connection and make you believe the message ended there (<strong>truncation attack</strong>).',
   ],
   done: '<strong>Secure channel complete</strong>: authentication (certificate + CA), confidentiality (symmetric encryption with session keys) and integrity (MAC + sequence). <strong>QUIC</strong> merges this handshake with the transport one: connection + keys in a single RTT. And PGP does the same combo for email: sign and encrypt.',
-  idle: 'Press Play and follow the panel on the right: it starts empty and ends with the 4 derived session keys.',
+  idle: 'Press Play and follow the key panel: it starts empty and ends with the 4 derived session keys.',
 };
 
 @Component({
@@ -180,8 +182,8 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
-                 [style.border-color]="c.color">
+            <div appKeepInside class="qcard" [class.enc]="c.enc" [style.left.%]="c.x" [style.top.%]="c.y">
+              @if (c.enc) { <b>{{ t().enc }}</b> }
               {{ t().words[c.text] ?? c.text }}
             </div>
           }
@@ -228,12 +230,15 @@ const EN: typeof ES = {
     .node.checking { border-color: var(--st-act); background: var(--st-act-bg); }
     .node .chip { margin-top: 3px; font-size: 0.56rem; padding: 1px 8px; }
 
+    /* it travels below the line, so it doesn't cover the node it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); margin-top: 54px; z-index: 3;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
     }
+    .qcard.enc { border-color: var(--st-ok); }
+    .qcard b { margin-right: 6px; font-size: 0.56rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-ok-fg); }
 
     .table { width: 268px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
     .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
@@ -274,7 +279,7 @@ export class TlsDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     return {
       text: s.text,
-      color: s.color ?? 'var(--st-act)',
+      enc: !!s.enc,
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
     };

@@ -183,7 +183,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <!-- app northbound -->
           <div class="app" [class.hot]="appHot()">{{ t().app }} <small>{{ t().northbound }}</small></div>
@@ -312,11 +312,6 @@ const EN: typeof ES = {
     .mline { font-size: 0.66rem; color: var(--text); line-height: 1.65; }
     .mline b { font-family: Consolas, monospace; }
     .mline b { color: var(--text); } .mline b.r { color: var(--st-dead-fg); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class SdnDetail extends SteppedAnim implements OnDestroy {

@@ -241,7 +241,7 @@ const MARKS: Mark[] = [
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="stage">
           <svg [class.slim]="narrow()" [attr.viewBox]="'0 0 ' + geo().w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
             <defs>
@@ -425,8 +425,6 @@ const MARKS: Mark[] = [
     .tfoot ::ng-deep b { color: var(--text); } .tfoot ::ng-deep sup { font-size: 0.8em; }
 
     @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
       .mark text, .s-st { font-size: 11.5px; }
     }
     @media (prefers-reduced-motion: reduce) {

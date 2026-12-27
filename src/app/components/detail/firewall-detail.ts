@@ -256,7 +256,7 @@ const EN: typeof ES = {
       </div>
 
       @if (mode() !== 'arq') {
-        <div class="board">
+        <div class="board with-panel">
           <div class="canvas" [class.danger]="dangerOn()">
             <div class="path">
             <div class="zone out"><span>Internet</span><small>{{ t().untrusted }}</small></div>
@@ -346,7 +346,7 @@ const EN: typeof ES = {
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas { position: relative; flex: 1; min-width: 0; min-height: 210px; display: flex; flex-direction: column; justify-content: center; padding: 92px 14px 22px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; transition: border-color 0.3s; }
+    .canvas { position: relative; flex: 1; min-width: 0; min-height: 210px; display: flex; flex-direction: column; justify-content: center; padding: 92px 14px 22px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; transition: border-color 0.3s; }
     .canvas.danger { border-color: var(--st-dead); }
     .path { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .path::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px solid var(--st-link); }
@@ -395,9 +395,6 @@ const EN: typeof ES = {
     .goals { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 10px; padding: 9px 11px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; font-size: 0.68rem; color: var(--text-dim); }
     .goals > b { color: var(--text); } .goals ::ng-deep b { color: var(--text); }
 
-    @media (max-width: 800px) {
-      .board { flex-direction: column; } .side { width: 100%; }
-    }
     @media (max-width: 400px) {
       .canvas { padding-inline: 8px; }
       .zone { min-width: 0; padding-inline: 6px; }

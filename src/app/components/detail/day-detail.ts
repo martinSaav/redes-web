@@ -247,7 +247,7 @@ const EN: typeof ES = {
         <span class="chip act layer" [class.off]="index() < 0 || finished()">{{ word(curLayer()) }}</span>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (w of wires; track $index) {
@@ -357,9 +357,8 @@ const EN: typeof ES = {
     .chint { font-size: 0.62rem; color: var(--st-idle); }
 
 
-    @media (max-width: 1024px) {
-      .board { flex-direction: column; }
-      .checklist { width: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+    @media (max-width: 1100px) {
+      .checklist { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
       .chead { grid-column: 1 / -1; }
     }
     @media (max-width: 640px) {

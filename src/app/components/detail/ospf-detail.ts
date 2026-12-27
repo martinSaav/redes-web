@@ -181,7 +181,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
       <div class="canvas">
         <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
           @if (mode() === 'flood') {
@@ -289,8 +289,6 @@ const EN: typeof ES = {
     .arealbl.bb { left: 50%; top: 8%; transform: translateX(-50%); }
     .arealbl.a1 { left: 6%; bottom: 5%; }
     .arealbl.a2 { right: 6%; bottom: 5%; }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .lsdb { width: 100%; } }
   `,
 })
 export class OspfDetail extends SteppedAnim implements OnDestroy {

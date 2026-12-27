@@ -127,7 +127,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line x1="18" y1="30" x2="18" y2="72" class="wire" />
@@ -193,8 +193,6 @@ const EN: typeof ES = {
     .dst { color: var(--text); font-weight: 700; } .next { color: var(--text); } .hops { color: var(--text); text-align: center; font-weight: 800; }
     .tfoot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.62rem; color: var(--text-dim); line-height: 1.55; }
     .tfoot ::ng-deep b { color: var(--text); }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class RipDetail extends SteppedAnim implements OnDestroy {

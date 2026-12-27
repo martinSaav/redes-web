@@ -152,7 +152,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="src.x" [attr.y1]="src.y" [attr.x2]="cloud.x" [attr.y2]="cloud.y" class="wire" />
@@ -266,8 +266,6 @@ const EN: typeof ES = {
     .tv { font-size: 0.66rem; font-weight: 700; text-align: center; } .tv.yes { color: var(--st-ok-fg); } .tv.no { color: var(--st-dead-fg); }
     .tfoot { margin-top: auto; padding-top: 8px; font-size: 0.62rem; color: var(--st-idle); line-height: 1.5; }
     .tfoot ::ng-deep b { color: var(--text); }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class CastDetail extends SteppedAnim implements OnDestroy {

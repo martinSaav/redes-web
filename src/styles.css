@@ -180,6 +180,15 @@ code {
 .anim .p-note { font-size: 0.74rem; color: var(--text-dim); line-height: 1.55; }
 .anim .p-note strong, .anim .p-note b { color: var(--text); }
 
+/* A diagram with its panel beside it. On a tablet, or in a window with the menu open, the panel goes
+   below: beside it, the diagram was left with 250-450 px, its boxes overlapped and its text shrank. */
+@media (max-width: 1100px) {
+  .anim .board.with-panel { flex-direction: column; align-items: stretch; }
+  .anim .board.with-panel > :last-child { width: auto; align-self: stretch; }
+  .anim .board.with-panel > .side { flex-direction: row; flex-wrap: wrap; }
+  .anim .board.with-panel > .side > * { flex: 1 1 260px; min-width: 0; }
+}
+
 /* counters */
 .anim .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
 .anim .stat { padding: 8px 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; }

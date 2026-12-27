@@ -142,7 +142,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="src.x" [attr.y1]="src.y" [attr.x2]="r1.x" [attr.y2]="r1.y" />
@@ -241,10 +241,6 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.6rem; padding-top: 8px; line-height: 1.55; }
     .tfoot ::ng-deep strong { color: var(--text-dim); }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
     @media (max-width: 640px) {
       .canvas { min-height: 210px; }
       .node { min-width: 88px; padding: 7px 5px; }

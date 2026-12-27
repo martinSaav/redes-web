@@ -303,7 +303,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pc.x" [attr.y1]="pc.y" [attr.x2]="local.x" [attr.y2]="local.y" />
@@ -437,10 +437,6 @@ const EN: typeof ES = {
     .trow.hrow { grid-template-columns: 1.3fr 0.35fr 1.2fr; font-size: 0.6rem; padding: 3px 6px; margin-bottom: 2px; }
     .hnote { font-size: 0.6rem; color: var(--st-idle); font-style: italic; padding-top: 4px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
     @media (max-width: 640px) {
       .zone { right: auto; left: 10px; } /* the root server is where it goes on a wide screen */
       .canvas { min-height: 352px; }

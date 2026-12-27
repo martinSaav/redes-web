@@ -185,7 +185,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="left">
           <div class="stage" [appFollow]="at()">
             <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
@@ -318,10 +318,6 @@ const EN: typeof ES = {
     .trow.flash { border-color: var(--st-act); background: var(--st-act-bg); }
     .tempty { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 8px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
     /* on a phone the diagram keeps a readable size and its box scrolls sideways */
     @media (max-width: 720px) {
       .left .stage { overflow-x: auto; }

@@ -174,7 +174,7 @@ const PKT_PITCH = 40; // a packet on the belt
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="stage">
           <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
             <defs>
@@ -319,7 +319,6 @@ const PKT_PITCH = 40; // a packet on the belt
     .cnote { margin-top: auto; padding-top: 10px; font-size: 0.68rem; color: var(--text-dim); line-height: 1.5; }
     .cnote ::ng-deep b { color: var(--st-ok-fg); }
 
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
     /* on a phone the diagram keeps a readable size and its box scrolls sideways */
     @media (max-width: 720px) {
       .stage { overflow-x: auto; }

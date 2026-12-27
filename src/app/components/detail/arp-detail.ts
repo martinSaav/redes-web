@@ -149,7 +149,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="left">
         <div class="scroll" [appFollow]="at()">
         <div class="canvas">
@@ -268,10 +268,6 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; padding-top: 8px; line-height: 1.5; }
     .tfoot ::ng-deep strong { color: var(--text-dim); }
 
-    @media (max-width: 1024px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
     @media (max-width: 720px) {
       .scroll { overflow-x: auto; }
       .canvas { min-width: 580px; }

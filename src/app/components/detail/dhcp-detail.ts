@@ -156,7 +156,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="cli.x" [attr.y1]="cli.y" [attr.x2]="srv.x" [attr.y2]="srv.y" />
@@ -233,10 +233,6 @@ const EN: typeof ES = {
     .trow.flash { border-color: var(--st-ok); background: var(--st-ok-bg); }
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; font-style: italic; padding-top: 8px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
     @media (max-width: 640px) {
       .node { min-width: 92px; padding: 7px 8px; }
       .qcard { margin-top: 38px; }

@@ -149,7 +149,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pc.x" [attr.y1]="pc.y" [attr.x2]="r1.x" [attr.y2]="r1.y" />
@@ -240,11 +240,6 @@ const EN: typeof ES = {
     .rtt { color: var(--st-idle); }
     .cursor { color: var(--text-dim); animation: blink 1s step-end infinite; }
     @keyframes blink { 50% { opacity: 0; } }
-
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .term { width: 100%; }
-    }
   `,
 })
 export class TracerouteDetail extends SteppedAnim implements OnDestroy {

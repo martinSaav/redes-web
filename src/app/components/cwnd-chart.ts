@@ -196,7 +196,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <svg [attr.viewBox]="'0 0 ' + w() + ' ' + h" preserveAspectRatio="xMidYMid meet">
           <!-- grilla + ejes -->
           @for (g of yTicks; track g) {
@@ -329,7 +329,7 @@ const EN: typeof ES = {
     .sw.dash.idle { background: repeating-linear-gradient(90deg, var(--st-idle) 0 5px, transparent 5px 9px); }
     .status { margin-top: 10px; min-height: 44px; display: flex; align-items: center; }
 
-    @media (max-width: 720px) { .board { flex-direction: column; } .side { width: 100%; } .cheat { margin-top: 8px; } }
+    @media (max-width: 1100px) { .cheat { margin-top: 8px; } }
   `,
 })
 export class CwndChart implements OnDestroy {

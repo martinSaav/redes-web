@@ -173,7 +173,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="stage" [appFollow]="at()">
           <svg viewBox="-7 0 214 130" preserveAspectRatio="xMidYMid meet">
             <defs>
@@ -378,10 +378,6 @@ const EN: typeof ES = {
     .nline { font-size: 0.68rem; color: var(--text); line-height: 1.6; }
     .nline ::ng-deep b { color: var(--text); } .nline ::ng-deep b.r { color: var(--st-dead-fg); }
 
-    @media (max-width: 780px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
     @media (max-width: 720px) {
       .stage { overflow-x: auto; }
       svg { min-width: 580px; }

@@ -168,7 +168,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (e of edges; track e.a + e.b) {
@@ -298,11 +298,6 @@ const EN: typeof ES = {
     .legend { padding: 4px 2px; }
     .chip.src { border-width: 2px; }
     .sw.tree { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--st-ok); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class DijkstraDetail extends SteppedAnim implements OnDestroy {

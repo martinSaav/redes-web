@@ -157,7 +157,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <!-- cables -->
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -246,10 +246,6 @@ const EN: typeof ES = {
     .tempty { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 8px; }
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; font-style: italic; padding-top: 8px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
     @media (max-width: 640px) {
       .swbox { max-width: 112px; }
     }

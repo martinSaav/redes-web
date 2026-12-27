@@ -353,7 +353,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="seq">
           <svg viewBox="20 0 425 340" preserveAspectRatio="xMidYMid meet">
             <defs>
@@ -466,7 +466,6 @@ const EN: typeof ES = {
     .tr.on { opacity: 1; border-color: var(--st-act); background: var(--st-act-bg); }
     .ev { color: var(--text); } .ac { color: var(--text-dim); }
 
-    @media (max-width: 820px) { .board { flex-direction: column; align-items: stretch; } .side { width: 100%; } }
     @media (max-width: 640px) {
       .seq { padding: 4px 0; }
       .host { font-size: 14px; } .time { font-size: 11px; }

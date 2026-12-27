@@ -175,7 +175,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pos.host.x" [attr.y1]="pos.host.y" [attr.x2]="pos.ap1.x" [attr.y2]="pos.ap1.y"
@@ -259,8 +259,6 @@ const EN: typeof ES = {
     .empty { color: var(--st-idle); font-style: italic; font-size: 0.7rem; padding: 4px; }
     .pnote { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--w-line); font-size: 0.6rem; color: var(--text-dim); line-height: 1.4; } .pnote ::ng-deep b { color: var(--text); }
     .tline { font-size: 0.64rem; color: var(--text-dim); line-height: 1.6; } .tline b { color: var(--text); font-family: Consolas, monospace; }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class AssocDetail extends SteppedAnim implements OnDestroy {

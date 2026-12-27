@@ -106,7 +106,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="rays" viewBox="0 0 100 100" preserveAspectRatio="none">
             <!-- camino directo -->
@@ -192,8 +192,6 @@ const EN: typeof ES = {
     .bit { width: 16px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; transition: background 0.3s, color 0.3s; }
     .bit.err { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
     .snote { margin-top: 7px; font-size: 0.64rem; color: var(--st-ok-fg); } .snote.bad { color: var(--st-dead-fg); }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class MediumDetail extends SteppedAnim implements OnDestroy {

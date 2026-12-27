@@ -192,7 +192,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <div class="zone z1">{{ t().site }} 1 · {{ mode() === 'tunnel' ? '10.1.0.0/16' : '198.51.100.0/24' }}</div>
           <div class="zone z2">{{ t().site }} 2 · {{ mode() === 'tunnel' ? '10.2.0.0/16' : '203.0.113.0/24' }}</div>
@@ -306,11 +306,6 @@ const EN: typeof ES = {
     .nline { font-size: 0.68rem; color: var(--text); line-height: 1.65; }
     .nline.dim { color: var(--st-idle); font-style: italic; }
     .nline b { color: var(--text); }
-
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
   `,
 })
 export class IpsecDetail extends SteppedAnim implements OnDestroy {

@@ -193,7 +193,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="x.x" [attr.y1]="x.y" [attr.x2]="y.x" [attr.y2]="y.y" [class.flash]="costFlash()" />
@@ -305,11 +305,6 @@ const EN: typeof ES = {
     .ev { color: var(--text-dim); } .dv { color: var(--text); font-weight: 800; text-align: center; } .via { color: var(--text-dim); }
     .note { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; font-size: 0.7rem; color: var(--text-dim); line-height: 1.6; }
     .note ::ng-deep b { color: var(--text); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class DvDetail extends SteppedAnim implements OnDestroy {

@@ -135,7 +135,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="scene" viewBox="0 0 100 62" preserveAspectRatio="none">
             <!-- enlace host → router A -->
@@ -303,10 +303,6 @@ const EN: typeof ES = {
     .tnote { font-size: 0.66rem; color: var(--text-dim); line-height: 1.5; }
     .tnote ::ng-deep b { color: var(--st-wait-fg); }
 
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .timer { width: 100%; }
-    }
     @media (max-width: 640px) {
       .canvas { --rb: 28px; min-height: 244px; }
       .canvas > * { scale: none !important; }

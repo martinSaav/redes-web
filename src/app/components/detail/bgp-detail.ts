@@ -192,7 +192,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <div class="as1box"><span>AS1 · {{ t().ourAs }}</span></div>
 
@@ -344,11 +344,6 @@ const EN: typeof ES = {
     .rline { font-size: 0.68rem; color: var(--text); line-height: 1.5; margin-bottom: 3px; }
     .rline.dim { color: var(--text-dim); margin-top: 5px; border-top: 1px solid var(--w-line); padding-top: 5px; }
     .rline ::ng-deep b.g, .rline ::ng-deep b.o { color: var(--text); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class BgpDetail extends SteppedAnim implements OnDestroy {

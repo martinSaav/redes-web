@@ -133,7 +133,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (l of links; track l[0] + l[1]) {
@@ -223,8 +223,6 @@ const EN: typeof ES = {
     .dhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
     .dline { font-size: 0.68rem; color: var(--text); line-height: 1.6; } .dline b { color: var(--text-dim); }
     .dline.hot { color: var(--st-act-fg); } .dline.hot b { color: var(--st-act-fg); }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class BgppropagDetail extends SteppedAnim implements OnDestroy {

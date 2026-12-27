@@ -435,7 +435,9 @@ export class GbnSim implements OnDestroy {
     } else {
       this.srTimers.set(seq, 0);
     }
-    const inFlight = seq + 1 - this.base();
+    // en SR puede haber paquetes ya confirmados en medio de la ventana
+    let inFlight = 0;
+    for (let i = this.base(); i <= seq; i++) if (!this.acked[i]) inFlight++;
     this.logEv((t) => t.sent(seq, inFlight, N));
     this.ensureLoop();
   }

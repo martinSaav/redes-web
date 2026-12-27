@@ -49,6 +49,7 @@ const ES = {
   borrowed: (n: number) => `<b>${n}</b> bit${n === 1 ? '' : 's'} prestado${n === 1 ? '' : 's'}`,
   subnets: (n: number, b: number) => `<b>${n}</b> subredes (2<sup>${b}</sup>)`,
   hosts: (n: number) => `<b>${n}</b> hosts útiles c/u`,
+  p2p: '<b>2</b> direcciones c/u, solo para enlaces <b>punto a punto</b>',
   block: (n: number) => `bloque de ${n} direcciones`,
   bitsOf: 'Bits de la subred',
   net: 'red',
@@ -81,6 +82,7 @@ const EN: typeof ES = {
   borrowed: (n) => `<b>${n}</b> bit${n === 1 ? '' : 's'} borrowed`,
   subnets: (n, b) => `<b>${n}</b> subnets (2<sup>${b}</sup>)`,
   hosts: (n) => `<b>${n}</b> usable hosts each`,
+  p2p: '<b>2</b> addresses each, only for <b>point-to-point</b> links',
   block: (n) => `block of ${n} addresses`,
   bitsOf: 'Bits of subnet',
   net: 'network',
@@ -140,7 +142,7 @@ const EN: typeof ES = {
               <div class="pill">/{{ base.prefix }} → <b>/{{ c.newPrefix }}</b></div>
               <div class="pill" [innerHTML]="t().borrowed(c.borrowed)"></div>
               <div class="pill" [innerHTML]="t().subnets(c.count, c.borrowed)"></div>
-              <div class="pill" [innerHTML]="t().hosts(c.hosts >= 0 ? c.hosts : 0)"></div>
+              <div class="pill" [innerHTML]="c.newPrefix === 31 ? t().p2p : t().hosts(c.hosts >= 0 ? c.hosts : 0)"></div>
               <div class="pill dim">{{ t().block(c.block) }}</div>
             </div>
 

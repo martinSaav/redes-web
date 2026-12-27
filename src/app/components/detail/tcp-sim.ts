@@ -23,7 +23,7 @@ const N = 16; // segmentos a transferir (cada uno = 1 MSS)
 const RWND = 20; // ventana del receptor (no limita: cwnd es la protagonista)
 const SSTHRESH0 = 8;
 const TRAVEL = 2400; // ms de viaje one-way
-const RTO = 6600; // ms de timeout
+const RTO = 6600; // ms de timeout, el valor que sale de la fórmula
 const AUTO_GAP = 950; // ms entre envíos automáticos
 
 const ES = {
@@ -69,8 +69,9 @@ const ES = {
     'Cliente: ACK dup #' + d + ' → infla cwnd a ' + cwnd + ' (cada dup extra es un segmento que SÍ llegó).',
   dup: (ack: number, d: number) =>
     'Cliente: ACK ' + ack + ' <strong>duplicado</strong> (#' + d + '). Con 3 se dispara fast retransmit: todavía falta.',
-  timeout: (base: number, nss: number) =>
-    '<strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). No llegaron suficientes ACKs para fast retransmit.',
+  timeout: (base: number, nss: number, few: boolean) =>
+    '<strong>TIMEOUT</strong> de seq ' + base + ' → señal GRAVE: <strong>cwnd = 1</strong> y vuelta a slow start (ssthresh = ' + nss + '). El RTO <strong>se duplica</strong> hasta que llegue un ACK nuevo.' +
+    (few ? ' No llegaron 3 ACKs duplicados para el fast retransmit.' : ''),
   done: (n: number) =>
     '<strong>Transferencia completa</strong>: los ' + n + ' segmentos entregados en orden. Fijate en la curva de cwnd: el arranque exponencial (slow start) y los "dientes de sierra" que dejó cada pérdida (AIMD).',
 };
@@ -118,8 +119,9 @@ const EN: typeof ES = {
     'Client: dup ACK #' + d + ' → inflates cwnd to ' + cwnd + ' (each extra dup is a segment that DID arrive).',
   dup: (ack, d) =>
     'Client: <strong>duplicate</strong> ACK ' + ack + ' (#' + d + '). At 3, fast retransmit fires, not there yet.',
-  timeout: (base, nss) =>
-    '<strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). Not enough ACKs arrived for fast retransmit.',
+  timeout: (base, nss, few) =>
+    '<strong>TIMEOUT</strong> of seq ' + base + ' → SEVERE signal: <strong>cwnd = 1</strong> and back to slow start (ssthresh = ' + nss + '). The RTO <strong>doubles</strong> until a new ACK arrives.' +
+    (few ? ' There weren’t 3 duplicate ACKs for fast retransmit.' : ''),
   done: (n) =>
     '<strong>Transfer complete</strong>: all ' + n + ' segments delivered in order. Look at the cwnd curve: the exponential start (slow start) and the "sawtooth" each loss left behind (AIMD).',
 };
@@ -372,6 +374,8 @@ export class TcpSim implements OnDestroy {
   readonly done = signal(false);
 
   private rtoTimer: number | null = null; // ms del timer del segmento más viejo sin ACK
+  /** se duplica en cada timeout y vuelve a RTO con el primer ACK nuevo */
+  private rto = RTO;
   readonly timerTick = signal(0);
 
   private nextId = 1;
@@ -408,7 +412,7 @@ export class TcpSim implements OnDestroy {
       else if (i < next) cls = 'sent';
       else if (i < base + win) cls = 'ready';
       const timerPct =
-        i === base && this.rtoTimer !== null ? Math.min((this.rtoTimer / RTO) * 100, 100) : null;
+        i === base && this.rtoTimer !== null ? Math.min((this.rtoTimer / this.rto) * 100, 100) : null;
       out.push({ i, cls: 'sq ' + cls, timerPct });
     }
     return out;
@@ -559,7 +563,7 @@ export class TcpSim implements OnDestroy {
     // timer RTO
     if (this.rtoTimer !== null) {
       this.rtoTimer += dt;
-      if (this.rtoTimer >= RTO) this.onTimeout();
+      if (this.rtoTimer >= this.rto) this.onTimeout();
     }
     this.timerTick.update((v) => v + 1);
 
@@ -614,6 +618,7 @@ export class TcpSim implements OnDestroy {
     if (ack > base) {
       // ACK NUEVO
       this.sendBase.set(ack);
+      this.rto = RTO;
       this.dupAcks.set(0);
       if (this.phase() === 'fr') {
         // salir de fast recovery: cwnd baja a ssthresh (deflación)
@@ -672,6 +677,7 @@ export class TcpSim implements OnDestroy {
       this.rtoTimer = null;
       return;
     }
+    const few = this.dupAcks() < 3;
     const nss = Math.max(Math.floor(this.cwnd() / 2), 2);
     this.ssthresh.set(nss);
     this.cwnd.set(1);
@@ -679,8 +685,9 @@ export class TcpSim implements OnDestroy {
     this.dupAcks.set(0);
     this.spawnData(base, true);
     this.rtoTimer = 0;
+    this.rto *= 2;
     this.pushCwnd('to');
-    this.logEv((t) => t.timeout(base, nss));
+    this.logEv((t) => t.timeout(base, nss, few));
   }
 
   private checkDone(): void {
@@ -710,6 +717,7 @@ export class TcpSim implements OnDestroy {
     this.flights.set([]);
     this.cwndHist.set([{ cwnd: 1, ss: SSTHRESH0 }]);
     this.rtoTimer = null;
+    this.rto = RTO;
     this.timerTick.update((v) => v + 1);
     this.events.set([]);
   }

@@ -62,7 +62,7 @@ export const WIRELESS: Section = {
 <li><strong>The hidden terminal.</strong> Even if you could listen, <strong>the collision doesn't happen where you are</strong>: it happens <strong>at the receiver</strong>. And since radio range is limited, two senders may not hear each other and still spoil each other's signal at the AP.</li>
 </ol>
 <h4>The hidden terminal, concretely</h4>
-<p><strong>A and C reach the AP, but NOT each other</strong> (their coverage circles don't touch). Both listen to the channel, both find it free (and they're right, <em>from where they are</em>), both transmit, and the signals <strong>overlap at the AP</strong>. Both frames are lost and <strong>neither of them notices</strong>. <em>Carrier sense</em> fails because each one measures the channel <strong>at its own location</strong>, not at the receiver's.</p>
+<p><strong>A and C reach the AP, but NOT each other</strong> (neither is inside the other's coverage). Both listen to the channel, both find it free (and they're right, <em>from where they are</em>), both transmit, and the signals <strong>overlap at the AP</strong>. Both frames are lost and <strong>neither of them notices</strong>. <em>Carrier sense</em> fails because each one measures the channel <strong>at its own location</strong>, not at the receiver's.</p>
 <span class="warn">There's also the <strong>reverse</strong> problem, the <strong>exposed terminal</strong>: a station hears someone else's transmission and <strong>stays quiet unnecessarily</strong>, even though its own destination was out of reach of that interference and it could have transmitted without bothering anyone. One causes <strong>undetected collisions</strong>; the other, <strong>wasted capacity</strong>.</span>
 <h4>802.11's two answers</h4>
 <ul>

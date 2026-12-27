@@ -25,31 +25,43 @@ interface Bar {
 const SLOT_W = 4;
 const BARS: Bar[] = [
   { lane: 'a', s: 0, e: 15, kind: 'tx', label: 'aTx' },
-  { lane: 'b', s: 3, e: 15, kind: 'defer', label: 'defer' },
-  { lane: 'b', s: 15, e: 20, kind: 'gap', label: 'difs' },
-  { lane: 'b', s: 20, e: 24, kind: 'slot', n: 5 },
-  { lane: 'b', s: 24, e: 28, kind: 'slot', n: 4 },
-  { lane: 'b', s: 28, e: 32, kind: 'slot', n: 3 },
-  { lane: 'c', s: 32, e: 48, kind: 'tx', label: 'cTx' },
-  { lane: 'b', s: 32, e: 48, kind: 'frozen', label: 'frozen' },
-  { lane: 'b', s: 48, e: 53, kind: 'gap', label: 'difs' },
-  { lane: 'b', s: 53, e: 57, kind: 'slot', n: 2 },
-  { lane: 'b', s: 57, e: 61, kind: 'slot', n: 1 },
-  { lane: 'b', s: 61, e: 79, kind: 'tx', label: 'bTx' },
-  { lane: 'ap', s: 61, e: 79, kind: 'rx', label: 'rx' },
-  { lane: 'ap', s: 79, e: 82, kind: 'gap', label: 'sifs' },
-  { lane: 'ap', s: 82, e: 89, kind: 'ack', label: 'ack' },
+  { lane: 'ap', s: 0, e: 15, kind: 'rx', label: 'rx' },
+  { lane: 'ap', s: 15, e: 18, kind: 'gap', label: 'sifs' },
+  { lane: 'ap', s: 18, e: 25, kind: 'ack', label: 'ack' },
+  { lane: 'b', s: 3, e: 25, kind: 'defer', label: 'defer' },
+  { lane: 'b', s: 25, e: 30, kind: 'gap', label: 'difs' },
+  { lane: 'b', s: 30, e: 34, kind: 'slot', n: 5 },
+  { lane: 'b', s: 34, e: 38, kind: 'slot', n: 4 },
+  { lane: 'b', s: 38, e: 42, kind: 'slot', n: 3 },
+  { lane: 'c', s: 42, e: 58, kind: 'tx', label: 'cTx' },
+  { lane: 'ap', s: 42, e: 58, kind: 'rx', label: 'rx' },
+  { lane: 'ap', s: 58, e: 61, kind: 'gap', label: 'sifs' },
+  { lane: 'ap', s: 61, e: 68, kind: 'ack', label: 'ack' },
+  { lane: 'b', s: 42, e: 68, kind: 'frozen', label: 'frozen' },
+  { lane: 'b', s: 68, e: 73, kind: 'gap', label: 'difs' },
+  { lane: 'b', s: 73, e: 77, kind: 'slot', n: 2 },
+  { lane: 'b', s: 77, e: 81, kind: 'slot', n: 1 },
+  { lane: 'b', s: 81, e: 99, kind: 'tx', label: 'bTx' },
+  { lane: 'ap', s: 81, e: 99, kind: 'rx', label: 'rx' },
+  { lane: 'ap', s: 99, e: 102, kind: 'gap', label: 'sifs' },
+  { lane: 'ap', s: 102, e: 109, kind: 'ack', label: 'ack' },
 ];
-const T_END = 92;
+const T_END = 112;
+/** when each ACK ends, and whose frame it confirms */
+const ACKS: { at: number; lane: Lane }[] = [
+  { at: 25, lane: 'a' },
+  { at: 68, lane: 'c' },
+  { at: 109, lane: 'b' },
+];
 /** the stretch of time each step plays */
 const SEG: [number, number][] = [
-  [0, 15],
-  [15, 20],
-  [20, 32],
-  [32, 48],
-  [48, 61],
-  [61, 79],
-  [79, 89],
+  [0, 25],
+  [25, 30],
+  [30, 42],
+  [42, 68],
+  [68, 81],
+  [81, 99],
+  [99, 109],
 ];
 
 /* SVG geometry */
@@ -69,29 +81,36 @@ type St = 'idle' | 'act' | 'wait' | 'ok';
 function laneState(lane: Lane, T: number): { st: St; key: string; n?: number } {
   switch (lane) {
     case 'a':
-      return T <= 15 ? { st: 'act', key: 'sending' } : { st: 'idle', key: 'finished' };
+      if (T <= 15) return { st: 'act', key: 'sending' };
+      return T < 25 ? { st: 'wait', key: 'waitAck' } : { st: 'idle', key: 'finished' };
     case 'c':
-      return T <= 32 ? { st: 'idle', key: 'quiet' } : T <= 48 ? { st: 'act', key: 'sending' } : { st: 'idle', key: 'finished' };
+      if (T <= 42) return { st: 'idle', key: 'quiet' };
+      if (T <= 58) return { st: 'act', key: 'sending' };
+      return T < 68 ? { st: 'wait', key: 'waitAck' } : { st: 'idle', key: 'finished' };
     case 'b':
-      if (T <= 15) return { st: 'wait', key: 'busy' };
-      if (T <= 20 || (T > 48 && T <= 53)) return { st: 'wait', key: 'difs' };
-      if (T <= 32) return { st: 'wait', key: 'count', n: 5 - Math.floor((T - 20) / SLOT_W) };
-      if (T <= 48) return { st: 'wait', key: 'frozen', n: 2 };
-      if (T <= 61) return { st: 'wait', key: 'count', n: 2 - Math.floor((T - 53) / SLOT_W) };
-      if (T <= 79) return { st: 'act', key: 'sending' };
-      if (T < 89) return { st: 'wait', key: 'waitAck' };
+      if (T < 25) return { st: 'wait', key: 'busy' };
+      if (T <= 30 || (T > 68 && T <= 73)) return { st: 'wait', key: 'difs' };
+      if (T <= 42) return { st: 'wait', key: 'count', n: 5 - Math.floor((T - 30) / SLOT_W) };
+      if (T <= 68) return { st: 'wait', key: 'frozen', n: 2 };
+      if (T <= 81) return { st: 'wait', key: 'count', n: 2 - Math.floor((T - 73) / SLOT_W) };
+      if (T <= 99) return { st: 'act', key: 'sending' };
+      if (T < 109) return { st: 'wait', key: 'waitAck' };
       return { st: 'ok', key: 'acked' };
     case 'ap':
-      if (T <= 61) return { st: 'idle', key: 'listening' };
-      if (T <= 79) return { st: 'act', key: 'receiving' };
-      if (T <= 82) return { st: 'idle', key: 'sifs' };
-      if (T < 89) return { st: 'act', key: 'sendingAck' };
-      return { st: 'ok', key: 'delivered' };
+      if (T >= 109) return { st: 'ok', key: 'delivered' };
+      for (const { at } of ACKS) {
+        // each ACK takes 7, after a SIFS of 3
+        const frame = BARS.find((b) => b.kind === 'rx' && b.e === at - 10)!;
+        if (T < frame.s || T >= at) continue;
+        if (T <= frame.e) return { st: 'act', key: 'receiving' };
+        return T <= at - 7 ? { st: 'idle', key: 'sifs' } : { st: 'act', key: 'sendingAck' };
+      }
+      return { st: 'idle', key: 'listening' };
   }
 }
 
 const STEP_MSGS = [
-  'La estación <strong>A</strong> está transmitiendo. <strong>B</strong> quiere transmitir, escucha el canal (<em>carrier sense</em>) y lo encuentra <strong>ocupado</strong> → <strong>no interrumpe</strong>, espera a que termine.',
+  'La estación <strong>A</strong> está transmitiendo. <strong>B</strong> quiere transmitir, escucha el canal (<em>carrier sense</em>) y lo encuentra <strong>ocupado</strong> → <strong>no interrumpe</strong>, espera a que termine la trama y también su ACK.',
   'A terminó. Pero B <strong>no transmite de una</strong>: primero espera un <strong>DIFS</strong> (Distributed Inter-Frame Space) con el canal libre. Es el "tiempo de cortesía" antes de que cualquiera pueda pelear por el canal.',
   'Pasado el DIFS, B <strong>no transmite todavía</strong>: elige un <strong>backoff aleatorio</strong> (acá 5 slots) y lo va <strong>decrementando de a 1</strong> mientras el canal siga libre. <strong>Este random es el corazón del "CA"</strong>: si dos estaban esperando, lo más probable es que elijan números distintos y <strong>no choquen</strong>.',
   '<strong>El detalle que más se pregunta</strong>: llega <strong>otra estación (C)</strong> y ocupa el canal. El contador de B <strong>NO se reinicia</strong>: <strong>se CONGELA</strong> en el valor que iba (2). En Ethernet (CSMA/CD) la espera <strong>sigue corriendo</strong> aunque el canal se ocupe, y solo se sortea otro valor si hay <strong>otra colisión</strong>; acá el conteo <strong>se pausa</strong> y se guarda lo ya esperado.',
@@ -105,7 +124,7 @@ const ES = {
   title: 'CSMA/CA en el tiempo: DIFS, backoff congelado y SIFS',
   caption: 'Por qué el backoff se congela (en Ethernet sigue corriendo) y por qué el ACK siempre gana la carrera.',
   diagram:
-    'Línea de tiempo en carriles: uno por estación (A, C, B y el receptor), con el tiempo hacia la derecha. Cada trama es una barra en el carril de quien la manda; en el de B se ven la espera, los DIFS, los slots de backoff con el valor del contador y el tramo en que queda congelado mientras transmite C. En el del receptor, el SIFS y el ACK.',
+    'Línea de tiempo en carriles: uno por estación (A, C, B y el receptor), con el tiempo hacia la derecha. Cada trama es una barra en el carril de quien la manda; en el de B se ven la espera, los DIFS, los slots de backoff con el valor del contador y el tramo en que queda congelado mientras transmite C. En el del receptor, el SIFS y el ACK de cada trama.',
   time: 'tiempo →',
   lanes: { a: 'A', c: 'C', b: 'B', ap: 'Receptor' } as Record<Lane, string>,
   bars: {
@@ -156,7 +175,7 @@ const EN: typeof ES = {
   title: 'CSMA/CA over time: DIFS, frozen backoff and SIFS',
   caption: 'Why the backoff freezes (in Ethernet it keeps running) and why the ACK always wins the race.',
   diagram:
-    'A timeline in swim lanes: one per station (A, C, B and the receiver), with time going right. Each frame is a bar in its sender’s lane; B’s lane shows the wait, the DIFS gaps, the backoff slots with the counter’s value and the stretch where it stays frozen while C transmits. The receiver’s lane has the SIFS and the ACK.',
+    'A timeline in swim lanes: one per station (A, C, B and the receiver), with time going right. Each frame is a bar in its sender’s lane; B’s lane shows the wait, the DIFS gaps, the backoff slots with the counter’s value and the stretch where it stays frozen while C transmits. The receiver’s lane has the SIFS and the ACK of each frame.',
   time: 'time →',
   lanes: { a: 'A', c: 'C', b: 'B', ap: 'Receiver' },
   bars: {
@@ -199,7 +218,7 @@ const EN: typeof ES = {
   ],
 
   steps: [
-    'Station <strong>A</strong> is transmitting. <strong>B</strong> wants to transmit, listens to the channel (<em>carrier sense</em>) and finds it <strong>busy</strong> → it <strong>doesn’t interrupt</strong>, it waits for it to finish.',
+    'Station <strong>A</strong> is transmitting. <strong>B</strong> wants to transmit, listens to the channel (<em>carrier sense</em>) and finds it <strong>busy</strong> → it <strong>doesn’t interrupt</strong>, it waits for the frame to finish, and its ACK too.',
     'A is done. But B <strong>doesn’t transmit right away</strong>: first it waits for a <strong>DIFS</strong> (Distributed Inter-Frame Space) with the channel idle. It is the "courtesy time" before anyone can compete for the channel.',
     'After the DIFS, B <strong>still doesn’t transmit</strong>: it picks a <strong>random backoff</strong> (5 slots here) and <strong>decrements it by 1</strong> as long as the channel stays idle. <strong>This randomness is the heart of "CA"</strong>: if two were waiting, they’ll most likely pick different numbers and <strong>not collide</strong>.',
     '<strong>The detail they ask about most</strong>: <strong>another station (C)</strong> shows up and takes the channel. B’s counter is <strong>NOT reset</strong>: it <strong>FREEZES</strong> at the value it had reached (2). In Ethernet (CSMA/CD) the wait <strong>keeps running</strong> even if the channel gets busy, and a new value is drawn only after <strong>another collision</strong>; here the count <strong>pauses</strong> and the time already waited is kept.',
@@ -247,7 +266,7 @@ const EN: typeof ES = {
               @if (b.kind === 'gap') {
                 <path class="gap" [attr.d]="gapPath(b)" />
                 @if (b.label && b.full) {
-                  <text class="g-l" [attr.x]="(tx(b.s) + tx(b.e)) / 2" [attr.y]="b.y - bh / 2 - 4">{{ t().bars[b.label] }}</text>
+                  <text class="g-l" [attr.x]="(tx(b.s) + tx(b.e)) / 2 + (b.label === 'difs' ? 5 : 0)" [attr.y]="b.y - bh / 2 - 4">{{ t().bars[b.label] }}</text>
                 }
               } @else {
                 <rect [attr.x]="tx(b.s)" [attr.y]="b.y - bh / 2" [attr.width]="b.w" [attr.height]="bh" rx="4" />
@@ -260,10 +279,12 @@ const EN: typeof ES = {
             </g>
           }
 
-          <!-- the ACK goes back from the receiver to B -->
-          @if (now() >= ackAt) {
-            <line class="ack-arrow" [attr.x1]="tx(ackAt)" [attr.y1]="laneY.ap - bh / 2" [attr.x2]="tx(ackAt)" [attr.y2]="laneY.b + bh / 2 + 4" />
-            <path class="ack-head" [attr.d]="ackHead()" />
+          <!-- each ACK goes back from the receiver to the station that sent the frame -->
+          @for (a of acks; track a.at) {
+            @if (now() >= a.at) {
+              <line class="ack-arrow" [attr.x1]="tx(a.at)" [attr.y1]="laneY.ap - bh / 2" [attr.x2]="tx(a.at)" [attr.y2]="laneY[a.lane] + bh / 2 + 4" />
+              <path class="ack-head" [attr.d]="ackHead(a)" />
+            }
           }
 
           <line class="axis" [attr.x1]="x0" [attr.y1]="axisY" [attr.x2]="x1" [attr.y2]="axisY" />
@@ -365,7 +386,7 @@ export class CsmacaDetail extends SteppedAnim implements OnDestroy {
   readonly bh = BAR_H;
   readonly axisY = AXIS_Y;
   readonly laneY = LANE_Y;
-  readonly ackAt = 89;
+  readonly acks = ACKS;
   readonly tx = tx;
 
   protected stepCount(): number {
@@ -431,9 +452,9 @@ export class CsmacaDetail extends SteppedAnim implements OnDestroy {
     return `M${xa} ${y - 6} V${y + 6} M${xa} ${y} H${xb}${end}`;
   }
 
-  ackHead(): string {
-    const x = tx(this.ackAt);
-    const y = LANE_Y.b + BAR_H / 2 + 1;
+  ackHead(a: { at: number; lane: Lane }): string {
+    const x = tx(a.at);
+    const y = LANE_Y[a.lane] + BAR_H / 2 + 1;
     return `M${x} ${y} l-4 7 h8 z`;
   }
 

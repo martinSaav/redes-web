@@ -33,7 +33,7 @@ const C: Pos = { x: 85, y: 55 };
 const STEPS: WifiStep[] = [
   {
     cards: [{ from: AP, to: AP, text: 'beacons…' }], static: true,
-    msg: 'Mirá los <strong>círculos de cobertura</strong>: A y C alcanzan al AP, pero <strong>NO se escuchan entre sí</strong> (sus círculos no se tocan). Eso es el <strong>terminal oculto</strong>, y es la receta del desastre.',
+    msg: 'Mirá los <strong>círculos de cobertura</strong>: A y C alcanzan al AP, pero <strong>NO se escuchan entre sí</strong> (ninguno está dentro del círculo del otro). Eso es el <strong>terminal oculto</strong>, y es la receta del desastre.',
   },
   {
     cards: [
@@ -79,7 +79,7 @@ const ES = {
   caption: 'Los círculos de cobertura muestran POR QUÉ A y C no se escuchan, y por qué WiFi evita (CA) en vez de detectar (CD).',
   rangeA: 'alcance de A',
   rangeC: 'alcance de C',
-  gap: '← A y C no se solapan →',
+  gap: 'el AP está en los dos círculos',
   terminal: 'Terminal',
   wantsTx: 'quiere transmitir',
   hearsBoth: 'los escucha a AMBOS',
@@ -97,7 +97,7 @@ const EN: typeof ES = {
   caption: 'The coverage circles show WHY A and C can’t hear each other, and why WiFi avoids (CA) instead of detecting (CD).',
   rangeA: 'A’s range',
   rangeC: 'C’s range',
-  gap: '← A and C don’t overlap →',
+  gap: 'the AP is inside both circles',
   terminal: 'Terminal',
   wantsTx: 'wants to transmit',
   hearsBoth: 'hears BOTH of them',
@@ -112,7 +112,7 @@ const EN: typeof ES = {
     'DATA (canal reservado)': 'DATA (channel reserved)',
   },
   steps: [
-    'Look at the <strong>coverage circles</strong>: A and C reach the AP, but they <strong>DON’T hear each other</strong> (their circles don’t touch). That is the <strong>hidden terminal</strong>, and it’s a recipe for disaster.',
+    'Look at the <strong>coverage circles</strong>: A and C reach the AP, but they <strong>DON’T hear each other</strong> (neither is inside the other’s circle). That is the <strong>hidden terminal</strong>, and it’s a recipe for disaster.',
     'A listens to the channel: idle. C listens to the channel: idle (it can’t hear A!). Both transmit <strong>at the same time</strong>…',
     '<strong>They collide AT the AP</strong>: the signals overlap and both frames are lost. Worse: <strong>neither of them detected it</strong>. In wireless your own (very strong) signal drowns out the other one, and you can’t even hear the hidden terminal. That’s why <strong>CSMA/CD is NOT possible</strong>.',
     'How do they find out it failed? From the <strong>missing ACK</strong>: in 802.11 every frame received correctly is confirmed with an explicit layer-2 ACK. It didn’t arrive → they assume a collision → <strong>random backoff</strong> and retry. Now, the elegant solution:',
@@ -144,9 +144,8 @@ const EN: typeof ES = {
       <div class="canvas">
         <!-- círculos de cobertura -->
         <svg class="ranges" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <ellipse [attr.cx]="a.x" [attr.cy]="a.y" rx="27" ry="42" class="range ra" />
-          <ellipse [attr.cx]="c.x" [attr.cy]="c.y" rx="27" ry="42" class="range rc" />
-          <ellipse [attr.cx]="ap.x" [attr.cy]="ap.y" rx="30" ry="46" class="range rap" />
+          <ellipse [attr.cx]="a.x" [attr.cy]="a.y" rx="44" ry="42" class="range ra" />
+          <ellipse [attr.cx]="c.x" [attr.cy]="c.y" rx="44" ry="42" class="range rc" />
         </svg>
         <div class="rlabel la">{{ t().rangeA }}</div>
         <div class="rlabel lc">{{ t().rangeC }}</div>
@@ -183,13 +182,12 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .ranges { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .range { fill: none; stroke-width: 0.4; vector-effect: non-scaling-stroke; stroke-dasharray: 3 2; }
+    .range { fill: var(--st-idle); fill-opacity: 0.07; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 5 4; }
     /* coverage areas are told apart by their label */
-    .range.ra, .range.rc { stroke: var(--st-idle-line); }
-    .range.rap { stroke: var(--w-line); }
+    .range.ra, .range.rc { stroke: var(--st-link); }
     .rlabel { position: absolute; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); }
-    .rlabel.la { left: 6%; top: 12%; }
-    .rlabel.lc { right: 6%; top: 12%; }
+    .rlabel.la { left: 6%; top: 4%; }
+    .rlabel.lc { right: 6%; top: 4%; }
     .gap { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 0.64rem; color: var(--st-idle); font-style: italic; }
 
     .node {

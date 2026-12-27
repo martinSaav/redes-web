@@ -102,7 +102,10 @@ const ES = {
   },
   events: { reno: events(RENO), tahoe: events(TAHOE) },
   idle: 'Presioná Reproducir (o avanzá paso a paso) para ver cómo evoluciona cwnd ronda a ronda.',
-  done: '<strong>AIMD completo.</strong> Subida aditiva (+1) + bajada multiplicativa (÷2) = el diente de sierra. Dos flujos con este patrón convergen al reparto justo del enlace.',
+  done: {
+    reno: '<strong>AIMD completo.</strong> Subida aditiva (+1) + bajada multiplicativa (÷2) = el diente de sierra. Dos flujos con este patrón convergen al reparto justo del enlace.',
+    tahoe: '<strong>Tahoe completo.</strong> Cualquier pérdida lo devuelve a cwnd = 1 y rehace el slow start hasta ssthresh. Reno le gana porque con 3 ACKs duplicados baja solo a la mitad.',
+  },
   phaseSs: '<strong>Slow start</strong>: mientras cwnd &lt; ssthresh, se duplica (×2) cada RTT.',
   phaseCa: '<strong>Congestion avoidance</strong>: alcanzado ssthresh, sube +1 por RTT.',
   phaseDrop: '<strong>Reacción a la pérdida</strong>: baja ssthresh (÷2).',
@@ -153,7 +156,10 @@ const EN: typeof ES = {
     },
   },
   idle: 'Press Play (or step through) to see how cwnd evolves round by round.',
-  done: '<strong>AIMD complete.</strong> Additive increase (+1) + multiplicative decrease (÷2) = the sawtooth. Two flows with this pattern converge to a fair share of the link.',
+  done: {
+    reno: '<strong>AIMD complete.</strong> Additive increase (+1) + multiplicative decrease (÷2) = the sawtooth. Two flows with this pattern converge to a fair share of the link.',
+    tahoe: '<strong>Tahoe complete.</strong> Any loss sends it back to cwnd = 1, and slow start runs again up to ssthresh. Reno beats it because 3 duplicate ACKs only halve the window.',
+  },
   phaseSs: '<strong>Slow start</strong>: while cwnd &lt; ssthresh, it doubles (×2) every RTT.',
   phaseCa: '<strong>Congestion avoidance</strong>: once ssthresh is reached, it goes up +1 per RTT.',
   phaseDrop: '<strong>Reaction to loss</strong>: ssthresh drops (÷2).',
@@ -427,7 +433,7 @@ export class CwndChart implements OnDestroy {
     const evs = t.events[this.variant()];
     let lastEvent = '';
     for (let i = 0; i < n && i < this.data().length; i++) if (evs[i]) lastEvent = evs[i];
-    if (this.done()) return t.done;
+    if (this.done()) return t.done[this.variant()];
     const k = this.growthKind();
     const phase = k === 'ss' ? t.phaseSs : k === 'ca' ? t.phaseCa : t.phaseDrop;
     return lastEvent ? lastEvent + ': ' + phase : phase;

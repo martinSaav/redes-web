@@ -74,5 +74,14 @@
     <router-outlet />
   </main>
 
+  <!-- in English on purpose: whoever sees it had chosen English -->
+  @if (enFailed()) {
+    <div class="lang-fail" role="alert" lang="en">
+      <span>The English version could not be loaded, so the site is in Spanish.</span>
+      <button type="button" (click)="setLang('en')">Retry</button>
+      <button type="button" (click)="dismissEnFailed()" aria-label="Dismiss">✕</button>
+    </div>
+  }
+
   <app-info-tip />
 </div>

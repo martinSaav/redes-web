@@ -107,7 +107,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Ethernet y WiFi</strong>: el acceso típico en empresas y hogares.</li>
 <li><strong>Celular 4G/5G</strong>: radio a la estación base.</li>
 </ul>
-<p>Medios <strong>guiados</strong> (par trenzado, coaxil, fibra, inmune a interferencia, domina backbones) vs <strong>no guiados</strong> (radio, satélite).</p>`,
+<p>Medios <strong>guiados</strong> (par trenzado, coaxil y fibra, que es inmune a la interferencia y domina los backbones) vs <strong>no guiados</strong> (radio, satélite).</p>`,
       },
       {
         title: 'Core: forwarding vs routing',
@@ -180,7 +180,7 @@ export const SECTIONS: Section[] = [
         html: `
 <h4>Las cuatro métricas</h4>
 <ul>
-<li><strong>Latencia / RTT</strong>: el RTT es el tiempo de <strong>ida y vuelta</strong>. Se mide con <code>ping</code> (ICMP Echo request/reply). Ojo: <strong>no es la mitad del RTT necesariamente</strong>, porque los caminos de ida y vuelta pueden ser <strong>asimétricos</strong>. Tiene un piso <strong>físico</strong> insalvable: la velocidad de la luz. Buenos Aires–Madrid son ~10.000 km, así que ni con fibra perfecta bajás de ~100 ms de RTT: <strong>por eso las CDNs acercan el contenido</strong>, no hay optimización de software que gane a la distancia.</li>
+<li><strong>Latencia / RTT</strong>: el RTT es el tiempo de <strong>ida y vuelta</strong>. Se mide con <code>ping</code> (ICMP Echo request/reply). Ojo: <strong>la demora de ida no es necesariamente la mitad del RTT</strong>, porque los caminos de ida y vuelta pueden ser <strong>asimétricos</strong>. Tiene un piso <strong>físico</strong> insalvable: la velocidad de la luz. Buenos Aires–Madrid son ~10.000 km, así que ni con fibra perfecta bajás de ~100 ms de RTT: <strong>por eso las CDNs acercan el contenido</strong>, no hay optimización de software que gane a la distancia.</li>
 <li><strong>Throughput</strong>: la tasa <strong>efectiva</strong> de transferencia (distinta del ancho de banda nominal). En un camino de varios enlaces lo fija el <strong>cuello de botella</strong>: <span class="formula">min(R₁, R₂, …, Rₙ)</span>. Poner un enlace más rápido en cualquier otro lado <strong>no cambia nada</strong>. Hoy el cuello suele estar en el <strong>acceso</strong> (tu conexión de casa), no en el core.</li>
 <li><strong>Jitter</strong>: la <strong>variación</strong> de la latencia entre paquetes. Nace del <strong>retardo de cola</strong>, que cambia según la congestión instantánea. Es <strong>crítico en tiempo real</strong>: para una llamada, 100 ms constantes son mejores que un promedio de 50 ms que salta entre 10 y 200. Se compensa con un <strong>playout buffer</strong> (el del diagrama): se acumulan unos milisegundos antes de reproducir, cambiando <em>un poco</em> de latencia por reproducción pareja.</li>
 <li><strong>Packet loss</strong>: la fracción de paquetes descartados, casi siempre por <strong>buffers llenos</strong> en los routers. No es una anomalía rara: es la <strong>señal</strong> con la que TCP detecta congestión.</li>
@@ -189,7 +189,7 @@ export const SECTIONS: Section[] = [
 <h4>Las herramientas</h4>
 <ul>
 <li><code>ping</code>: RTT y pérdida, con <strong>ICMP Echo</strong>. Si no responde, puede ser que el host esté caído… o que un <strong>firewall bloquee ICMP</strong>.</li>
-<li><code>httpping</code>, como ping, pero midiendo el tiempo de un <strong>pedido HTTP completo</strong> (conexión + request + respuesta). Sirve cuando ICMP está bloqueado y para ver la latencia que percibe una aplicación web, no solo la de la red.</li>
+<li><code>httping</code>, como ping, pero midiendo el tiempo de un <strong>pedido HTTP completo</strong> (conexión + request + respuesta). Sirve cuando ICMP está bloqueado y para ver la latencia que percibe una aplicación web, no solo la de la red.</li>
 <li><code>traceroute</code>: el camino salto a salto, mandando paquetes con <strong>TTL creciente</strong> y juntando los <strong>ICMP Time Exceeded</strong> que devuelve cada router.</li>
 <li><code>dig</code> / <code>nslookup</code>: consultas DNS: qué responde cada servidor, qué registros hay, cuánto TTL les queda.</li>
 <li><code>whois</code>: a quién le pertenece un dominio o un bloque de IPs (útil para ver la asignación RIR → ISP).</li>
@@ -416,7 +416,7 @@ export const SECTIONS: Section[] = [
         widget: 'dns-detail',
         html: `
 <p>Los humanos usamos nombres; las máquinas, IPs. DNS es una <strong>base de datos distribuida y jerárquica</strong> + protocolo de consulta, sobre <strong>UDP/53</strong> (consultas chicas, sin gastar el RTT del handshake). Centralizado sería: punto único de falla, cuello de botella, lejos de todos, inmantenible. No es una app de usuario: es <strong>infraestructura para las demás apps</strong>. HTTP no arranca hasta que DNS respondió.</p>
-<p><strong>Jerarquía</strong>: <strong>Root</strong> (13 lógicos, cientos de réplicas por IP anycast) → <strong>TLD</strong> (.com, .ar) → <strong>Authoritative</strong> (registros definitivos de cada organización). El <strong>Local DNS</strong> (resolver del ISP, configurado por DHCP) no pertenece a la jerarquía: es proxy + <strong>caché</strong>.</p>
+<p><strong>Jerarquía</strong>: <strong>Root</strong> (13 lógicos, más de mil réplicas por IP anycast) → <strong>TLD</strong> (.com, .ar) → <strong>Authoritative</strong> (registros definitivos de cada organización). El <strong>Local DNS</strong> (resolver del ISP, configurado por DHCP) no pertenece a la jerarquía: es proxy + <strong>caché</strong>.</p>
 <p><strong>Recursiva vs iterativa</strong>: el host consulta recursivo al Local ("resolvémelo todo"); el Local resuelve iterativo ("no sé, preguntale a este otro").</p>
 <p><strong>Resource Records</strong> (name, value, type, TTL): <strong>A</strong> (nombre→IPv4; AAAA para v6), <strong>NS</strong> (delegación), <strong>CNAME</strong> (alias→canónico), <strong>MX</strong> (mail server). El <strong>caching con TTL</strong> descarga a los roots, y por eso los cambios de DNS "tardan en propagarse".</p>
 <p>Además de traducir: aliasing de hosts, aliasing de mail y <strong>distribución de carga</strong> (un nombre → varias IPs rotadas).</p>`,
@@ -516,7 +516,7 @@ export const SECTIONS: Section[] = [
 <h4>¿Por qué alguien elegiría esto?</h4>
 <p>La pregunta parece tonta pero tiene cuatro respuestas concretas, y todas son "porque TCP te <em>obliga</em> a cosas que a veces no querés":</p>
 <ul>
-<li><strong>No gasta un RTT en handshake</strong>. Para una consulta DNS (un mensajito y una respuesta) el <em>three-way handshake</em> de TCP <strong>triplicaría</strong> el tiempo total. Por eso DNS usa UDP.</li>
+<li><strong>No gasta un RTT en handshake</strong>. Para una consulta DNS (un mensajito y una respuesta) el <em>three-way handshake</em> de TCP <strong>duplicaría</strong> el tiempo total (2 RTT en vez de 1). Por eso DNS usa UDP.</li>
 <li><strong>No mantiene estado</strong>: sin buffers, ni números de secuencia, ni timers por conexión. Un servidor aguanta <strong>muchísimos más clientes</strong> con los mismos recursos.</li>
 <li><strong>Header chico</strong>: 8 bytes contra los 20 de TCP.</li>
 <li><strong>Sin control de congestión</strong>, y esta es la razón más importante. TCP, ante pérdidas, <strong>baja su tasa</strong> quieras o no. Una app de <strong>tiempo real</strong> (voz, video, juegos) prefiere <strong>mandar a tasa constante y perder algo</strong> antes que frenar: un audio con algún hueco es mejor que un audio que se corta y se atrasa.</li>
@@ -682,7 +682,7 @@ export const SECTIONS: Section[] = [
 <li>Llega <strong>fuera de orden</strong> (hueco) → manda <strong>ya</strong> un <strong>ACK duplicado</strong> con el byte esperado.</li>
 <li>Llega un segmento que <strong>tapa total o parcialmente el hueco</strong> → manda <strong>ya</strong> un ACK, si el segmento empieza en el borde inferior del hueco.</li>
 </ul>
-<span class="tip">Si te piden comparar: TCP se parece a <strong>Go-Back-N</strong> en el ACK acumulativo y el timer único, pero a <strong>Selective Repeat</strong> en que guarda los segmentos fuera de orden y retransmite <strong>uno solo</strong>, no toda la ventana. Por eso en la Fig. 3.37 se reenvían 20 bytes y no los cuatro segmentos posteriores.</span>`,
+<span class="tip">Si te piden comparar: TCP se parece a <strong>Go-Back-N</strong> en el ACK acumulativo y el timer único, pero a <strong>Selective Repeat</strong> en que guarda los segmentos fuera de orden y retransmite <strong>uno solo</strong>, no toda la ventana. Por eso en la Fig. 3.37 se reenvían 20 bytes y no los tres segmentos posteriores.</span>`,
       },
       {
         title: 'Control de flujo (rwnd)',
@@ -768,7 +768,7 @@ export const SECTIONS: Section[] = [
 <li>Después, según la versión:
 <ul>
 <li><strong>Tahoe</strong>: <strong>cwnd = 1</strong> y vuelve a slow start, pero ahora, con el ssthresh nuevo (más bajo), <strong>saldrá de la fase exponencial mucho antes</strong>.</li>
-<li><strong>Reno</strong>: si fue por <strong>3 ACKs duplicados</strong>, hace <strong>fast recovery</strong>: <strong>cwnd = ssthresh nuevo</strong> y pasa <strong>DIRECTO a congestion avoidance</strong>, <em>sin volver a 1 ni rehacer el slow start</em>. Si fue por <strong>timeout</strong>, sí va a cwnd = 1 y slow start.</li>
+<li><strong>Reno</strong>: si fue por <strong>3 ACKs duplicados</strong>, hace <strong>fast recovery</strong>: <strong>cwnd = ssthresh nuevo</strong> y pasa <strong>DIRECTO a congestion avoidance</strong>, <em>sin volver a 1 ni rehacer el slow start</em>. (En detalle, Fig. 3.51: mientras dura la recuperación, cwnd vale ssthresh <strong>+ 3 MSS</strong>, por los tres segmentos que ya llegaron, y suma 1 MSS con cada duplicado más; con el ACK nuevo baja a ssthresh.) Si fue por <strong>timeout</strong>, sí va a cwnd = 1 y slow start.</li>
 </ul>
 </li>
 </ol>
@@ -828,7 +828,7 @@ export const SECTIONS: Section[] = [
 <li>TCP vive en el <strong>kernel</strong>: cambiarlo implica que <strong>todo el mundo actualice su sistema operativo</strong>. Décadas, como pasó con IPv6. Una biblioteca en el browser se actualiza en <strong>semanas</strong>.</li>
 </ul>
 <p>Es <strong>ossification</strong> (osificación) de la red: el núcleo de Internet está tan cementado que la única forma de innovar en transporte es <strong>hacerlo arriba, disfrazado de UDP</strong>.</p>
-<span class="tip"><strong>La pregunta trampa</strong>: "¿UDP no era no confiable? ¿Cómo puede HTTP/3 correr sobre UDP?": La respuesta: <strong>la confiabilidad la pone QUIC, no UDP</strong>. QUIC implementa <strong>encima</strong> de UDP sus propios números de secuencia, ACKs, retransmisiones, control de flujo, control de congestión y cifrado. Usa UDP <strong>solo como envoltorio</strong> para atravesar la red: le interesan sus puertos y su capacidad de pasar por cualquier lado, no su (inexistente) servicio. Es el ejemplo perfecto de que <strong>si el transporte no te da lo que necesitás, lo construís vos arriba</strong>.</span>`,
+<span class="tip"><strong>La pregunta trampa</strong>: "¿UDP no era no confiable? ¿Cómo puede HTTP/3 correr sobre UDP?". La respuesta: <strong>la confiabilidad la pone QUIC, no UDP</strong>. QUIC implementa <strong>encima</strong> de UDP sus propios números de secuencia, ACKs, retransmisiones, control de flujo, control de congestión y cifrado. Usa UDP <strong>solo como envoltorio</strong> para atravesar la red: le interesan sus puertos y su capacidad de pasar por cualquier lado, no su (inexistente) servicio. Es el ejemplo perfecto de que <strong>si el transporte no te da lo que necesitás, lo construís vos arriba</strong>.</span>`,
       },
     ],
   },
@@ -890,7 +890,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Calcula la tabla de reenvío</strong> a partir de esa información, y se la <strong>baja a cada puerto de entrada</strong>.</li>
 <li><strong>Funciones de gestión</strong>: responder ICMP, SNMP, la consola de administración.</li>
 </ul>
-<span class="tip">Ojo con la distinción, que se pregunta: la <strong>tabla de RUTEO</strong> (grande, la arma el control plane con los protocolos) no es lo mismo que la <strong>tabla de REENVÍO</strong> (compacta, optimizada para consulta rápida, es la que realmente usan los puertos). En un router <strong>SDN</strong> este procesador desaparece del equipo: las tablas las calcula un <strong>controlador remoto</strong> y se las instala al router.</span>
+<span class="tip">Ojo con la distinción, que se pregunta: la <strong>tabla de RUTEO</strong> (grande, la arma el control plane con los protocolos) no es lo mismo que la <strong>tabla de REENVÍO</strong> (compacta, optimizada para consulta rápida, es la que realmente usan los puertos). En un router <strong>SDN</strong> este procesador sigue ahí, pero <strong>ya no calcula rutas</strong>: las tablas las calcula un <strong>controlador remoto</strong>, y el procesador las recibe y las instala en los puertos.</span>
 
 <h4>Dónde se encola y dónde se pierde</h4>
 <p><strong>Colas de entrada</strong>: aparecen si el <strong>fabric es más lento</strong> que la suma de los puertos de entrada. Su patología es el <strong>HOL blocking</strong> (<em>head-of-the-line</em>): el paquete <strong>del frente</strong> de la cola está esperando una salida ocupada, y <strong>traba a los de atrás</strong> aunque la salida de ellos esté libre. Es un bloqueo "por estar atrás del equivocado".</p>
@@ -1034,7 +1034,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Multicast</strong>: un grupo: todos los miembros reciben.</li>
 <li><strong>Anycast</strong>: la misma dirección en <strong>varios lugares</strong>; el ruteo entrega al <strong>más cercano</strong>. Es lo que usan los root servers de DNS y las CDNs.</li>
 </ul>
-<span class="warn"><strong>No hay broadcast en IPv6.</strong> Es una decisión deliberada: el broadcast <strong>molesta a TODOS</strong> los equipos del segmento, incluso a los que no les interesa (tienen que subir la trama hasta descartarla). Se reemplaza por <strong>multicast a grupos específicos</strong>, que es más eficiente. Por eso <strong>ARP no existe</strong> en IPv6 (era broadcast puro): lo reemplaza <strong>Neighbor Discovery</strong> sobre ICMPv6, usando multicast.</span>
+<span class="warn"><strong>No hay broadcast en IPv6.</strong> Es una decisión deliberada: el broadcast <strong>molesta a TODOS</strong> los equipos del segmento, incluso a los que no les interesa (tienen que subir la trama hasta descartarla). Se reemplaza por <strong>multicast a grupos específicos</strong>, que es más eficiente. Por eso <strong>ARP no existe</strong> en IPv6 (su pregunta es un broadcast): lo reemplaza <strong>Neighbor Discovery</strong> sobre ICMPv6, usando multicast.</span>
 <h4>El header: fijo de 40 bytes</h4>
 <p>Es <strong>más largo</strong> que el de IPv4 (por las direcciones de 128 bits) pero <strong>mucho más simple</strong>, y sobre todo <strong>de tamaño FIJO</strong>, lo que permite procesarlo más rápido en hardware. Qué se sacó y por qué:</p>
 <ul>
@@ -1091,16 +1091,16 @@ export const SECTIONS: Section[] = [
 <h4>Distance-Vector (Bellman-Ford)</h4>
 <p>Cada router conoce <strong>SOLO a sus vecinos directos</strong> y el vector de distancias que ellos le informan. Con eso actualiza sus estimaciones:</p>
 <p><span class="formula">d_x(y) = min_v ( c(x,v) + d_v(y) )</span></p>
-<p>que se lee: "mi costo hasta <em>y</em> es el mínimo, probando cada vecino <em>v</em>, de <em>(lo que me cuesta llegar a v)</em> + <em>(lo que v dice que le cuesta llegar a y)</em>". Si el resultado mejora, actualiza y <strong>le avisa a sus vecinos</strong>.</p>
+<p>que se lee: "mi costo hasta <em>y</em> es el mínimo, probando cada vecino <em>v</em>, de <em>(lo que me cuesta llegar a v)</em> + <em>(lo que v dice que le cuesta llegar a y)</em>". Si el resultado <strong>cambia</strong>, para mejor o para peor, actualiza y <strong>le avisa a sus vecinos</strong>.</p>
 <p>Las tres propiedades que lo definen: es <strong>iterativo</strong> (se repite hasta que nadie cambia nada), <strong>asincrónico</strong> (nadie espera a nadie, no hay reloj común) y <strong>distribuido</strong> (ningún nodo tiene la foto completa). <strong>Ningún router sabe la topología</strong>: solo conoce, para cada destino, cuánto le cuesta y por cuál vecino salir.</p>
 <h4>"Las buenas noticias viajan rápido; las malas, lento"</h4>
 <p>La frase resume el comportamiento asimétrico de DV. Si un enlace <strong>mejora</strong>, la novedad se propaga en pocos intercambios. Si un enlace <strong>se cae</strong>, puede arrancar el <strong>count-to-infinity</strong>: un bucle en el que dos routers se creen mutuamente el camino hacia un destino inalcanzable y los costos suben <strong>de a uno</strong>, muy lentamente, hasta considerarlo infinito.</p>
-<p>La mitigación clásica es el <strong>poisoned reverse</strong>: "si yo ruteo hacia <em>x</em> pasando por vos, te digo que mi distancia a <em>x</em> es <strong>∞</strong>", así el vecino nunca intentará mandarme tráfico de vuelta. <strong>Resuelve los bucles de 2 nodos, pero NO los de 3 o más</strong> (está en el diagrama del tema siguiente).</p>
+<p>La mitigación clásica es el <strong>poisoned reverse</strong>: "si yo ruteo hacia <em>x</em> pasando por vos, te digo que mi distancia a <em>x</em> es <strong>∞</strong>", así el vecino nunca intentará mandarme tráfico de vuelta. <strong>Resuelve los bucles de 2 nodos, pero NO los de 3 o más</strong> (está en el diagrama de count-to-infinity, en "Mala noticia").</p>
 <h4>La comparación (esto es lo que se pregunta)</h4>
 <ul>
 <li><strong>Mensajes</strong>: LS manda <strong>más</strong> (un flooding a toda la red por cada cambio de enlace) · DV manda <strong>menos</strong> y <strong>solo a vecinos</strong>, pero puede necesitar muchas rondas.</li>
 <li><strong>Velocidad de convergencia</strong>: LS converge <strong>rápido y de forma predecible</strong> · DV puede converger <strong>lentísimo</strong> (count-to-infinity).</li>
-<li><strong>Robustez ante fallas</strong>: la diferencia más importante: en <strong>LS</strong>, si un router calcula mal o miente, <strong>solo arruina su propia tabla</strong>, porque cada uno computa por su cuenta sobre el mapa compartido. En <strong>DV</strong>, un error <strong>se PROPAGA</strong>: lo que un router informa mal lo usan sus vecinos para calcular, y esos se lo pasan a los suyos.</li>
+<li><strong>Robustez ante fallas</strong>: la diferencia más importante: en <strong>LS</strong>, si un router <strong>calcula mal</strong>, <strong>solo arruina su propia tabla</strong>, porque cada uno computa por su cuenta sobre el mapa compartido. Si <strong>anuncia un costo falso</strong> de uno de sus enlaces, eso sí les llega a todos, pero solo puede mentir sobre <strong>sus propios enlaces</strong>. En <strong>DV</strong> puede anunciar un camino falso a <strong>cualquier destino</strong>, y el error <strong>se PROPAGA</strong>: lo que un router informa mal lo usan sus vecinos para calcular, y esos se lo pasan a los suyos.</li>
 <li><strong>Memoria</strong>: LS guarda <strong>toda la topología</strong> · DV solo su vector y el de sus vecinos.</li>
 </ul>
 <p>En la práctica: <strong>OSPF es link-state</strong> y <strong>RIP es distance-vector</strong>. <strong>BGP</strong> es una variante de DV (path-vector: en vez de una distancia, informa el <strong>camino completo</strong> de ASes, lo que le permite detectar bucles al instante en lugar de sufrir count-to-infinity).</p>`,
@@ -1114,15 +1114,15 @@ export const SECTIONS: Section[] = [
 
 <p><strong>¿Qué es un "vector de distancias"?</strong> Es la fila de costos que un router estima hacia cada destino. El de x se escribe <span class="formula">D<sub>x</sub> = [ D<sub>x</sub>(x), D<sub>x</sub>(y), D<sub>x</sub>(z) ]</span>, donde <strong>D<sub>x</sub>(z)</strong> se lee "el mejor costo que x cree hoy que le sale llegar hasta z". Cada router tiene su propio vector: es su fila en el gráfico.</p>
 
-<p class="reading"><strong>Cómo leer cada tabla del diagrama:</strong></p>
+<p><strong>Cómo leer cada tabla del diagrama:</strong></p>
 <ul>
 <li>Hay <strong>una tabla por router</strong> (una para x, otra para y, otra para z): representa lo que <em>ese</em> router cree saber en este momento.</li>
 <li>La fila <code>a →</code> son los <strong>destinos</strong> (x, y, z). La fila <code>costo</code> es el costo mínimo que hoy estima hacia cada destino.</li>
 <li>El <strong>0</strong> es el costo a sí mismo; un <strong>∞</strong> significa "todavía no sé cómo llegar".</li>
-<li>Una celda <strong style="color:var(--st-act-fg)">resaltada en azul</strong> es un valor que <strong>cambió (mejoró) en esa ronda</strong>. El punto azul que viaja por los enlaces es un router mandándole su vector a los vecinos.</li>
+<li>Una celda <strong class="hl">resaltada en azul</strong> es un valor que <strong>cambió (mejoró) en esa ronda</strong>. El punto azul que viaja por los enlaces es un router mandándole su vector a los vecinos.</li>
 </ul>
 
-<p><strong>Cómo avanza (Bellman-Ford):</strong> en cada ronda, cada router recibe los vectores de sus vecinos y recalcula cada destino con <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span>. Es decir, "el mínimo, probando cada vecino <em>w</em>, de <em>(lo que me cuesta llegar a w)</em> + <em>(lo que w dice que le cuesta llegar al destino)</em>". Si el resultado mejora lo que tenía, lo actualiza y vuelve a avisarle a sus vecinos. Es <strong>iterativo, asincrónico y distribuido</strong>, y <strong>converge</strong> cuando una ronda entera no cambia ninguna celda. Es el motor de <strong>RIP</strong>.</p>
+<p><strong>Cómo avanza (Bellman-Ford):</strong> en cada ronda, cada router recibe los vectores de sus vecinos y recalcula cada destino con <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span>. Es decir, "el mínimo, probando cada vecino <em>w</em>, de <em>(lo que me cuesta llegar a w)</em> + <em>(lo que w dice que le cuesta llegar al destino)</em>". Si el resultado <strong>cambia</strong>, para mejor o para peor, lo actualiza y vuelve a avisarle a sus vecinos. Es <strong>iterativo, asincrónico y distribuido</strong>, y <strong>converge</strong> cuando una ronda entera no cambia ninguna celda. Es el motor de <strong>RIP</strong>.</p>
 
 <p>Fijate en el caso estrella: x cree que llegar a z le cuesta <strong>7</strong> (su enlace directo). Pero cuando y le cuenta que <em>él</em> llega a z por solo <strong>1</strong>, x descubre el atajo x→y→z = 2+1 = <strong>3</strong>, que es &lt; 7 y por eso pisa el 7. Esa es, en una celda, toda la idea del distance-vector.</p>`,
       },
@@ -1159,7 +1159,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Escala</strong>: hay <em>cientos de millones</em> de routers. Ningún link-state podría floodear semejante topología, ninguna tabla la guardaría y ningún Dijkstra la calcularía. Además el tráfico de ruteo solo <strong>ahogaría</strong> los enlaces.</li>
 <li><strong>Autonomía administrativa</strong>: cada organización quiere <strong>controlar su propia red</strong>, decidir sus métricas, y sobre todo <strong>no publicar su topología interna</strong> ni dejar que un tercero decida cómo se rutea adentro suyo.</li>
 </ul>
-<p>La solución es <strong>jerarquía</strong>: Internet se organiza en <strong>Sistemas Autónomos (AS)</strong>. Conjuntos de routers bajo una <strong>misma administración técnica</strong>, identificados por un número global único (<strong>ASN</strong>) que asigna la IANA. Un ISP, una universidad grande o Google son cada uno uno o varios AS.</p>
+<p>La solución es <strong>jerarquía</strong>: Internet se organiza en <strong>Sistemas Autónomos (AS)</strong>. Conjuntos de routers bajo una <strong>misma administración técnica</strong>, identificados por un número global único (<strong>ASN</strong>) que asignan los registros regionales, igual que las IP. Un ISP, una universidad grande o Google son cada uno uno o varios AS.</p>
 <p>Y con eso el problema de ruteo <strong>se parte en dos</strong>, con protocolos de naturaleza completamente distinta:</p>
 <ul>
 <li><strong>Intra-AS (IGP)</strong>: cómo se rutea <strong>dentro</strong> de un AS. El objetivo es <strong>puramente técnico</strong>: minimizar el costo, optimizar performance. Como hay un solo dueño, se puede confiar en todos y compartir la topología completa. Protocolos: <strong>OSPF</strong>, RIP, IS-IS.</li>
@@ -1174,7 +1174,7 @@ export const SECTIONS: Section[] = [
         html: `
 <p><strong>OSPF</strong> es el IGP <strong>link-state</strong>: cada router difunde sus enlaces en un <strong>LSA</strong> por <strong>flooding confiable</strong> a todo el área, y corre <strong>Dijkstra</strong> sobre el mapa completo. Costos configurables (1 en todos = mínimo de saltos; o inversos a la banda).</p>
 <p><strong>La tabla de OSPF es la LSDB (Link-State Database)</strong>: el panel del diagrama. A diferencia de RIP (que se pasa <em>distancias ya calculadas</em>), OSPF se pasa <strong>el mapa crudo</strong>: cada <strong>LSA</strong> es una fila que dice "el router X está conectado a estos vecinos con estos costos". El flooding hace que <strong>los 6 routers terminen con la MISMA LSDB</strong>. Recién ahí cada uno corre <strong>Dijkstra</strong> localmente sobre ese mapa y arma <em>su</em> tabla de forwarding (destino → próximo salto). El pipeline completo es: <span class="formula">LSA → flooding → LSDB idéntica en todos → Dijkstra → tabla de forwarding</span>.</p>
-<span class="tip">Por eso un router "mentiroso" en OSPF solo arruina su propia tabla (cada uno calcula solo, con el mapa compartido), mientras que en RIP/DV un error se <strong>propaga</strong> por los vectores. El precio de OSPF: manda más mensajes y guarda más estado (toda la LSDB).</span>
+<span class="tip">Por eso en OSPF un router que <strong>calcula mal</strong> solo arruina su propia tabla (cada uno calcula solo, con el mapa compartido), mientras que en RIP/DV ese error se <strong>propaga</strong> por los vectores. Ojo: si <strong>anuncia un costo falso</strong> de sus enlaces, el flooding lo lleva a todos y todos calculan con él. El precio de OSPF: manda más mensajes y guarda más estado (toda la LSDB).</span>
 <p>Extras industriales: <strong>autenticación</strong> de LSAs (que un router pirata no inyecte rutas), <strong>ECMP</strong> (caminos de igual costo repartidos) y <strong>jerarquía en áreas</strong>: áreas que corren su propio link-state, interconectadas por un <strong>backbone (área 0)</strong> a través de <em>area border routers</em>, así el flooding y el cálculo quedan contenidos por área y OSPF escala a ASes enormes.</p>`,
       },
       {
@@ -1208,7 +1208,7 @@ export const SECTIONS: Section[] = [
 <li><strong>NEXT-HOP</strong>: la IP de entrada al primer AS del camino. El ancla con el ruteo intra-AS.</li>
 </ul>
 <p><strong>Selección de ruta (el orden se pregunta)</strong>: 1) <strong>local preference</strong> (política del administrador. Pisa todo), 2) <strong>AS-PATH más corto</strong>, 3) <strong>hot-potato</strong> (NEXT-HOP más cercano según MI IGP: "sacate el paquete de encima ya"), 4) desempate por identificadores.</p>
-<p class="reading"><strong>Cómo leer la tabla de rutas del diagrama</strong>: son las rutas candidatas que AS1 tiene hacia 138.16/16, una por fila:</p>
+<p><strong>Cómo leer la tabla de rutas del diagrama</strong>: son las rutas candidatas que AS1 tiene hacia 138.16/16, una por fila:</p>
 <ul>
 <li><strong>vía</strong>: por cuál <em>AS vecino</em> se va la ruta (AS2 o AS3). Es el primer ASN del AS-PATH.</li>
 <li><strong>AS-PATH</strong>: la secuencia de ASes hasta el destino. Acá las dos rutas miden 2 ASes → <strong>empatan</strong>, y por eso la decisión baja al hot-potato.</li>
@@ -1227,10 +1227,10 @@ export const SECTIONS: Section[] = [
 <p>Cómo un prefijo <strong>se propaga</strong> por Internet. La mecánica es simple y todo gira alrededor de un atributo: el <strong>AS-PATH</strong>.</p>
 <h4>El AS-PATH crece en cada frontera</h4>
 <p>El AS <strong>dueño</strong> del prefijo lo anuncia a sus vecinos. En cada frontera (<strong>eBGP</strong>), el AS que <strong>reanuncia</strong> la ruta <strong>prepende su propio ASN</strong> al AS-PATH. Así el camino va creciendo: <code>[AS4]</code> → <code>[AS3 AS4]</code> → <code>[AS2 AS3 AS4]</code>. Leído de izquierda a derecha, el AS-PATH es <strong>la lista completa de ASes por los que pasó el anuncio</strong>, del más cercano al origen.</p>
-<span class="warn">Distinguí bien las dos direcciones, que se confunden: los <strong>anuncios</strong> viajan <em>desde</em> el dueño del prefijo <em>hacia</em> el resto; el <strong>tráfico</strong> después viaja <strong>en sentido contrario</strong>, siguiendo el camino que los anuncios dejaron marcado. Anunciar un prefijo es decir "<strong>por acá se llega hasta mí</strong>".</p>
+<span class="warn">Distinguí bien las dos direcciones, que se confunden: los <strong>anuncios</strong> viajan <em>desde</em> el dueño del prefijo <em>hacia</em> el resto; el <strong>tráfico</strong> después viaja <strong>en sentido contrario</strong>, siguiendo el camino que los anuncios dejaron marcado. Anunciar un prefijo es decir "<strong>por acá se llega hasta mí</strong>".</span>
 <h4>Para qué sirve el AS-PATH</h4>
 <ul>
-<li><strong>Detección de bucles</strong>: es su función principal. Si un AS recibe una ruta y <strong>ve su propio ASN</strong> en el path, sabe que aceptarla crearía un bucle y la <strong>descarta al instante</strong>. Esto es lo que hace a BGP un <strong>path-vector</strong> y no un simple distance-vector: como conoce <em>el camino completo</em> y no solo una distancia, <strong>no sufre count-to-infinity</strong>. Y como bonus, IP no necesita TTL para evitar bucles a nivel de AS.</li>
+<li><strong>Detección de bucles</strong>: es su función principal. Si un AS recibe una ruta y <strong>ve su propio ASN</strong> en el path, sabe que aceptarla crearía un bucle y la <strong>descarta al instante</strong>. Esto es lo que hace a BGP un <strong>path-vector</strong> y no un simple distance-vector: como conoce <em>el camino completo</em> y no solo una distancia, <strong>no sufre count-to-infinity</strong>. El TTL de IP igual hace falta: mientras BGP converge puede haber bucles pasajeros.</li>
 <li><strong>Métrica de desempate</strong>: menos ASes ≈ mejor, aunque es una medida <strong>gruesa</strong>: un AS puede ser una universidad chica o un operador continental, y en el AS-PATH ambos <strong>cuentan 1</strong>. Por eso el AS-PATH más corto <strong>no significa el camino físicamente más corto ni el más rápido</strong>.</li>
 </ul>
 <p>De hecho, un AS puede hacer <strong>AS-PATH prepending</strong>: repetir su propio ASN varias veces para que su ruta <strong>parezca más larga</strong> y así <strong>desalentar</strong> el tráfico entrante por ese enlace. Es ingeniería de tráfico hecha "mintiendo" sobre la métrica.</p>
@@ -1254,7 +1254,7 @@ export const SECTIONS: Section[] = [
 <p>Cada mensaje lleva un <strong>tipo</strong> y un <strong>código</strong>, y (clave) <strong>una copia del header IP y los primeros 8 bytes del datagrama que causó el error</strong>, para que el emisor pueda identificar <em>de qué</em> paquete le están hablando.</p>
 <h4>Los mensajes que hay que saber</h4>
 <ul>
-<li><strong>Echo request / reply</strong> (tipos <strong>8 / 0</strong>): son <code>ping</code>. Es el único par que <strong>no reporta un error</strong>: sirve para probar alcanzabilidad y medir RTT.</li>
+<li><strong>Echo request / reply</strong> (tipos <strong>8 / 0</strong>): son <code>ping</code>. Es el par más conocido de los que <strong>no reportan un error</strong>: sirve para probar alcanzabilidad y medir RTT.</li>
 <li><strong>Destination Unreachable</strong> (tipo <strong>3</strong>), con distintos <em>códigos</em>: red inalcanzable, host inalcanzable, protocolo inalcanzable y <strong>puerto inalcanzable</strong>. Este último lo genera <strong>el host destino</strong> cuando llega un <strong>UDP a un puerto sin proceso escuchando</strong>: es exactamente lo que aprovecha traceroute para saber que llegó al final.</li>
 <li><strong>Time Exceeded</strong> (tipo <strong>11</strong>): lo manda un <strong>router</strong> cuando el <strong>TTL llega a 0</strong>. Es la base de traceroute.</li>
 </ul>
@@ -1287,7 +1287,7 @@ export const SECTIONS: Section[] = [
 <li>El controlador manda <strong>flow-mods</strong> a los switches afectados.</li>
 </ol>
 <p>Lo que en el modelo tradicional requiere que <strong>mil routers floodeen LSAs y negocien</strong> hasta converger, acá lo hace <strong>un programa que ya tiene toda la información</strong>.</p>
-<span class="tip">La conexión con el resto del capítulo: SDN es la <strong>separación data plane / control plane llevada al extremo</strong>. El "procesador de ruteo" que veíamos <em>adentro</em> del router se saca <strong>afuera del equipo</strong>. Y el <strong>generalized forwarding</strong> (match + action) es justamente el modelo de datos que hace posible que la misma caja sea router, switch, firewall o NAT según las reglas que le instalen.</span>
+<span class="tip">La conexión con el resto del capítulo: SDN es la <strong>separación data plane / control plane llevada al extremo</strong>. El cálculo de rutas que hacía el procesador de ruteo <em>adentro</em> del router se muda <strong>afuera del equipo</strong>, al controlador. Y el <strong>generalized forwarding</strong> (match + action) es justamente el modelo de datos que hace posible que la misma caja sea router, switch, firewall o NAT según las reglas que le instalen.</span>
 <p><strong>En la práctica (TP2)</strong>: <strong>mininet</strong> emula una red completa (hosts, switches OpenFlow y enlaces) dentro de una sola máquina, y <strong>POX</strong> es un controlador SDN escrito en Python. Con los dos se programa en una tarde lo que en una red real llevaría hardware: el controlador recibe los <em>packet-in</em> de los switches emulados e instala reglas con <em>flow-mod</em>, exactamente el ciclo del diagrama.</p>
 <p><strong>Controladores</strong> reales: <strong>OpenDaylight</strong> y <strong>ONOS</strong>. <strong>Las tensiones</strong>, que conviene mencionar: el controlador es un <strong>punto crítico</strong> (hay que replicarlo, y ahí aparecen los problemas de consistencia entre réplicas), la <strong>latencia del lazo</strong> switch↔controlador importa (por eso lo que se puede se resuelve con reglas preinstaladas y no consultando cada vez), y a mayor escala hay que <strong>federar varios controladores</strong>. Con lo que reaparece, en otro nivel, el problema distribuido que se quería evitar.</p>`,
       },
@@ -1397,7 +1397,7 @@ export const SECTIONS: Section[] = [
 <p>En un canal <strong>broadcast/compartido</strong>, dos transmisiones simultáneas = <strong>colisión</strong>. El protocolo de acceso se coordina por el propio canal. Ideal: con M activos, R/M para cada uno, descentralizado.</p>
 <ul>
 <li><strong>Particionado</strong>: TDMA (slots) / FDMA (bandas). Justo a carga alta, <strong>desperdicia</strong> a carga baja.</li>
-<li><strong>Aleatorio</strong>: <strong>slotted ALOHA</strong> (eficiencia máx <strong>1/e ≈ 37%</strong>; puro ≈ 18%) · <strong>CSMA</strong> (escuchar antes de hablar, pero el d_prop igual causa colisiones) · <strong>CSMA/CD</strong> (Ethernet clásica: escuchar MIENTRAS se habla, abortar al detectar colisión, <strong>backoff exponencial binario</strong>: K ∈ {0…2ⁿ−1} × 512 tiempos de bit. Eficiencia <span class="formula">1/(1 + 5·d_prop/d_trans)</span>) · <strong>CSMA/CA</strong> (WiFi: evitar, no detectar).</li>
+<li><strong>Aleatorio</strong>: <strong>slotted ALOHA</strong> (eficiencia máx <strong>1/e ≈ 37%</strong>; puro ≈ 18%) · <strong>CSMA</strong> (escuchar antes de hablar, pero el d_prop igual causa colisiones) · <strong>CSMA/CD</strong> (Ethernet clásica: escuchar MIENTRAS se habla, abortar al detectar colisión, <strong>backoff exponencial binario</strong>: K ∈ {0…2ⁿ−1}, con n hasta 10, × 512 tiempos de bit. Eficiencia <span class="formula">1/(1 + 5·d_prop/d_trans)</span>) · <strong>CSMA/CA</strong> (WiFi: evitar, no detectar).</li>
 <li><strong>Por turnos</strong>: polling (maestro que invita, overhead y punto único de falla) / token passing (testigo que circula).</li>
 </ul>
 <p><strong>DOCSIS</strong> (cable) mezcla las tres: FDM bajada/subida + minislots asignados por el CMTS (reserva) + pedidos en ventanas de contención (aleatorio).</p>`,
@@ -1612,7 +1612,7 @@ export const SECTIONS: Section[] = [
 <p><strong>CDMA</strong> (Code Division Multiple Access) es un protocolo de <strong>particionado del canal</strong>, como TDMA y FDMA. Pero en vez de repartir el <em>tiempo</em> o la <em>frecuencia</em>, reparte el <strong>espacio de códigos</strong>: todos transmiten <strong>a la vez y en la misma banda</strong>, y cada emisor usa un código distinto. Se usó mucho en redes celulares (3G) y en LANs inalámbricas.</p>
 <h4>Codificar (ec. 7.1)</h4>
 <p>Cada bit de datos <strong>d<sub>i</sub></strong> (representando el 0 como <strong>−1</strong>) se multiplica por un <strong>código de M valores ±1</strong>, los <em>chips</em>. El código cambia mucho más rápido que los datos: es la <strong>tasa de chipping</strong>. En el ejemplo del libro M = 8 y el código es (1, 1, 1, −1, 1, −1, −1, −1):</p>
-<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span> &nbsp;: el chip m del bit i.</p>
+<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span>: el chip m del bit i.</p>
 <h4>Decodificar (ec. 7.2)</h4>
 <p>El receptor multiplica lo que recibe por <strong>el mismo código</strong>, suma los M productos y divide por M: <span class="formula">d<sub>i</sub> = (1/M) · Σ<sub>m</sub> Z<sub>i,m</sub> · c<sub>m</sub></span>. Como c<sub>m</sub> · c<sub>m</sub> = 1 en cada chip, la suma da exactamente <strong>±M</strong> y se recupera el bit.</p>
 <h4>Varios emisores a la vez (ec. 7.3)</h4>
@@ -1646,7 +1646,7 @@ export const SECTIONS: Section[] = [
 <li><strong>El terminal oculto.</strong> Aunque pudieras escuchar, <strong>la colisión no ocurre donde estás vos</strong>: ocurre <strong>en el receptor</strong>. Y como el alcance de radio es limitado, dos emisores pueden no oírse entre sí y aun así estropearse mutuamente la señal en el AP.</li>
 </ol>
 <h4>El terminal oculto, en concreto</h4>
-<p><strong>A y C alcanzan al AP, pero NO se alcanzan entre sí</strong> (sus círculos de cobertura no se tocan). Los dos escuchan el canal, los dos lo encuentran libre (y tienen razón, <em>desde donde están</em>), los dos transmiten, y las señales <strong>se superponen en el AP</strong>. Las dos tramas se pierden y <strong>ninguno de los dos se entera</strong>. El <em>carrier sense</em> falla porque cada uno mide el canal <strong>en su propia ubicación</strong>, no en la del receptor.</p>
+<p><strong>A y C alcanzan al AP, pero NO se alcanzan entre sí</strong> (ninguno está dentro de la cobertura del otro). Los dos escuchan el canal, los dos lo encuentran libre (y tienen razón, <em>desde donde están</em>), los dos transmiten, y las señales <strong>se superponen en el AP</strong>. Las dos tramas se pierden y <strong>ninguno de los dos se entera</strong>. El <em>carrier sense</em> falla porque cada uno mide el canal <strong>en su propia ubicación</strong>, no en la del receptor.</p>
 <span class="warn">Existe también el problema <strong>inverso</strong>, el <strong>terminal expuesto</strong>: una estación escucha una transmisión ajena y <strong>se calla de más</strong>, aunque su propio destino estuviera fuera del alcance de esa interferencia y podría haber transmitido sin molestar. Uno causa <strong>colisiones que no se detectan</strong>; el otro, <strong>capacidad desperdiciada</strong>.</span>
 <h4>Las dos respuestas de 802.11</h4>
 <ul>
@@ -1669,14 +1669,14 @@ export const SECTIONS: Section[] = [
         html: `
 <p>El protocolo completo, con los tiempos que se preguntan:</p>
 <ol>
-<li><strong>Carrier sense</strong>: si el canal está <strong>ocupado</strong>, esperar (no interrumpir).</li>
+<li><strong>Carrier sense</strong>: si el canal está <strong>libre</strong>, esperar un <strong>DIFS</strong> y transmitir directo (paso 4). Si está <strong>ocupado</strong>, esperar (no interrumpir).</li>
 <li>Cuando se libera, esperar un <strong>DIFS</strong> con el canal libre.</li>
-<li>Elegir un <strong>backoff aleatorio</strong> y decrementarlo de a un slot. <strong>Aunque el canal esté libre igual se espera</strong>: ese random es lo que <em>evita</em> que dos estaciones que venían esperando arranquen juntas.</li>
-<li>Al llegar a <strong>0</strong>, transmitir la trama <strong>entera</strong> (no puede abortar: no detecta colisiones).</li>
+<li>Elegir un <strong>backoff aleatorio</strong> y decrementarlo de a un slot. <strong>Aunque el canal ya esté libre, igual se espera</strong>: ese random hace <em>poco probable</em> que dos estaciones que venían esperando arranquen juntas.</li>
+<li>Al llegar a <strong>0</strong>, transmitir la trama <strong>entera</strong> (no puede abortar: no detecta colisiones). Si el ACK no llega, vuelve al backoff con una ventana más grande.</li>
 <li>El receptor espera un <strong>SIFS</strong> y manda el <strong>ACK</strong>.</li>
 </ol>
 <span class="warn">👉 <strong>Los dos detalles que más se preguntan.</strong><br>
-<strong>(1) El backoff se CONGELA, no se reinicia.</strong> Si mientras contás alguien ocupa el canal, el contador <strong>se guarda</strong> en el valor que iba y retoma después del siguiente DIFS. En Ethernet (CSMA/CD) se sortea de nuevo. Congelarlo da <strong>equidad</strong>: el que ya esperó mucho no vuelve al fondo de la cola.<br>
+<strong>(1) El backoff se CONGELA, no se reinicia.</strong> Si mientras contás alguien ocupa el canal, el contador <strong>se guarda</strong> en el valor que iba y retoma después del siguiente DIFS. En Ethernet (CSMA/CD) la espera <strong>sigue corriendo</strong> aunque el canal se ocupe, y solo se sortea otro K tras <strong>otra colisión</strong>. Congelarlo da <strong>equidad</strong>: el que ya esperó mucho no vuelve al fondo de la cola.<br>
 <strong>(2) SIFS &lt; DIFS, y eso es a propósito.</strong> Como el ACK espera solo un SIFS y cualquier otro tiene que esperar un DIFS (más largo), <strong>el ACK siempre sale primero</strong>: nadie se lo puede pisar. Es prioridad implementada con tiempos.</span>
 <p>Si el <strong>ACK no llega</strong>, se asume colisión: se <strong>duplica la ventana de contención</strong> (backoff exponencial, igual que Ethernet) y se reintenta.</p>`,
       },
@@ -1791,7 +1791,7 @@ export const SECTIONS: Section[] = [
 <li><strong>MME</strong> (Mobility Management Entity): el <strong>plano de control</strong>. Autentica al usuario consultando la <strong>HSS</strong>, gestiona la movilidad y arma los túneles (<em>bearers</em>) de la sesión. <strong>No toca los datos del usuario</strong>: es puro señalamiento.</li>
 <li><strong>HSS</strong> (Home Subscriber Server): la base de datos de suscriptores: quién sos, qué plan tenés, tus claves de autenticación.</li>
 <li><strong>S-GW</strong> (Serving Gateway): el <strong>ancla</strong> del plano de datos. Es el punto fijo que <strong>sobrevive a los handovers</strong>: cambia la estación base, pero el S-GW sigue siendo el mismo, y por eso la sesión no se corta.</li>
-<li><strong>PDN-GW</strong> (Packet Data Network Gateway): el borde hacia Internet: asigna la IP al dispositivo, hace de gateway y aplica políticas/facturación.</li>
+<li><strong>PDN-GW</strong> (Packet Data Network Gateway): el borde hacia Internet. Asigna la IP al dispositivo, hace de gateway y aplica políticas/facturación.</li>
 </ul>
 <h4>Movilidad en 4G/5G: los 4 pasos (§7.6.1, Fig. 7.28)</h4>
 <p>El escenario del libro: un pasajero con el celular entra a una red <strong>visitada</strong>, empieza a ver un video y se mueve de una celda a otra.</p>
@@ -1962,11 +1962,12 @@ export const SECTIONS: Section[] = [
 <h4>Las tres fases</h4>
 <ol>
 <li><strong>Handshake</strong>: el cliente y el servidor se ponen de acuerdo. El servidor manda su <strong>certificado</strong> (con su clave pública firmada por una CA); el cliente lo <strong>valida contra su trust store</strong>. Recién ahí sabe que está hablando con quien cree.</li>
-<li><strong>Derivación de claves</strong>: se acuerda un secreto compartido y de él sale el <strong>Master Secret</strong>.</li>
+<li><strong>Derivación de claves</strong>: se acuerda un secreto compartido (<strong>PMS</strong>, <em>Pre-Master Secret</em>) y de él sale el <strong>Master Secret</strong> (MS).</li>
 <li><strong>Transferencia</strong>: todo el tráfico va cifrado con criptografía <strong>simétrica</strong> (rápida), en <em>records</em> con su MAC.</li>
 </ol>
 <h4>Por qué salen 4 claves y no 1</h4>
 <p>Del Master Secret se derivan <strong>cuatro</strong> claves distintas: <strong>una de cifrado y una de MAC, para CADA sentido</strong> de la comunicación. La razón: usar claves separadas para cifrar y para autenticar, y separadas por dirección, <strong>aísla los riesgos</strong>. Si una se ve comprometida no cae todo, y se evitan ataques que mezclan mensajes de un sentido con el otro (reflexión).</p>
+<p>Es el TLS simplificado del libro, parecido a TLS 1.2. En <strong>TLS 1.3</strong> el cifrado ya incluye la integridad (AEAD), así que no hay claves de MAC aparte.</p>
 <h4>Las tres defensas que se preguntan</h4>
 <ul>
 <li><strong>Nonces</strong>: cliente y servidor aportan cada uno un número aleatorio al handshake, así que <strong>el Master Secret es distinto en cada sesión</strong>. Eso impide el <strong>replay de una sesión entera</strong>: grabar el handshake de ayer no sirve hoy.</li>
@@ -2000,7 +2001,7 @@ export const SECTIONS: Section[] = [
 </ul>
 <h4>Los dos protocolos</h4>
 <ul>
-<li><strong>AH</strong> (Authentication Header): da <strong>integridad y autenticación de origen</strong>, pero <strong>NO confidencialidad</strong>: los datos viajan <strong>en claro</strong>, solo firmados. Casi no se usa.</li>
+<li><strong>AH</strong> (Authentication Header): da <strong>integridad y autenticación de origen</strong>, pero <strong>NO confidencialidad</strong>: los datos viajan <strong>en claro</strong>, solo autenticados. Casi no se usa.</li>
 <li><strong>ESP</strong> (Encapsulating Security Payload): agrega <strong>confidencialidad</strong> a lo anterior. Es <strong>el que se usa prácticamente siempre</strong>: si vas a montar todo el aparato criptográfico, no tiene mucho sentido dejar los datos legibles.</li>
 </ul>
 <h4>IKE</h4>
@@ -2034,16 +2035,16 @@ export const SECTIONS: Section[] = [
 <li><strong>Four-way handshake</strong>: cliente y AP intercambian <strong>nonces</strong> y de ahí derivan las claves de sesión. Sale una <strong>clave par-a-par (PTK)</strong>, distinta para cada cliente, más una <strong>clave de grupo (GTK)</strong> compartida para el tráfico <strong>broadcast/multicast</strong>. También sirve para <strong>confirmar que ambos conocen la clave maestra</strong> sin transmitirla.</li>
 <li><strong>Tráfico cifrado</strong>: con <strong>AES-CCMP</strong> (AES en un modo que da confidencialidad <em>e</em> integridad con un MAC de verdad, no un CRC).</li>
 </ol>
-<span class="tip">Los dos puntos finos del four-way handshake: <strong>(1)</strong> las claves de sesión son <strong>por cliente y por sesión</strong>. Dos dispositivos con la misma contraseña del WiFi <strong>no pueden</strong> descifrarse mutuamente el tráfico; <strong>(2)</strong> la clave maestra <strong>nunca viaja</strong> por el aire: lo que viajan son nonces, y las claves se <em>derivan</em> a los dos lados. Es la misma idea de los nonces de ap4.0.</span>
+<span class="tip">Los dos puntos finos del four-way handshake: <strong>(1)</strong> las claves de sesión son <strong>por cliente y por sesión</strong>, así que saber la contraseña no alcanza para leer el tráfico de otro. Pero en WPA2-Personal, quien la sabe <strong>y además captura el handshake de ese cliente</strong> puede derivar su PTK y descifrarlo: la PTK sale de la contraseña más nonces y MACs que viajan en claro. Lo evitan <strong>WPA2-Enterprise</strong> (cada usuario tiene su clave maestra) y <strong>WPA3-SAE</strong>; <strong>(2)</strong> la clave maestra <strong>nunca viaja</strong> por el aire: lo que viajan son nonces, y las claves se <em>derivan</em> a los dos lados. Es la misma idea de los nonces de ap4.0.</span>
 <h4>KRACK y WPA3</h4>
 <p><strong>KRACK</strong> (2017) atacó justamente el <em>four-way handshake</em>: forzando la <strong>retransmisión</strong> de uno de los mensajes, lograba que el cliente <strong>reinstalara una clave ya usada</strong> y <strong>reiniciara su contador de nonces</strong> → volvía a aparecer el reuso de keystream, el mismo pecado de WEP. Lo grave es que era una falla del <strong>protocolo</strong>, no de una implementación.</p>
-<p><strong>WPA3</strong> (2018) responde con:</p>
+<p><strong>WPA3</strong> (2018) sigue usando el four-way handshake, pero <strong>no deja reinstalar una clave que ya está en uso</strong>. Además agrega:</p>
 <ul>
-<li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) en lugar del handshake PSK clásico: un intercambio tipo Diffie-Hellman que <strong>elimina el problema de reinstalación</strong> y, sobre todo, hace <strong>inviables los ataques de diccionario offline</strong>. Con WPA2, capturando el handshake se podía probar contraseñas sin límite en una máquina propia; con SAE cada intento requiere <strong>interactuar con la red</strong>.</li>
+<li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) antes del four-way handshake: un intercambio tipo Diffie-Hellman del que sale la clave maestra, y que hace <strong>inviables los ataques de diccionario offline</strong>. Con WPA2, capturando el handshake se podía probar contraseñas sin límite en una máquina propia; con SAE cada intento requiere <strong>interactuar con la red</strong>.</li>
 <li><strong>Forward secrecy</strong>: si alguien descubre la contraseña del WiFi mañana, <strong>no puede descifrar el tráfico que grabó ayer</strong>.</li>
 <li><strong>Claves más largas</strong> y cifrado (aunque sin autenticar) en <strong>redes abiertas</strong>, para que en un WiFi público el de al lado no lea tu tráfico en claro.</li>
 </ul>
-<span class="warn">Ojo con el alcance, que se pregunta: WPA/WPA2/WPA3 protegen <strong>solamente el enlace inalámbrico</strong>, entre tu dispositivo y el AP. <strong>De ahí en adelante el tráfico va como siempre</strong>. Por eso <strong>WPA no reemplaza a TLS</strong>: para protección punta a punta hace falta HTTPS igual, y por eso conectarte a un WiFi abierto es riesgoso aunque tenga contraseña.</span>`,
+<span class="warn">Ojo con el alcance, que se pregunta: WPA/WPA2/WPA3 protegen <strong>solamente el enlace inalámbrico</strong>, entre tu dispositivo y el AP. <strong>De ahí en adelante el tráfico va como siempre</strong>. Por eso <strong>WPA no reemplaza a TLS</strong>: para protección punta a punta hace falta HTTPS igual, y por eso conectarte a un WiFi público es riesgoso aunque tenga contraseña.</span>`,
       },
       {
         title: 'Seguridad en 4G/5G: autenticación y acuerdo de claves (AKA, §8.8.2)',
@@ -2111,7 +2112,7 @@ export const SECTIONS: Section[] = [
 <li><strong>5. TCP</strong> (transporte): three-way handshake, luego confiabilidad + congestión.</li>
 <li><strong>6. TLS</strong> (si es HTTPS): certificado → CA raíz, PMS → claves de sesión.</li>
 <li><strong>7. HTTP</strong>: GET → 200 OK, y el browser renderiza.</li>
-<li><strong>En cada router</strong>: LPM, TTL−1 (ICMP si muere), MACs reescritas. La IP nunca cambia. Rutas pre-armadas por OSPF (intra) y BGP (inter).</li>
+<li><strong>En cada router</strong>: LPM, TTL−1 (ICMP si muere), MACs reescritas. La IP no cambia, salvo en el NAT de tu casa. Rutas pre-armadas por OSPF (intra) y BGP (inter).</li>
 </ul>
 <span class="tip">Si contás esto de corrido y con seguridad, demostrás que entendés cómo encaja TODO: exactamente lo que un oral integrador busca.</span>`,
       },
@@ -2192,7 +2193,7 @@ export const SECTIONS: Section[] = [
         html: `
 <ul>
 <li><strong>LS</strong> (Dijkstra, mapa completo, converge rápido) vs <strong>DV</strong> (Bellman-Ford, vecinos, count-to-infinity → poisoned reverse parcial).</li>
-<li>Raíz del count-to-infinity: en DV se sabe el <strong>costo pero no el camino</strong>. Poisoned reverse resuelve bucles de <strong>2 nodos, NO de 3+</strong>. En LS un router mentiroso solo arruina su tabla; en DV el error se <strong>propaga</strong>.</li>
+<li>Raíz del count-to-infinity: en DV se sabe el <strong>costo pero no el camino</strong>. Poisoned reverse resuelve bucles de <strong>2 nodos, NO de 3+</strong>. En LS un router que <strong>calcula mal</strong> solo arruina su tabla, y solo puede mentir sobre sus propios enlaces; en DV el error se <strong>propaga</strong>.</li>
 <li>OSPF floodea <strong>LSAs</strong> → todos con la misma <strong>LSDB</strong> (el mapa crudo) → cada uno corre Dijkstra. Pipeline: LSA → flooding → LSDB → Dijkstra → tabla. Escala con <strong>áreas</strong> (backbone = área 0, ABRs).</li>
 <li>IGP: OSPF (LS) / RIP (DV, métrica = <strong>saltos</strong>, máx 15 = ∞ a los 16, vectores cada 30 s, tabla <em>subred/próximo router/saltos</em>). EGP: <strong>BGP</strong> (TCP/179, políticas).</li>
 <li>BGP es <strong>path-vector</strong>: anuncia el AS-PATH completo → detecta bucles al instante (ve su propio ASN → descarta) y por eso <strong>no sufre count-to-infinity</strong>.</li>
@@ -2206,11 +2207,11 @@ export const SECTIONS: Section[] = [
         html: `
 <ul>
 <li>Errores: paridad 1D/2D, CRC (división polinómica). FEC corrige.</li>
-<li>Slotted ALOHA ≈ <strong>37%</strong> (1/e); puro ≈ 18%. CSMA/CD: <span class="formula">1/(1 + 5·d_prop/d_trans)</span>; backoff K ∈ {0…2ⁿ−1}·512 bits.</li>
+<li>Slotted ALOHA ≈ <strong>37%</strong> (1/e); puro ≈ 18%. CSMA/CD: <span class="formula">1/(1 + 5·d_prop/d_trans)</span>; backoff K ∈ {0…2ⁿ−1}·512 bits (n hasta 10).</li>
 <li>DOCSIS mezcla FDM + reserva + contención.</li>
 <li>MAC 48 bits, plana. <strong>IP = postal / MAC = DNI</strong>.</li>
 <li>ARP: IP→MAC en la MISMA subred; para salir → MAC del <strong>gateway</strong>.</li>
-<li><strong>La IP no cambia; la MAC se reescribe en cada enlace.</strong></li>
+<li><strong>La IP no cambia (salvo NAT); la MAC se reescribe en cada enlace.</strong></li>
 <li>Switch: self-learning (aprende de la MAC <strong>origen</strong>), 3 casos: reenvía / <strong>descarta</strong> (misma interfaz) / <strong>floodea</strong> (no está). NO aísla broadcast (router sí). En capa 2 <strong>no hay TTL</strong> → por eso hace falta Spanning Tree.</li>
 <li>Ethernet: payload <strong>46–1500</strong> (el mínimo existe para que CSMA/CD llegue a detectar la colisión; el máximo es el MTU). Servicio <strong>no confiable y sin conexión</strong>. Con switches full-duplex <strong>ya no hay colisiones ni CSMA/CD</strong>.</li>
 <li>VLAN: 802.1Q, ID 12 bits (4094), tag de 4 B → trama máx 1522. Cruzar VLANs <strong>requiere rutear</strong>. MPLS: label 20 bits, "capa 2.5", TE + VPN + fast reroute.</li>
@@ -2221,7 +2222,7 @@ export const SECTIONS: Section[] = [
         html: `
 <ul>
 <li>No hay CSMA/CD por <strong>2 razones</strong>: tu señal tapa la ajena, y la colisión pasa <strong>en el receptor</strong> (terminal oculto). Por eso: CSMA/<strong>CA</strong> + <strong>ACK explícito</strong> (su ausencia = única señal de falla) + RTS/CTS opcional.</li>
-<li>Ciclo CSMA/CA: escuchar → <strong>DIFS</strong> → <strong>backoff aleatorio que se CONGELA</strong> si el canal se ocupa (≠ Ethernet, que reinicia) → transmitir → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> a propósito: el ACK tiene prioridad.</li>
+<li>Ciclo CSMA/CA: escuchar → <strong>DIFS</strong> → (si estaba ocupado) <strong>backoff aleatorio que se CONGELA</strong> si el canal se ocupa (≠ Ethernet, donde la espera sigue corriendo) → transmitir → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> a propósito: el ACK tiene prioridad.</li>
 <li><strong>NAV</strong> = <em>virtual carrier sensing</em>, se alimenta del campo Duration. Terminal <strong>oculto</strong> (colisiona sin saber) vs <strong>expuesto</strong> (se calla de más).</li>
 <li>Trama 802.11: el formato prevé 4 direcciones pero en <strong>infraestructura van 3</strong>. addr1 receptor por radio, addr2 transmisor (para el ACK), addr3 <strong>la otra punta</strong> (el puente aire↔cable). Addr4 solo ad hoc.</li>
 <li>Asociación: scanning <strong>pasivo</strong> (escuchar beacons) vs <strong>activo</strong> (probe request). Secuencia: scanning → (auth) → asociación → <strong>DHCP</strong>. Canales no solapados en 2.4 GHz: <strong>1, 6, 11</strong>.</li>
@@ -2244,7 +2245,7 @@ export const SECTIONS: Section[] = [
 <li>Capas: PGP (app) · TLS (transporte) · IPsec (red) · WPA2/3 (enlace).</li>
 <li>TLS: PMS → MS → 4 claves; nonces (entre sesiones) + secuencia (dentro); close-notify. 1.3 = 1-RTT + forward secrecy.</li>
 <li>IPsec: SA unidireccional (SPI); transporte vs túnel (VPN); AH vs ESP; IKE.</li>
-<li>WEP roto por <strong>IV de 24 bits</strong> (se repite) + CRC-32 como "integridad" (lineal, ajustable). WPA2/802.11i: 4 fases, <strong>four-way handshake</strong> (nonces → clave par-a-par + de grupo), AES-CCMP. <strong>WPA3</strong> corrige <strong>KRACK</strong> con <strong>SAE</strong> (mata el diccionario offline) + forward secrecy. Ojo: WPA protege <strong>solo hasta el AP</strong>, no reemplaza TLS.</li>
+<li>WEP roto por <strong>IV de 24 bits</strong> (se repite) + CRC-32 como "integridad" (lineal, ajustable). WPA2/802.11i: 4 fases, <strong>four-way handshake</strong> (nonces → clave par-a-par + de grupo), AES-CCMP. <strong>WPA3</strong> corrige <strong>KRACK</strong> (no deja reinstalar una clave) y suma <strong>SAE</strong> (mata el diccionario offline) + forward secrecy. Ojo: WPA protege <strong>solo hasta el AP</strong>, no reemplaza TLS.</li>
 <li>Firewall: 3 objetivos; <strong>stateless</strong> (sin memoria → un paquete forjado con puerto origen 80 + ACK <strong>pasa</strong>) vs <strong>stateful</strong> (tabla de conexiones → lo <strong>descarta</strong>) vs proxy. <strong>DMZ</strong> entre dos firewalls: si cae el web server queda <em>atrapado</em> ahí. IDS avisa (pasivo) / IPS bloquea (en línea): Snort; firma vs anomalía.</li>
 </ul>`,
       },

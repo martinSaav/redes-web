@@ -8,8 +8,11 @@ import {
 import { injectText } from '../i18n';
 import { COMMON_EN, COMMON_ES } from './kit/text';
 import { Icon } from './kit/icon';
+import { injectNarrow } from './kit/narrow';
 
 interface CwndPoint {
+  /** what gave the loss away: Tahoe goes to 1 with both, so cwnd alone doesn't tell */
+  loss?: 'dup' | 'timeout';
   cwnd: number;
   ssthresh: number;
   phase: 'ss' | 'ca' | 'fr';
@@ -17,21 +20,21 @@ interface CwndPoint {
 }
 
 const RENO: CwndPoint[] = [
-  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'Slow start: cwnd arranca en 1 MSS y se DUPLICA cada RTT.' },
+  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'cwnd arranca en 1 MSS.' },
   { cwnd: 2, ssthresh: 16, phase: 'ss' },
   { cwnd: 4, ssthresh: 16, phase: 'ss' },
   { cwnd: 8, ssthresh: 16, phase: 'ss' },
-  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): pasa a congestion avoidance → +1 MSS por RTT (lineal).' },
+  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): deja de duplicarse.' },
   { cwnd: 17, ssthresh: 16, phase: 'ca' },
   { cwnd: 18, ssthresh: 16, phase: 'ca' },
   { cwnd: 19, ssthresh: 16, phase: 'ca' },
   { cwnd: 20, ssthresh: 16, phase: 'ca' },
-  { cwnd: 10, ssthresh: 10, phase: 'fr', event: '3 ACKs duplicados = congestión LEVE (los ACKs siguen fluyendo). Reno: ssthresh = cwnd/2 = 10, cwnd = 10 → FAST RECOVERY, sin pasar por slow start.' },
+  { cwnd: 10, ssthresh: 10, loss: 'dup', phase: 'fr', event: '3 ACKs duplicados = congestión LEVE (los ACKs siguen fluyendo). Reno: ssthresh = cwnd/2 = 10, cwnd = 10 → FAST RECOVERY, sin pasar por slow start.' },
   { cwnd: 11, ssthresh: 10, phase: 'ca' },
   { cwnd: 12, ssthresh: 10, phase: 'ca' },
   { cwnd: 13, ssthresh: 10, phase: 'ca' },
   { cwnd: 14, ssthresh: 10, phase: 'ca' },
-  { cwnd: 1, ssthresh: 7, phase: 'ss', event: 'TIMEOUT = congestión GRAVE (no llega nada). ssthresh = cwnd/2 = 7, cwnd = 1 → slow start desde cero.' },
+  { cwnd: 1, ssthresh: 7, loss: 'timeout', phase: 'ss', event: 'TIMEOUT = congestión GRAVE (no llega nada). ssthresh = cwnd/2 = 7, cwnd = 1 → slow start desde cero.' },
   { cwnd: 2, ssthresh: 7, phase: 'ss' },
   { cwnd: 4, ssthresh: 7, phase: 'ss' },
   { cwnd: 7, ssthresh: 7, phase: 'ca', event: 'ssthresh (7) alcanzado → lineal de nuevo. Este patrón es el "diente de sierra" AIMD.' },
@@ -40,16 +43,16 @@ const RENO: CwndPoint[] = [
 ];
 
 const TAHOE: CwndPoint[] = [
-  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'Slow start: cwnd arranca en 1 MSS y se DUPLICA cada RTT.' },
+  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'cwnd arranca en 1 MSS.' },
   { cwnd: 2, ssthresh: 16, phase: 'ss' },
   { cwnd: 4, ssthresh: 16, phase: 'ss' },
   { cwnd: 8, ssthresh: 16, phase: 'ss' },
-  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): pasa a congestion avoidance → +1 MSS por RTT (lineal).' },
+  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): deja de duplicarse.' },
   { cwnd: 17, ssthresh: 16, phase: 'ca' },
   { cwnd: 18, ssthresh: 16, phase: 'ca' },
   { cwnd: 19, ssthresh: 16, phase: 'ca' },
   { cwnd: 20, ssthresh: 16, phase: 'ca' },
-  { cwnd: 1, ssthresh: 10, phase: 'ss', event: '3 ACKs duplicados. Tahoe NO distingue la señal: TODA pérdida → ssthresh = 10, cwnd = 1 MSS y slow start desde cero. Castiga de más el caso leve.' },
+  { cwnd: 1, ssthresh: 10, loss: 'dup', phase: 'ss', event: '3 ACKs duplicados. Tahoe NO distingue la señal: TODA pérdida → ssthresh = 10, cwnd = 1 MSS y slow start desde cero. Castiga de más el caso leve.' },
   { cwnd: 2, ssthresh: 10, phase: 'ss' },
   { cwnd: 4, ssthresh: 10, phase: 'ss' },
   { cwnd: 8, ssthresh: 10, phase: 'ss' },
@@ -58,11 +61,10 @@ const TAHOE: CwndPoint[] = [
   { cwnd: 12, ssthresh: 10, phase: 'ca' },
   { cwnd: 13, ssthresh: 10, phase: 'ca' },
   { cwnd: 14, ssthresh: 10, phase: 'ca' },
-  { cwnd: 1, ssthresh: 7, phase: 'ss', event: 'Timeout: ssthresh = 7, cwnd = 1 y slow start (acá Tahoe y Reno coinciden).' },
+  { cwnd: 1, ssthresh: 7, loss: 'timeout', phase: 'ss', event: 'Timeout: ssthresh = 7, cwnd = 1 y slow start (acá Tahoe y Reno coinciden).' },
   { cwnd: 2, ssthresh: 7, phase: 'ss' },
 ];
 
-const W = 560;
 const H = 320;
 const PAD = { l: 44, r: 40, t: 16, b: 38 };
 const MAX_Y = 22;
@@ -88,24 +90,29 @@ const ES = {
   legSsth: 'ssthresh (umbral)',
   legDrop: 'caída por pérdida',
   timeoutBadge: 'TIMEOUT → cwnd = 1',
+  dupBadge: '3 dup → cwnd = 1',
   head: { ss: 'crecimiento EXPONENCIAL', ca: 'crecimiento LINEAL', drop: 'CAÍDA por pérdida' },
-  rule: { ss: 'cwnd se DUPLICA cada RTT', ca: 'cwnd suma +1 MSS cada RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
+  rule: { ss: 'cwnd se DUPLICA cada RTT', ca: 'cwnd suma +1 MSS cada RTT', timeout: 'timeout → cwnd = 1', dup1: '3 ACKs dup → cwnd = 1', half: 'ssthresh = cwnd/2' },
   note: {
     ss: 'los saltos se agrandan: +1, +2, +4, +8… hasta chocar ssthresh.',
     ca: 'saltos siempre iguales de +1: la subida "aditiva" del AIMD.',
     timeout: 'Tahoe y Reno reaccionan igual al timeout: reinician en 1 (slow start).',
-    half: 'la bajada "multiplicativa" del AIMD: a la mitad.',
+    dup1: 'solo Tahoe: trata los 3 ACKs duplicados como un timeout. Reno bajaría a la mitad.',
+    half: 'la bajada "multiplicativa" del AIMD: a la mitad (más 3 MSS mientras dura fast recovery).',
   },
   events: { reno: events(RENO), tahoe: events(TAHOE) },
   idle: 'Presioná Reproducir (o avanzá paso a paso) para ver cómo evoluciona cwnd ronda a ronda.',
-  done: '<strong>AIMD completo.</strong> Subida aditiva (+1) + bajada multiplicativa (÷2) = el diente de sierra. Dos flujos con este patrón convergen al reparto justo del enlace.',
+  done: {
+    reno: '<strong>AIMD completo.</strong> Subida aditiva (+1) + bajada multiplicativa (÷2) = el diente de sierra. Dos flujos con este patrón convergen al reparto justo del enlace.',
+    tahoe: '<strong>Tahoe completo.</strong> Cualquier pérdida lo devuelve a cwnd = 1 y rehace el slow start hasta ssthresh. Reno le gana porque con 3 ACKs duplicados baja solo a la mitad.',
+  },
   phaseSs: '<strong>Slow start</strong>: mientras cwnd &lt; ssthresh, se duplica (×2) cada RTT.',
   phaseCa: '<strong>Congestion avoidance</strong>: alcanzado ssthresh, sube +1 por RTT.',
   phaseDrop: '<strong>Reacción a la pérdida</strong>: baja ssthresh (÷2).',
 };
 
-const SS_START = 'Slow start: cwnd starts at 1 MSS and DOUBLES every RTT.';
-const TO_CA = 'Reached ssthresh (16): switches to congestion avoidance → +1 MSS per RTT (linear).';
+const SS_START = 'cwnd starts at 1 MSS.';
+const TO_CA = 'Reached ssthresh (16): it stops doubling.';
 
 const EN: typeof ES = {
   ...COMMON_EN,
@@ -122,13 +129,15 @@ const EN: typeof ES = {
   legSsth: 'ssthresh (threshold)',
   legDrop: 'drop due to loss',
   timeoutBadge: 'TIMEOUT → cwnd = 1',
+  dupBadge: '3 dup → cwnd = 1',
   head: { ss: 'EXPONENTIAL growth', ca: 'LINEAR growth', drop: 'DROP due to loss' },
-  rule: { ss: 'cwnd DOUBLES every RTT', ca: 'cwnd adds +1 MSS every RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
+  rule: { ss: 'cwnd DOUBLES every RTT', ca: 'cwnd adds +1 MSS every RTT', timeout: 'timeout → cwnd = 1', dup1: '3 dup ACKs → cwnd = 1', half: 'ssthresh = cwnd/2' },
   note: {
     ss: 'the jumps grow: +1, +2, +4, +8… until hitting ssthresh.',
     ca: 'always equal jumps of +1: the "additive" increase of AIMD.',
     timeout: 'Tahoe and Reno react the same way to a timeout: they restart at 1 (slow start).',
-    half: 'the "multiplicative" decrease of AIMD: cut in half.',
+    dup1: 'only Tahoe: it treats 3 duplicate ACKs like a timeout. Reno would cut to half.',
+    half: 'the "multiplicative" decrease of AIMD: cut in half (plus 3 MSS while fast recovery lasts).',
   },
   events: {
     reno: {
@@ -147,7 +156,10 @@ const EN: typeof ES = {
     },
   },
   idle: 'Press Play (or step through) to see how cwnd evolves round by round.',
-  done: '<strong>AIMD complete.</strong> Additive increase (+1) + multiplicative decrease (÷2) = the sawtooth. Two flows with this pattern converge to a fair share of the link.',
+  done: {
+    reno: '<strong>AIMD complete.</strong> Additive increase (+1) + multiplicative decrease (÷2) = the sawtooth. Two flows with this pattern converge to a fair share of the link.',
+    tahoe: '<strong>Tahoe complete.</strong> Any loss sends it back to cwnd = 1, and slow start runs again up to ssthresh. Reno beats it because 3 duplicate ACKs only halve the window.',
+  },
   phaseSs: '<strong>Slow start</strong>: while cwnd &lt; ssthresh, it doubles (×2) every RTT.',
   phaseCa: '<strong>Congestion avoidance</strong>: once ssthresh is reached, it goes up +1 per RTT.',
   phaseDrop: '<strong>Reaction to loss</strong>: ssthresh drops (÷2).',
@@ -184,17 +196,17 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
-        <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" preserveAspectRatio="xMidYMid meet">
+      <div class="board with-panel">
+        <svg [attr.viewBox]="'0 0 ' + w() + ' ' + h" preserveAspectRatio="xMidYMid meet">
           <!-- grilla + ejes -->
           @for (g of yTicks; track g) {
-            <line [attr.x1]="padL" [attr.y1]="yPos(g)" [attr.x2]="w - padR" [attr.y2]="yPos(g)"
+            <line [attr.x1]="padL" [attr.y1]="yPos(g)" [attr.x2]="w() - padR" [attr.y2]="yPos(g)"
                   class="grid" />
             <text [attr.x]="padL - 8" [attr.y]="yPos(g) + 4" text-anchor="end" class="tick">{{ g }}</text>
           }
-          <line [attr.x1]="padL" [attr.y1]="yPos(0)" [attr.x2]="w - padR" [attr.y2]="yPos(0)" class="axis" />
+          <line [attr.x1]="padL" [attr.y1]="yPos(0)" [attr.x2]="w() - padR" [attr.y2]="yPos(0)" class="axis" />
           <line [attr.x1]="padL" [attr.y1]="padT" [attr.x2]="padL" [attr.y2]="yPos(0)" class="axis" />
-          <text [attr.x]="(w - padR + padL) / 2" [attr.y]="h - 6" text-anchor="middle" class="axl">
+          <text [attr.x]="(w() - padR + padL) / 2" [attr.y]="h - 6" text-anchor="middle" class="axl">
             {{ t().xAxis }}
           </text>
           <text [attr.x]="12" [attr.y]="(padT + yPos(0)) / 2" text-anchor="middle" class="axl"
@@ -205,7 +217,7 @@ const EN: typeof ES = {
             <polyline [attr.points]="ssthreshPath()" class="ssline" />
           }
           @if (curPoint(); as c) {
-            <text [attr.x]="w - padR + 3" [attr.y]="yPos(c.ssthresh) + 3" class="sslab">ssth {{ c.ssthresh }}</text>
+            <text [attr.x]="w() - padR + 3" [attr.y]="yPos(c.ssthresh) + 3" class="sslab">ssth {{ c.ssthresh }}</text>
           }
 
           <!-- segmentos de cwnd -->
@@ -237,11 +249,13 @@ const EN: typeof ES = {
             <div class="growth" [class]="growthKind()">
               <div class="ghead">{{ growthHead() }}</div>
               <div class="grule">{{ growthRule() }}</div>
-              <div class="gstep">
-                <span class="gfrom">{{ prevCwnd() }}</span>
-                <span class="gop" [class]="growthKind()">{{ growthOp() }}</span>
-                <span class="gto">{{ c.cwnd }}</span>
-              </div>
+              @if (prevCwnd(); as prev) {
+                <div class="gstep">
+                  <span class="gfrom">{{ prev }}</span>
+                  <span class="gop" [class]="growthKind()">{{ growthOp() }}</span>
+                  <span class="gto">{{ c.cwnd }}</span>
+                </div>
+              }
               <div class="gnote">{{ growthNote() }}</div>
             </div>
           } @else {
@@ -315,12 +329,13 @@ const EN: typeof ES = {
     .sw.dash.idle { background: repeating-linear-gradient(90deg, var(--st-idle) 0 5px, transparent 5px 9px); }
     .status { margin-top: 10px; min-height: 44px; display: flex; align-items: center; }
 
-    @media (max-width: 720px) { .board { flex-direction: column; } .side { width: 100%; } .cheat { margin-top: 8px; } }
+    @media (max-width: 1100px) { .cheat { margin-top: 8px; } }
   `,
 })
 export class CwndChart implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly w = W;
+  private readonly narrow = injectNarrow();
+  readonly w = computed(() => (this.narrow() ? 370 : 560));
   readonly h = H;
   readonly padL = PAD.l;
   readonly padR = PAD.r;
@@ -347,9 +362,9 @@ export class CwndChart implements OnDestroy {
     return data[i];
   });
   private readonly curIdx = computed(() => Math.min(this.revealed(), this.data().length) - 1);
-  prevCwnd(): number | string {
+  prevCwnd(): number | null {
     const i = this.curIdx();
-    return i > 0 ? this.data()[i - 1].cwnd : '·';
+    return i > 0 ? this.data()[i - 1].cwnd : null;
   }
 
   /** clasifica el salto que TERMINA en el punto i según la máquina de estados de TCP.
@@ -369,9 +384,14 @@ export class CwndChart implements OnDestroy {
 
   phaseLabel(): string {
     const k = this.growthKind();
-    const cw = this.curPoint()?.cwnd ?? 0;
-    if (k === 'drop') return cw === 1 ? this.t().timeoutBadge : '3 dup → fast recovery';
+    if (k === 'drop') return { timeout: this.t().timeoutBadge, dup1: this.t().dupBadge, half: '3 dup → fast recovery' }[this.dropKind()];
     return k === 'ss' ? 'SLOW START' : 'CONGESTION AVOIDANCE';
+  }
+  /** the three cuts: by timeout, or by 3 duplicate ACKs down to 1 (Tahoe) or to half (Reno) */
+  private dropKind(): 'timeout' | 'dup1' | 'half' {
+    const p = this.curPoint();
+    if (p?.loss === 'timeout') return 'timeout';
+    return p?.cwnd === 1 ? 'dup1' : 'half';
   }
   badgeClass(): string {
     const k = this.growthKind();
@@ -399,13 +419,13 @@ export class CwndChart implements OnDestroy {
   growthRule(): string {
     const r = this.t().rule;
     const k = this.growthKind();
-    if (k === 'drop') return this.curPoint()!.cwnd === 1 ? r.timeout : r.half;
+    if (k === 'drop') return r[this.dropKind()];
     return r[k];
   }
   growthNote(): string {
     const n = this.t().note;
     const k = this.growthKind();
-    if (k === 'drop') return this.curPoint()!.cwnd === 1 ? n.timeout : n.half;
+    if (k === 'drop') return n[this.dropKind()];
     return n[k];
   }
 
@@ -416,15 +436,15 @@ export class CwndChart implements OnDestroy {
     const evs = t.events[this.variant()];
     let lastEvent = '';
     for (let i = 0; i < n && i < this.data().length; i++) if (evs[i]) lastEvent = evs[i];
-    if (this.done()) return t.done;
-    const k = this.growthKind();
-    const phase = k === 'ss' ? t.phaseSs : k === 'ca' ? t.phaseCa : t.phaseDrop;
-    return lastEvent ? lastEvent + ': ' + phase : phase;
+    if (this.done()) return t.done[this.variant()];
+    // the phase it is in from here on, not the one of the jump that brought it here
+    const phase = { ss: t.phaseSs, ca: t.phaseCa, fr: t.phaseDrop }[this.curPoint()!.phase];
+    return lastEvent ? lastEvent + ' ' + phase : phase;
   });
 
   xPos(i: number): number {
     const n = this.data().length - 1;
-    return PAD.l + ((W - PAD.l - PAD.r) * i) / n;
+    return PAD.l + ((this.w() - PAD.l - PAD.r) * i) / n;
   }
   yPos(v: number): number {
     return H - PAD.b - ((H - PAD.t - PAD.b) * v) / MAX_Y;

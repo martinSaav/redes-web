@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -42,11 +43,11 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: LOCAL, to: LOCAL, text: 'cache lookup…', static: true,
-    msg: '<strong>Cache MISS</strong>: la tabla está vacía (mirala a la derecha). El Local va a tener que resolver contra la jerarquía, y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
+    msg: '<strong>Cache MISS</strong>: la caché del Local está vacía. El Local va a tener que resolver contra la jerarquía, y con sus pares usa consultas <strong>ITERATIVAS</strong>.',
   },
   {
     from: LOCAL, to: ROOT, text: Q + ' (iterativa)',
-    msg: 'Local → <strong>Root</strong> (13 identidades lógicas, cientos de réplicas por IP anycast).',
+    msg: 'Local → <strong>Root</strong> (13 identidades lógicas, más de mil réplicas por IP anycast).',
   },
   {
     from: ROOT, to: LOCAL, text: 'NS: TLD .com →', kind: 'ref',
@@ -186,6 +187,7 @@ const ES = {
   iter: 'Iterativa (real)',
   rec: 'Recursiva',
   zone: 'jerarquía DNS',
+  round2: '2ª',
   pc: 'Tu PC',
   stub: 'stub resolver',
   localSub: 'resolver del ISP',
@@ -209,7 +211,7 @@ const ES = {
     '<strong>El patrón real de Internet</strong>: recursiva del host al Local (delega todo) + iterativas del Local a la jerarquía (referencias) + <strong>caché con TTL</strong> que absorbe casi todo el tráfico. Probá el modo "Recursiva" para ver el contraejemplo.',
   recDone:
     '<strong>Por eso NO se usa recursión completa</strong>: los servidores de arriba (root, TLD) cargarían con el trabajo y el estado de TODA Internet. La respuesta real: recursiva solo host→Local, iterativa hacia arriba. Volvé al modo "Iterativa (real)".',
-  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché de la derecha: en el modo real hay una segunda consulta que ni sale del Local.',
+  idle: 'Presioná Reproducir. Fijate el TIPO de cada mensaje (consulta, referencia, respuesta) y la caché del Local: en el modo real hay una segunda consulta que ni sale del Local.',
 };
 
 const EN: typeof ES = {
@@ -220,6 +222,7 @@ const EN: typeof ES = {
   iter: 'Iterative (real)',
   rec: 'Recursive',
   zone: 'DNS hierarchy',
+  round2: '2nd',
   pc: 'Your PC',
   stub: 'stub resolver',
   localSub: "ISP’s resolver",
@@ -247,8 +250,8 @@ const EN: typeof ES = {
   iterSteps: [
     'The browser needs the IP of <strong>www.ejemplo.com</strong>. It asks its resolver with a <strong>RECURSIVE</strong> query: "resolve ALL of it for me and bring me the final answer". (UDP, port 53.)',
     'From the host to the <strong>Local DNS</strong> (the ISP’s resolver, which DHCP configured). The host knows nothing about the hierarchy: it delegates.',
-    '<strong>Cache MISS</strong>: the table is empty (look at it on the right). The Local will have to resolve against the hierarchy, and with its peers it uses <strong>ITERATIVE</strong> queries.',
-    'Local → <strong>Root</strong> (13 logical identities, hundreds of replicas via anycast IP).',
+    '<strong>Cache MISS</strong>: the Local’s cache is empty. The Local will have to resolve against the hierarchy, and with its peers it uses <strong>ITERATIVE</strong> queries.',
+    'Local → <strong>Root</strong> (13 logical identities, over a thousand replicas via anycast IP).',
     'The root <strong>does NOT resolve</strong>: it returns a <strong>REFERRAL</strong>. "I don’t know, but ask the .com TLD" (NS + A records). <strong>That is what iterative means</strong>: you get a hint, not the answer.',
     'The Local keeps going, now against the <strong>.com TLD</strong>.',
     'Another referral: "ask the <strong>authoritative</strong> ns1.ejemplo.com". The server with the DEFINITIVE records of the domain.',
@@ -277,13 +280,13 @@ const EN: typeof ES = {
     '<strong>The real Internet pattern</strong>: recursive from the host to the Local (it delegates everything) + iterative from the Local to the hierarchy (referrals) + a <strong>cache with TTL</strong> that absorbs almost all the traffic. Try the "Recursive" mode to see the counterexample.',
   recDone:
     '<strong>That is why full recursion is NOT used</strong>: the servers at the top (root, TLD) would carry the work and state of the WHOLE Internet. The real answer: recursive only host→Local, iterative upwards. Go back to the "Iterative (real)" mode.',
-  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the cache on the right: in the real mode there is a second query that never even leaves the Local.',
+  idle: 'Press Play. Watch the TYPE of each message (query, referral, answer) and the Local’s cache: in the real mode there is a second query that never even leaves the Local.',
 };
 
 @Component({
   selector: 'app-dns-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -300,7 +303,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pc.x" [attr.y1]="pc.y" [attr.x2]="local.x" [attr.y2]="local.y" />
@@ -332,7 +335,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [class.round2]="c.round2" [class]="c.kind" [style.left.%]="c.x" [style.top.%]="c.y">
+            <div appKeepInside class="qcard" [class.round2]="c.round2" [attr.data-round]="t().round2" [class]="c.kind" [style.left.%]="c.x" [style.top.%]="c.y">
               {{ c.text }}
             </div>
           }
@@ -390,22 +393,23 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
     .wires line.chain { stroke: var(--st-wait); }
     .zone { position: absolute; right: 10px; top: 8px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; color: var(--st-idle); border: 1px solid var(--st-idle-line); padding: 2px 10px; border-radius: 999px; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 7px 11px; min-width: 104px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
+      border-radius: 10px; padding: 7px 11px; width: max-content; min-width: 104px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.78rem; color: var(--text); }
     .node small { font-size: 0.62rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
+    /* it travels below the line, so it doesn't cover the name of the server it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 43px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
@@ -413,7 +417,7 @@ const EN: typeof ES = {
     .qcard.query { border-color: var(--st-act); background: var(--st-act-bg); }
     .qcard.ref { border-color: var(--st-wait); border-style: dashed; background: var(--st-wait-bg); }
     .qcard.ans, .qcard.cache { border-color: var(--st-ok); background: var(--st-ok-bg); }
-    .qcard.round2::after { content: '2ª'; position: absolute; top: -9px; right: -9px; background: var(--st-idle-line); color: var(--text); font-size: 0.58rem; font-weight: 900; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; }
+    .qcard.round2::after { content: attr(data-round); position: absolute; top: -10px; right: -9px; background: var(--st-idle-line); color: var(--text); font-size: 0.58rem; font-weight: 900; border-radius: 9px; min-width: 17px; height: 17px; padding: 0 4px; display: flex; align-items: center; justify-content: center; }
 
     .side { width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
     .table { width: 100%; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
@@ -433,9 +437,12 @@ const EN: typeof ES = {
     .trow.hrow { grid-template-columns: 1.3fr 0.35fr 1.2fr; font-size: 0.6rem; padding: 3px 6px; margin-bottom: 2px; }
     .hnote { font-size: 0.6rem; color: var(--st-idle); font-style: italic; padding-top: 4px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
+    /* the root server is where it goes on a wide screen */
+    @media (max-width: 1100px) { .zone { right: auto; left: 10px; } }
+    @media (max-width: 640px) {
+      .canvas { min-height: 352px; }
+      .node { min-width: 90px; padding: 7px 8px; }
+      .qcard { margin-top: 36px; }
     }
   `,
 })

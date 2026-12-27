@@ -47,7 +47,7 @@ const PACK_STEPS: PackStep[] = [
   },
   {
     msg: 'Como el tráfico es <strong>a ráfagas</strong> y rara vez todos transmiten a la vez, se pueden <strong>admitir MUCHOS más usuarios</strong> que slots. Acá ya hay 6 conectados y el enlace los banca porque casi nunca coinciden.',
-    active: [true, false, true, false, false, true], queue: 2, admitted: 6,
+    active: [true, false, false, false, false, true], queue: 1, admitted: 6,
   },
   {
     msg: 'De vez en cuando <strong>varios coinciden</strong>: los paquetes se <strong>encolan</strong> en el buffer del enlace y esperan su turno (aparece <strong>d_queue</strong>). Es el precio de no reservar: posible congestión y demora variable.',
@@ -55,7 +55,7 @@ const PACK_STEPS: PackStep[] = [
   },
   {
     msg: 'Si la ráfaga es muy grande y el buffer se llena, algún paquete se <strong>descarta</strong> (lo repone TCP). Pero en promedio, con tráfico a ráfagas, packet switching <strong>soporta más del triple de usuarios</strong> con la misma performance percibida.',
-    active: [true, true, true, true, true, true], queue: 6, admitted: 6, drop: true,
+    active: [true, true, true, true, true, true], queue: 8, admitted: 6, drop: true,
   },
 ];
 
@@ -91,7 +91,7 @@ const ES = {
     '<strong>Circuitos</strong>: recursos reservados = garantía de ancho de banda, pero <strong>desperdicio</strong> en los silencios y un <strong>techo rígido</strong> de usuarios. Probá el modo <strong>Paquetes</strong> para ver el contraste.',
   packDone:
     '<strong>Paquetes</strong>: multiplexación estadística = <strong>mucha más gente</strong> con tráfico a ráfagas, a cambio de <strong>congestión, colas y pérdidas</strong> posibles. Sin reserva, sin garantías: la apuesta de Internet.',
-  idle: 'Presioná Reproducir. Mirá el panel de la derecha: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
+  idle: 'Presioná Reproducir. Mirá también el argumento cuantitativo: el mismo enlace de 1 Mbps banca 10 usuarios con circuitos y 35 con paquetes.',
 };
 
 const EN: typeof ES = {
@@ -136,7 +136,7 @@ const EN: typeof ES = {
     '<strong>Circuits</strong>: reserved resources = guaranteed bandwidth, but <strong>waste</strong> during silences and a <strong>hard ceiling</strong> on users. Try the <strong>Packets</strong> mode to see the contrast.',
   packDone:
     '<strong>Packets</strong>: statistical multiplexing = <strong>many more people</strong> with bursty traffic, in exchange for possible <strong>congestion, queues and losses</strong>. No reservation, no guarantees: the Internet’s bet.',
-  idle: 'Press Play. Look at the panel on the right: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
+  idle: 'Press Play. Look at the quantitative argument too: the same 1 Mbps link carries 10 users with circuits and 35 with packets.',
 };
 
 /* SVG geometry: users on the left wired into the multiplexer, the shared link to its right */
@@ -174,7 +174,7 @@ const PKT_PITCH = 40; // a packet on the belt
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="stage">
           <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
             <defs>
@@ -217,7 +217,7 @@ const PKT_PITCH = 40; // a packet on the belt
             <text class="p-l" [attr.x]="(pipeX0 + pipeX1) / 2" [attr.y]="pipeY - pipeH / 2 - 9">{{ t().link }} · 1 Mbps</text>
             <rect class="pipe" [attr.x]="pipeX0" [attr.y]="pipeY - pipeH / 2" [attr.width]="pipeX1 - pipeX0" [attr.height]="pipeH" rx="8" />
             <g [attr.clip-path]="'url(#' + clipId + ')'">
-              <g class="belt" [class.run]="playing()" [style.--period]="belt().period + 'px'">
+              <g class="belt" [class.run]="playing()" [style.--period]="belt().period + 'px'" [style.animation-duration.s]="2.6 / speed()">
                 @for (c of belt().cells; track $index) {
                   <g class="cellp" [attr.data-k]="c.u === null ? 'empty' : 'full'">
                     <rect [attr.x]="c.x" [attr.y]="pipeY - cellH / 2" [attr.width]="c.w" [attr.height]="cellH" rx="4" />
@@ -259,7 +259,7 @@ const PKT_PITCH = 40; // a packet on the belt
     .stage { flex: 1; min-width: 0; }
     svg { display: block; width: 100%; height: auto; }
 
-    .wire { fill: none; stroke: var(--st-idle-line); stroke-width: 2; transition: stroke 0.2s; }
+    .wire { fill: none; stroke: var(--st-link); stroke-width: 2; transition: stroke 0.2s; }
     .node { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 2; transition: fill 0.2s, stroke 0.2s; }
     .u-name { fill: var(--text); font: 800 11px Consolas, monospace; text-anchor: middle; }
     /* a halo in the stage colour masks the wires that bend up behind the label */
@@ -286,7 +286,9 @@ const PKT_PITCH = 40; // a packet on the belt
     .pipe { fill: var(--w-stage); stroke: var(--st-idle-line); stroke-width: 1.5; }
     .p-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; text-anchor: middle; letter-spacing: 0.06em; text-transform: uppercase; }
     .p-sub { fill: var(--st-idle); font-size: 10px; text-anchor: middle; }
-    .belt.run { animation: sw-belt 2.6s linear infinite; }
+    /* paused, it stays where it was instead of going back to the start */
+    .belt { animation: sw-belt 2.6s linear infinite paused; }
+    .belt.run { animation-play-state: running; }
     @keyframes sw-belt { from { transform: translateX(0); } to { transform: translateX(var(--period)); } }
     .cellp rect { stroke-width: 1.5; }
     .cellp[data-k='full'] rect { fill: var(--st-act-bg); stroke: var(--st-act); }
@@ -297,7 +299,7 @@ const PKT_PITCH = 40; // a packet on the belt
     .cellp text { font: 800 11px Consolas, monospace; text-anchor: middle; }
 
     @media (prefers-reduced-motion: reduce) {
-      .belt.run { animation: none; }
+      .belt { animation: none; }
       .wire, .node { transition: none; }
     }
 
@@ -317,7 +319,6 @@ const PKT_PITCH = 40; // a packet on the belt
     .cnote { margin-top: auto; padding-top: 10px; font-size: 0.68rem; color: var(--text-dim); line-height: 1.5; }
     .cnote ::ng-deep b { color: var(--st-ok-fg); }
 
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
     /* on a phone the diagram keeps a readable size and its box scrolls sideways */
     @media (max-width: 720px) {
       .stage { overflow-x: auto; }

@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Gestión de la movilidad (Kurose cap. 7): indirect routing (triángulo) vs direct routing.
    Corresponsal ↔ Home Agent (red hogar) ↔ Foreign Agent + COA (red visitada) ↔ Móvil. */
@@ -11,16 +12,16 @@ import { StepFooter } from '../kit/step-footer';
 type NId = 'corr' | 'ha' | 'fa' | 'mob';
 
 const POS: Record<NId, { x: number; y: number }> = {
-  corr: { x: 20, y: 15 },
-  ha: { x: 20, y: 80 },
-  fa: { x: 82, y: 80 },
-  mob: { x: 82, y: 48 },
+  corr: { x: 20, y: 12 },
+  ha: { x: 20, y: 76 },
+  fa: { x: 82, y: 76 },
+  mob: { x: 82, y: 43 },
 };
 const WIRES: [NId, NId][] = [['corr', 'ha'], ['ha', 'fa'], ['fa', 'mob'], ['corr', 'fa']];
 // lados del triángulo (indirect): ida corr→ha→fa, vuelta fa→corr
 const TRI: [NId, NId][] = [['corr', 'ha'], ['ha', 'fa'], ['corr', 'fa']];
 
-interface MCard { from: NId; to: NId; text: string; color?: string; tunnel?: boolean; }
+interface MCard { from: NId; via?: NId; to: NId; text: string; color?: string; tunnel?: boolean; }
 interface MStep { cards: MCard[]; msg: string; static?: boolean; triangle?: boolean; }
 
 const INDIRECT: MStep[] = [
@@ -41,7 +42,7 @@ const INDIRECT: MStep[] = [
     msg: '3. El <strong>Foreign Agent</strong> desencapsula y le entrega el paquete al <strong>móvil</strong>. El corresponsal ni se enteró del desvío.',
   },
   {
-    cards: [{ from: 'mob', to: 'corr', text: 'respuesta DIRECTA' }], triangle: true,
+    cards: [{ from: 'mob', via: 'fa', to: 'corr', text: 'respuesta DIRECTA' }], triangle: true,
     msg: '4. La <strong>respuesta</strong> del móvil va <strong>directo</strong> al corresponsal. Ida por el hogar, vuelta directa: ruta <strong>asimétrica</strong> = el <strong>problema del triángulo</strong>. Simple, pero ineficiente.',
   },
 ];
@@ -60,12 +61,12 @@ const DIRECT: MStep[] = [
     msg: '2. El Home Agent le responde la COA. Ahora el corresponsal <strong>sabe dónde está</strong> el móvil de verdad.',
   },
   {
-    cards: [{ from: 'corr', to: 'fa', text: 'datos DIRECTO a la COA' }],
-    msg: '3. Manda los datos <strong>directo</strong> a la red foránea, <strong>sin pasar por el hogar</strong>. No hay triángulo → camino óptimo.',
+    cards: [{ from: 'corr', to: 'fa', text: 'túnel DIRECTO a la COA' }],
+    msg: '3. <strong>Encapsula</strong> los datos hacia la COA y los manda <strong>directo</strong> a la red foránea, <strong>sin pasar por el hogar</strong>. No hay triángulo → camino óptimo.',
   },
   {
     cards: [{ from: 'fa', to: 'mob', text: 'entrega', color: 'var(--st-ok)' }],
-    msg: '4. Entrega al móvil. <strong>Eficiente</strong>, pero <strong>más complejo</strong>: hay que resolver qué pasa si el móvil <strong>se muda de nuevo</strong> (handoff) mientras el corresponsal usa una COA vieja.',
+    msg: '4. El Foreign Agent desencapsula y entrega al móvil. <strong>Eficiente</strong>, pero <strong>más complejo</strong>: hay que resolver qué pasa si el móvil <strong>se muda de nuevo</strong> (handoff) mientras el corresponsal usa una COA vieja.',
   },
 ];
 
@@ -115,7 +116,7 @@ const EN: typeof ES = {
     entrega: 'delivery',
     'respuesta DIRECTA': 'DIRECT reply',
     '¿cuál es la COA?': 'what is the COA?',
-    'datos DIRECTO a la COA': 'data DIRECTLY to the COA',
+    'túnel DIRECTO a la COA': 'tunnel DIRECTLY to the COA',
   },
   indirectSteps: [
     'The <strong>mobile</strong> has left its <strong>home network</strong> and is now visiting a <strong>foreign network</strong>. There it got a <strong>COA</strong> (care-of address: a temporary IP) and <strong>registered it with its Home Agent</strong>. Its permanent <strong>home address</strong> does NOT change.',
@@ -128,8 +129,8 @@ const EN: typeof ES = {
     'Same scenario: the mobile is in a foreign network with its <strong>COA</strong> registered with the Home Agent. The idea now: avoid the triangle.',
     '1. In <strong>direct routing</strong>, the correspondent (or its agent) asks the Home Agent <strong>just once</strong> for the mobile’s <strong>current COA</strong>.',
     '2. The Home Agent replies with the COA. Now the correspondent <strong>knows where</strong> the mobile really is.',
-    '3. It sends the data <strong>straight</strong> to the foreign network, <strong>without going through home</strong>. No triangle → optimal path.',
-    '4. Delivery to the mobile. <strong>Efficient</strong>, but <strong>more complex</strong>: you have to handle what happens if the mobile <strong>moves again</strong> (handoff) while the correspondent is using a stale COA.',
+    '3. It <strong>encapsulates</strong> the data towards the COA and sends it <strong>straight</strong> to the foreign network, <strong>without going through home</strong>. No triangle → optimal path.',
+    '4. The Foreign Agent decapsulates and delivers to the mobile. <strong>Efficient</strong>, but <strong>more complex</strong>: you have to handle what happens if the mobile <strong>moves again</strong> (handoff) while the correspondent is using a stale COA.',
   ],
   indirectDone: '<strong>Indirect routing</strong>: everything comes in through the Home Agent, which tunnels to the COA. Simple and transparent for the correspondent, but the outbound trip detours through home → an inefficient <strong>triangle</strong>. Try the <strong>Direct</strong> view.',
   directDone: '<strong>Direct routing</strong>: the correspondent asks for the COA once and sends directly → no triangle, optimal path. In exchange: more complex, and the <strong>handoff</strong> has to be handled if the mobile moves. <strong>Mobile IP</strong> standardizes the agents, COA registration and tunneling.',
@@ -139,7 +140,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-mobility-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -185,7 +186,7 @@ const EN: typeof ES = {
         </div>
 
         @for (card of cards(); track $index) {
-          <div class="qcard" [class.tunnel]="card.tunnel" [style.left.%]="card.x" [style.top.%]="card.y"
+          <div appKeepInside class="qcard" [class.tunnel]="card.tunnel" [style.left.%]="card.x" [style.top.%]="card.y"
                [style.border-color]="card.color">
             {{ card.text }}
           </div>
@@ -205,29 +206,35 @@ const EN: typeof ES = {
   styles: `
     .canvas { position: relative; min-height: 340px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .netbox { position: absolute; z-index: 1; border: 1.5px dashed var(--st-idle-line); border-radius: 14px; }
-    .netbox span { position: absolute; top: 4px; left: 9px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); }
-    .netbox.home { left: 4%; top: 58%; width: 30%; height: 38%; }
-    .netbox.foreign { right: 3%; top: 30%; width: 30%; height: 66%; }
+    .netbox span { position: absolute; top: 4px; left: 5px; padding: 0 4px; background: var(--w-stage); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); }
+    .netbox.home { left: 4%; top: 56%; width: 30%; height: 42%; }
+    .netbox.foreign { right: 3%; top: 26%; width: 30%; height: 72%; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wire.dash { stroke-dasharray: 3 2; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wire.dash { stroke-dasharray: 4 3; }
     /* triangle routing: the detour every packet takes, a cost to watch */
-    .wire.tri { stroke: var(--st-wait); stroke-width: 1.6; stroke-dasharray: none; }
+    .wire.tri { stroke: var(--st-wait); stroke-width: 2.4; stroke-dasharray: none; }
 
     .trilbl { position: absolute; transform: translate(-50%,-50%); z-index: 2; text-align: center; font-size: 0.66rem; font-weight: 800; color: var(--st-wait-fg); background: var(--st-wait-bg); border: 1px solid var(--st-wait); border-radius: 8px; padding: 3px 8px; line-height: 1.2; }
     .trilbl small { font-weight: 600; color: var(--text-dim); font-size: 0.56rem; }
 
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; min-width: 96px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: box-shadow 0.25s, border-color 0.25s; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; width: max-content; min-width: 96px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: box-shadow 0.25s, border-color 0.25s; }
     .node strong { font-size: 0.76rem; color: var(--text); } .node small { font-size: 0.58rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .qcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text); white-space: nowrap; }
+    /* it travels below the line, so it doesn't cover the node it reaches */
+    .qcard { position: absolute; transform: translate(-50%,-50%); margin-top: 46px; z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text); white-space: nowrap; }
     .qcard.tunnel { border-style: double; border-width: 3px; }
 
     .legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 10px; padding: 8px 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; font-size: 0.68rem; color: var(--text-dim); }
     .lg b { color: var(--text); font-family: Consolas, monospace; }
 
+    /* on a phone they have to fit in the box of their network */
+    @media (max-width: 640px) {
+      .node { width: auto; }
+      .netbox.foreign span { top: auto; bottom: 100%; }
+    }
   `,
 })
 export class MobilityDetail extends SteppedAnim implements OnDestroy {
@@ -241,7 +248,8 @@ export class MobilityDetail extends SteppedAnim implements OnDestroy {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].static ? 500 : 1300;
+    const st = this.steps()[i];
+    return st.static ? 500 : st.cards.some((c) => c.via) ? 2200 : 1300;
   }
   protected override stepDwell(): number {
     return 3700;
@@ -257,13 +265,17 @@ export class MobilityDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return [] as { text: string; color: string; tunnel: boolean; x: number; y: number }[];
     const p = this.ease(this.progress());
-    return this.steps()[i].cards.map((c) => ({
-      text: this.t().words[c.text] ?? c.text,
-      color: c.color ?? 'var(--st-act)',
-      tunnel: !!c.tunnel,
-      x: POS[c.from].x + (POS[c.to].x - POS[c.from].x) * p,
-      y: POS[c.from].y + (POS[c.to].y - POS[c.from].y) * p,
-    }));
+    return this.steps()[i].cards.map((c) => {
+      // the local stretch inside the visited network is the shorter one
+      const [a, b, t] = !c.via ? [c.from, c.to, p] : p < 0.3 ? [c.from, c.via, p / 0.3] : [c.via, c.to, (p - 0.3) / 0.7];
+      return {
+        text: this.t().words[c.text] ?? c.text,
+        color: c.color ?? 'var(--st-act)',
+        tunnel: !!c.tunnel,
+        x: POS[a].x + (POS[b].x - POS[a].x) * t,
+        y: POS[a].y + (POS[b].y - POS[a].y) * t,
+      };
+    });
   });
 
   triangleOn(): boolean {

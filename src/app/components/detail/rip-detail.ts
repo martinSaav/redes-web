@@ -75,7 +75,7 @@ const STEPS: RipStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'RIP: la tabla de ruteo y el intercambio de vectores',
-  caption: 'Métrica = saltos. Un advertisement del vecino, +1 salto, y la tabla se actualiza si mejora.',
+  caption: 'Métrica = saltos. Un advertisement del vecino, +1 salto, y la tabla se actualiza si cambia el mejor camino.',
   neighbor: 'vecino',
   ourRouter: 'nuestro router',
   subnets: 'subredes',
@@ -83,7 +83,7 @@ const ES = {
   hops: 'saltos',
   tableHead: 'Tabla de ruteo de D',
   cols: ['subred destino', 'próximo router', 'saltos'],
-  foot: 'métrica = <b>saltos</b> · máx <b>15</b> (<b>16 = ∞</b>) · vectores cada <b>~30 s</b> · Bellman-Ford: nueva dist = min(actual, salto+anunciada)',
+  foot: 'métrica = <b>saltos</b> · máx <b>15</b> (<b>16 = ∞</b>) · vectores cada <b>~30 s</b> · Bellman-Ford: dist = mínimo, entre los vecinos, de (1 + anunciada)',
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Así trabaja RIP</strong>: tabla (subred / próximo router / saltos), vectores cada 30 s, Bellman-Ford con +1 por salto. Simple pero converge lento y con tope de 15 → cosa de redes chicas. Su primo link-state, <strong>OSPF</strong>, escala mucho más (está en los otros diagramas).',
   idle: 'Presioná Reproducir: mirá la tabla de ruteo de D y cómo cambia cuando llega el vector del vecino A.',
@@ -92,7 +92,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'RIP: the routing table and the vector exchange',
-  caption: 'Metric = hops. An advertisement from the neighbor, +1 hop, and the table is updated if it improves.',
+  caption: 'Metric = hops. An advertisement from the neighbor, +1 hop, and the table is updated if the best path changes.',
   neighbor: 'neighbor',
   ourRouter: 'our router',
   subnets: 'subnets',
@@ -100,7 +100,7 @@ const EN: typeof ES = {
   hops: 'hops',
   tableHead: 'D’s routing table',
   cols: ['destination subnet', 'next router', 'hops'],
-  foot: 'metric = <b>hops</b> · max <b>15</b> (<b>16 = ∞</b>) · vectors every <b>~30 s</b> · Bellman-Ford: new dist = min(current, hop+advertised)',
+  foot: 'metric = <b>hops</b> · max <b>15</b> (<b>16 = ∞</b>) · vectors every <b>~30 s</b> · Bellman-Ford: dist = minimum, over the neighbors, of (1 + advertised)',
   steps: [
     'RIP is <strong>distance-vector</strong> and its metric is <strong>HOPS</strong>. Each router has a <strong>routing table</strong>: for every destination subnet, which is the <strong>next router</strong> and how many hops away it is. This is router <strong>D</strong>’s table.',
     'Every <strong>~30 seconds</strong>, neighbors exchange their distance vectors. An <strong>advertisement from neighbor A</strong> arrives: "I reach z in 4 hops, w in 1, x in 1". D is about to process it.',
@@ -127,17 +127,17 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line x1="18" y1="30" x2="18" y2="72" class="wire" />
-            <line x1="18" y1="72" x2="60" y2="72" class="wire" />
-            <line x1="60" y1="72" x2="60" y2="30" class="wire" />
+            <line x1="18" y1="72" x2="80" y2="72" class="wire" />
+            <line x1="80" y1="72" x2="80" y2="30" class="wire" />
           </svg>
           <div class="rt a" [class.sending]="sending()" style="left:18%; top:30%"><strong>A</strong><small>{{ t().neighbor }}</small></div>
-          <div class="rt b" style="left:60%; top:30%"><strong>B</strong><small>{{ t().neighbor }}</small></div>
+          <div class="rt b" style="left:80%; top:30%"><strong>B</strong><small>{{ t().neighbor }}</small></div>
           <div class="rt d" style="left:18%; top:72%"><strong>D</strong><small>{{ t().ourRouter }}</small></div>
-          <div class="net" style="left:60%; top:72%">{{ t().subnets }}<br>w · x · y · z</div>
+          <div class="net" style="left:80%; top:72%">{{ t().subnets }}<br>w · x · y · z</div>
 
           @if (adv(); as a) {
             <div class="advcard" [style.left.%]="a.x" [style.top.%]="a.y">
@@ -172,13 +172,14 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 230px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; background: var(--w-card); border: 2px solid var(--st-idle-line); border-radius: 10px; padding: 7px 12px; transition: background 0.3s, border-color 0.3s; }
     .rt strong { font-size: 0.9rem; color: var(--text); } .rt small { font-size: 0.58rem; color: var(--st-idle); }
     .rt.sending { border-color: var(--st-act); background: var(--st-act-bg); }
-    .net { position: absolute; transform: translate(-50%,-50%); z-index: 3; text-align: center; font-size: 0.66rem; color: var(--text-dim); background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 10px; padding: 8px 12px; }
+    .net { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: max-content; text-align: center; font-size: 0.66rem; color: var(--text-dim); background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 10px; padding: 8px 12px; }
 
-    .advcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 8px; min-width: 96px; }
+    /* beside the line, so it doesn't cover the router it reaches */
+    .advcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; margin-left: 114px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 8px; min-width: 96px; }
     .ah { font-size: 0.58rem; color: var(--text-dim); font-weight: 700; margin-bottom: 3px; text-align: center; }
     .ar { display: flex; justify-content: space-between; gap: 10px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--st-act-fg); }
     .ah2 { color: var(--text); }
@@ -194,7 +195,7 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.62rem; color: var(--text-dim); line-height: 1.55; }
     .tfoot ::ng-deep b { color: var(--text); }
 
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
+    @media (max-width: 640px) { .advcard { margin-left: 92px; } }
   `,
 })
 export class RipDetail extends SteppedAnim implements OnDestroy {

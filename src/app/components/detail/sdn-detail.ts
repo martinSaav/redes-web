@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -23,20 +24,21 @@ interface SStep {
   msg: string;
   appHot?: boolean; // la app de ruteo "pensando"
   table?: 'none' | 'v1' | 'v1flash' | 'v2' | 'v2flash'; // flow table de s1
+  pkts?: number; // lo que lleva contado la regla de s1 al terminar el paso
   linkDown?: boolean; // s2-s4 caído (persiste desde que ocurre)
   path?: 'a' | 'b' | null; // camino iluminado: a = s1-s2-s4 · b = s1-s3-s4
 }
 
-const CTRL: Pos = { x: 50, y: 15 };
+const CTRL: Pos = { x: 50, y: 20 };
 const S1: Pos = { x: 13, y: 62 };
-const S2: Pos = { x: 45, y: 45 };
-const S3: Pos = { x: 45, y: 88 };
+const S2: Pos = { x: 40, y: 46 };
+const S3: Pos = { x: 57, y: 81 };
 const S4: Pos = { x: 84, y: 62 };
 
 const STEPS: SStep[] = [
   {
     cards: [], static: true, table: 'none',
-    msg: 'La arquitectura SDN en tres pisos: abajo, <strong>switches "tontos"</strong> que solo hacen match+action; en el medio, el <strong>controlador</strong> lógicamente centralizado (replicado físicamente) con la <strong>vista global</strong>; arriba, las <strong>apps de red</strong> (¡Dijkstra como app!) sobre la API northbound. Las líneas punteadas violetas son el canal <strong>OpenFlow (southbound)</strong>.',
+    msg: 'La arquitectura SDN en tres pisos: abajo, <strong>switches "tontos"</strong> que solo hacen match+action; en el medio, el <strong>controlador</strong> lógicamente centralizado (replicado físicamente) con la <strong>vista global</strong>; arriba, las <strong>apps de red</strong> (¡Dijkstra como app!) sobre la API northbound. Las líneas punteadas son el canal <strong>OpenFlow (southbound)</strong>.',
   },
   {
     cards: [{ from: { x: -5, y: 62 }, to: S1, text: 'dst 10.0.4.7' }], table: 'none',
@@ -56,27 +58,27 @@ const STEPS: SStep[] = [
       { from: CTRL, to: S2, text: 'FLOW-MOD', color: 'var(--st-ok)' },
       { from: CTRL, to: S4, text: 'FLOW-MOD', color: 'var(--st-ok)' },
     ],
-    table: 'v1flash',
-    msg: '<strong>FLOW-MOD</strong>: instala la regla <code>match: dst 10.0.4/24 → action: forward</code> en <strong>TODOS los switches del camino</strong> de una sola vez. Mirá la flow table de s1 →',
+    table: 'v1flash', pkts: 0,
+    msg: '<strong>FLOW-MOD</strong>: instala la regla <code>match: dst 10.0.4/24 → action: forward</code> en <strong>TODOS los switches del camino</strong> de una sola vez. Mirá la flow table de s1.',
   },
   {
-    cards: [{ from: S1, to: S2, text: 'match' }], table: 'v1', path: 'a',
+    cards: [{ from: S1, to: S2, text: 'match' }], table: 'v1', pkts: 1, path: 'a',
     msg: 'Ahora el paquete (y TODOS los siguientes del flujo) <strong>matchean en hardware</strong> y vuelan sin molestar al controlador…',
   },
   {
-    cards: [{ from: S2, to: S4, text: '→ destino' }], table: 'v1', path: 'a',
+    cards: [{ from: S2, to: S4, text: '→ destino' }], table: 'v1', pkts: 1, path: 'a',
     msg: '…s2 → s4 y afuera. Bonus conceptual: con otras reglas, la <strong>misma caja</strong> es router (match IP), switch (match MAC), firewall (action: drop) o NAT (action: modify-field).',
   },
   {
-    cards: [], static: true, linkDown: true, table: 'v1',
+    cards: [], static: true, linkDown: true, table: 'v1', pkts: 412,
     msg: '<strong>¡Se cae el enlace s2–s4!</strong> En el mundo clásico, ahora arrancaría la reconvergencia distribuida de OSPF. Acá…',
   },
   {
-    cards: [{ from: S2, to: CTRL, text: 'PORT-STATUS', color: 'var(--st-dead)' }], linkDown: true, table: 'v1',
+    cards: [{ from: S2, to: CTRL, text: 'PORT-STATUS', color: 'var(--st-dead)' }], linkDown: true, table: 'v1', pkts: 412,
     msg: '…el switch avisa con <strong>PORT-STATUS</strong>: "se me murió un puerto". El controlador actualiza su vista de la topología.',
   },
   {
-    cards: [], static: true, appHot: true, linkDown: true, table: 'v1',
+    cards: [], static: true, appHot: true, linkDown: true, table: 'v1', pkts: 412,
     msg: 'La app de ruteo <strong>recalcula</strong> con la topología nueva: el camino ahora es <strong>s1 → s3 → s4</strong>. Un programa con la foto completa, sin negociación distribuida.',
   },
   {
@@ -84,15 +86,15 @@ const STEPS: SStep[] = [
       { from: CTRL, to: S1, text: 'FLOW-MOD (update)', color: 'var(--st-ok)' },
       { from: CTRL, to: S3, text: 'FLOW-MOD', color: 'var(--st-ok)' },
     ],
-    linkDown: true, table: 'v2flash',
-    msg: 'Nuevas <strong>flow-mods</strong>: en s1 la regla <strong>cambia el action</strong> (ahora sale por el puerto hacia s3) y s3 recibe la suya. La tabla de s1 se actualiza →',
+    linkDown: true, table: 'v2flash', pkts: 412,
+    msg: 'Nuevas <strong>flow-mods</strong>: en s1 la regla <strong>cambia el action</strong> (ahora sale por el puerto hacia s3) y s3 recibe la suya. La tabla de s1 se actualiza.',
   },
   {
-    cards: [{ from: S1, to: S3, text: 'match' }], linkDown: true, table: 'v2', path: 'b',
+    cards: [{ from: S1, to: S3, text: 'match' }], linkDown: true, table: 'v2', pkts: 413, path: 'b',
     msg: 'El tráfico sigue fluyendo por el camino nuevo…',
   },
   {
-    cards: [{ from: S3, to: S4, text: '→ destino' }], linkDown: true, table: 'v2', path: 'b',
+    cards: [{ from: S3, to: S4, text: '→ destino' }], linkDown: true, table: 'v2', pkts: 413, path: 'b',
     msg: '…s3 → s4. Falla detectada, ruta recalculada e instalada, <strong>sin que ningún switch haya "hablado" con otro switch</strong>. Lo que antes hacían mil routers negociando, lo hizo un programa.',
   },
 ];
@@ -100,11 +102,10 @@ const STEPS: SStep[] = [
 interface FlowRow {
   match: string;
   action: string;
-  counters: string;
 }
 
-const TABLE_V1: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 2 (s2)', counters: '1 pkt' };
-const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 3 (s3)', counters: '412 pkts' };
+const TABLE_V1: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 2 (s2)' };
+const TABLE_V2: FlowRow = { match: 'ip · dst 10.0.4.0/24', action: 'forward → puerto 3 (s3)' };
 
 const ES = {
   ...COMMON_ES,
@@ -148,17 +149,17 @@ const EN: typeof ES = {
     'forward → puerto 3 (s3)': 'forward → port 3 (s3)',
   },
   steps: [
-    'The SDN architecture in three floors: at the bottom, <strong>"dumb" switches</strong> that only do match+action; in the middle, the logically centralized <strong>controller</strong> (physically replicated) with the <strong>global view</strong>; on top, the <strong>network apps</strong> (Dijkstra as an app!) over the northbound API. The dashed purple lines are the <strong>OpenFlow (southbound)</strong> channel.',
+    'The SDN architecture in three floors: at the bottom, <strong>"dumb" switches</strong> that only do match+action; in the middle, the logically centralized <strong>controller</strong> (physically replicated) with the <strong>global view</strong>; on top, the <strong>network apps</strong> (Dijkstra as an app!) over the northbound API. The dashed lines are the <strong>OpenFlow (southbound)</strong> channel.',
     'A packet arrives at <strong>s1</strong>… and its flow table is <strong>EMPTY</strong>: no entry matches. What does a switch that doesn’t know do?',
     '<strong>PACKET-IN</strong>: it sends the packet to the controller over the OpenFlow channel: "what do I do with this?" (It only happens with the FIRST packet of the flow.)',
     'The controller checks its <strong>global view of the topology</strong> and the <strong>routing app</strong> (northbound) runs Dijkstra: the best path to 10.0.4/24 is <strong>s1 → s2 → s4</strong>.',
-    '<strong>FLOW-MOD</strong>: it installs the rule <code>match: dst 10.0.4/24 → action: forward</code> on <strong>ALL the switches along the path</strong> in one go. Look at s1’s flow table →',
+    '<strong>FLOW-MOD</strong>: it installs the rule <code>match: dst 10.0.4/24 → action: forward</code> on <strong>ALL the switches along the path</strong> in one go. Look at s1’s flow table.',
     'Now the packet (and ALL the following ones in the flow) <strong>match in hardware</strong> and fly through without bothering the controller…',
     '…s2 → s4 and out. Conceptual bonus: with other rules, the <strong>same box</strong> is a router (match IP), a switch (match MAC), a firewall (action: drop) or a NAT (action: modify-field).',
     '<strong>The s2–s4 link goes down!</strong> In the classic world, OSPF’s distributed reconvergence would now kick in. Here…',
     '…the switch reports it with <strong>PORT-STATUS</strong>: "one of my ports died". The controller updates its view of the topology.',
     'The routing app <strong>recomputes</strong> with the new topology: the path is now <strong>s1 → s3 → s4</strong>. One program with the full picture, no distributed negotiation.',
-    'New <strong>flow-mods</strong>: on s1 the rule <strong>changes its action</strong> (it now goes out the port towards s3) and s3 gets its own. s1’s table is updated →',
+    'New <strong>flow-mods</strong>: on s1 the rule <strong>changes its action</strong> (it now goes out the port towards s3) and s3 gets its own. s1’s table is updated.',
     'Traffic keeps flowing along the new path…',
     '…s3 → s4. Failure detected, route recomputed and installed, <strong>without any switch having "talked" to another switch</strong>. What a thousand negotiating routers used to do, one program did.',
   ],
@@ -169,7 +170,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-sdn-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -182,7 +183,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <!-- app northbound -->
           <div class="app" [class.hot]="appHot()">{{ t().app }} <small>{{ t().northbound }}</small></div>
@@ -213,7 +214,7 @@ const EN: typeof ES = {
           <div class="node swn dst" [class.active]="activeN(s4)" [style.left.%]="s4.x" [style.top.%]="s4.y"><strong>s4</strong><small>→ 10.0.4/24</small></div>
 
           @for (c of cards(); track $index) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -228,7 +229,7 @@ const EN: typeof ES = {
               <div class="frow" [class.flash]="tableFlash()">
                 <span class="fm">{{ r.match }}</span>
                 <span class="fa">{{ t().words[r.action] ?? r.action }}</span>
-                <span class="fc">{{ r.counters }}</span>
+                <span class="fc">{{ pkts() }} {{ pkts() === 1 ? 'pkt' : 'pkts' }}</span>
               </div>
             } @else {
               <div class="tempty">{{ t().empty }}</div>
@@ -258,17 +259,17 @@ const EN: typeof ES = {
     .app {
       position: absolute; left: 50%; top: 2.5%; transform: translateX(-50%); z-index: 2;
       font-size: 0.62rem; font-weight: 700; color: var(--st-idle);
-      background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 8px; padding: 2px 10px;
+      background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 8px; padding: 2px 10px; white-space: nowrap;
       transition: box-shadow 0.25s;
     }
     .app small { color: var(--text-dim); font-weight: 500; margin-left: 4px; }
     .app.hot { color: var(--st-act-fg); border-color: var(--st-act); }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wires line.sb { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 2 2; }
-    .wires line.hp { stroke: var(--st-act); stroke-width: 1.6; }
-    .wires line.down { stroke: var(--st-dead); stroke-dasharray: 1.5 2.5; stroke-width: 1; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line.sb { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .wires line.hp { stroke: var(--st-act); stroke-width: 2.4; }
+    .wires line.down { stroke: var(--st-dead); stroke-dasharray: 4 3; stroke-width: 2.4; }
 
     .downmark {
       position: absolute; transform: translate(-50%, -50%); z-index: 4;
@@ -283,13 +284,13 @@ const EN: typeof ES = {
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.78rem; color: var(--text); }
-    .node small { font-size: 0.56rem; color: var(--st-idle); font-family: Consolas, monospace; }
-    .node.ctrln { min-width: 200px; }
+    .node small { font-size: 0.56rem; color: var(--st-idle); font-family: Consolas, monospace; white-space: nowrap; }
+    .node.ctrln { width: max-content; min-width: 200px; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
     .node.hot { border-color: var(--st-act); }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 5;
+      position: absolute; transform: translate(-50%, -50%); z-index: 5; margin-top: 39px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 4px 8px; font-family: Consolas, monospace; font-size: 0.64rem; color: var(--text); white-space: nowrap;
     }
@@ -311,11 +312,6 @@ const EN: typeof ES = {
     .mline { font-size: 0.66rem; color: var(--text); line-height: 1.65; }
     .mline b { font-family: Consolas, monospace; }
     .mline b { color: var(--text); } .mline b.r { color: var(--st-dead-fg); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class SdnDetail extends SteppedAnim implements OnDestroy {
@@ -392,6 +388,12 @@ export class SdnDetail extends SteppedAnim implements OnDestroy {
     const st = this.tableState();
     if (st === 'none') return null;
     return st === 'v1' || st === 'v1flash' ? TABLE_V1 : TABLE_V2;
+  });
+
+  readonly pkts = computed(() => {
+    const i = this.finished() ? STEPS.length - 1 : this.index();
+    if (i < 0) return 0;
+    return (this.progress() >= 1 || this.finished() ? STEPS[i].pkts : STEPS[i - 1]?.pkts) ?? 0;
   });
 
   readonly tableFlash = computed(() => {

@@ -15,6 +15,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh; /* on a phone, without the part under the browser's bar */
   overflow-y: auto;
 }
 
@@ -91,6 +92,41 @@
 
 .content { flex: 1; min-width: 0; }
 
+/* the English content could not be downloaded: fixed, so it shows wherever the reader is */
+.lang-fail {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 55; /* over the sidebar: on mobile the language is changed from the open menu */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--st-dead);
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.lang-fail button {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-fail button:hover { border-color: var(--accent); }
+.lang-fail button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 .burger {
   display: none;
   position: fixed;
@@ -113,17 +149,16 @@
 
 @media (max-width: 880px) {
   .burger { display: block; }
-  /* se mueve con left y no con transform: un ancestro con transform atrapa a los
-     position: fixed de adentro, y el overlay del buscador quedaría dentro del menú */
   .sidebar {
     position: fixed;
     left: -290px; /* ancho + la sombra, para que no asome */
     top: 0;
     z-index: 50;
-    transition: left 0.22s ease;
+    visibility: hidden; /* closed, Tab doesn't go through its links */
+    transition: left 0.22s ease, visibility 0s 0.22s;
     box-shadow: 8px 0 30px rgba(0, 0, 0, 0.5);
   }
-  .sidebar.open { left: 0; }
+  .sidebar.open { left: 0; visibility: visible; transition: left 0.22s ease; }
   .sidebar { padding-top: 64px; } /* deja lugar al botón ✕, que es fijo */
   .backdrop {
     display: block;

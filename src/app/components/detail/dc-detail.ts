@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { injectNarrow } from '../kit/narrow';
 
 /* Redes de datacenter (Kurose 8ª ed., §6.6, Figs. 6.30 y 6.31).
    Jerarquía clásica vs topología muy interconectada (Clos), con el cálculo del libro:
@@ -44,16 +46,17 @@ const CLOS_L: L[] = [
 ];
 
 const ES = {
+  ...COMMON_ES,
   title: 'Redes de datacenter: jerarquía vs topología interconectada (§6.6)',
   caption: 'Racks 1–4 le mandan a racks 5–8 (10 hosts por rack). ¿A cuánto le llega a cada flujo?',
   mode: 'Topología',
   hier: 'Jerárquica (Fig. 6.30)',
   clos: 'Interconectada / Clos (Fig. 6.31)',
-  neck: '100 Gbps · cuello',
+  neck: 'cuello',
   paths: '4 caminos entre T2 izq. y T2 der. = 400 Gbps',
   racks: 'racks de servidores (ToR arriba de cada uno)',
   flows: 'flujos simultáneos entre racks:',
-  cap: 'capacidad entre las dos mitades',
+  cap: { hier: 'capacidad del enlace A–B', clos: 'capacidad entre un T2 izq. y uno der.' },
   share: 'reparto:',
   nic: 'placa de red de cada host',
   rate: 'le llega a cada flujo',
@@ -64,16 +67,17 @@ const ES = {
 };
 
 const EN: typeof ES = {
+  ...COMMON_EN,
   title: 'Datacenter networks: hierarchy vs highly interconnected topology (§6.6)',
   caption: 'Racks 1–4 send to racks 5–8 (10 hosts per rack). How much does each flow get?',
   mode: 'Topology',
   hier: 'Hierarchical (Fig. 6.30)',
   clos: 'Interconnected / Clos (Fig. 6.31)',
-  neck: '100 Gbps · bottleneck',
+  neck: 'bottleneck',
   paths: '4 paths between left T2 and right T2 = 400 Gbps',
   racks: 'server racks (a ToR on top of each one)',
   flows: 'simultaneous flows between racks:',
-  cap: 'capacity between the two halves',
+  cap: { hier: 'capacity of the A–B link', clos: 'capacity from a left T2 to a right one' },
   share: 'share:',
   nic: 'each host’s network card',
   rate: 'each flow gets',
@@ -101,13 +105,13 @@ const EN: typeof ES = {
 
       <div class="board">
         <div class="net">
-          <svg viewBox="0 0 440 236" preserveAspectRatio="xMidYMid meet">
+          <svg [attr.viewBox]="narrow() ? '26 0 390 250' : '0 0 440 248'">
             @for (l of links(); track $index) {
               <line [attr.x1]="l.x1" [attr.y1]="l.y1" [attr.x2]="l.x2" [attr.y2]="l.y2" class="lk" [class.hot]="l.hot" />
             }
             @if (topo() === 'hier') {
-              <text x="146" y="108" class="neck">{{ t().neck }}</text>
-              <text x="294" y="108" class="neck">100 Gbps</text>
+              <text x="172" y="107" class="neck end" [class.bad]="rate() < nic">100 Gbps{{ rate() < nic ? ' · ' + t().neck : '' }}</text>
+              <text x="276" y="110" class="neck" [class.bad]="rate() < nic">100 Gbps</text>
             } @else {
               <text x="220" y="84" class="neck2">{{ t().paths }}</text>
             }
@@ -120,7 +124,7 @@ const EN: typeof ES = {
             @for (n of tors(); track n.id) {
               <rect [attr.x]="n.x - 13" y="212" width="26" height="18" rx="3" class="rack" />
             }
-            <text x="220" y="234" class="cap">{{ t().racks }}</text>
+            <text x="220" y="244" class="cap">{{ t().racks }}</text>
           </svg>
         </div>
 
@@ -131,10 +135,10 @@ const EN: typeof ES = {
               <input type="range" min="1" max="40" step="1" [value]="flows()" (input)="onFlows($event)" />
             </label>
             <div class="calc">
-              <div class="kv"><span>{{ t().cap }}</span><b>{{ cap() }} Gbps</b></div>
-              <div class="kv"><span>{{ t().share }} {{ cap() }} / {{ flows() }}</span><b>{{ share() }} Gbps</b></div>
+              <div class="kv"><span>{{ t().cap[topo()] }}</span><b>{{ cap() }} Gbps</b></div>
+              <div class="kv"><span>{{ t().share }} {{ cap() }} / {{ flows() }}</span><b>{{ fmt(share()) }} Gbps</b></div>
               <div class="kv"><span>{{ t().nic }}</span><b>{{ nic }} Gbps</b></div>
-              <div class="kv big"><span>{{ t().rate }}</span><b [class.bad]="rate() < nic">{{ rate() }} Gbps</b></div>
+              <div class="kv big"><span>{{ t().rate }}</span><b [class.bad]="rate() < nic">{{ fmt(rate()) }} Gbps</b></div>
             </div>
             <div class="bar"><div class="fill" [style.width.%]="(rate() / nic) * 100" [class.bad]="rate() < nic"></div></div>
             <div class="note">{{ rate() < nic ? t().netNeck(pct()) : t().fullSpeed }}</div>
@@ -149,7 +153,7 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
     .net { flex: 1 1 340px; min-width: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; }
     .net svg { width: 100%; height: auto; display: block; }
-    .lk { stroke: var(--st-idle-line); stroke-width: 1.2; }
+    .lk { stroke: var(--st-link); stroke-width: 1.2; }
     /* links that carry the inter-rack flows */
     .lk.hot { stroke: var(--st-act); stroke-width: 2; }
     /* switch tiers and the load balancer are told apart by their label, not by colour */
@@ -157,8 +161,10 @@ const EN: typeof ES = {
     .nl { fill: var(--text); font-size: 9px; font-weight: 700; text-anchor: middle; }
     .rack { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1; }
     .cap { fill: var(--st-idle); font-size: 8.5px; text-anchor: middle; }
-    .neck { fill: var(--st-dead-fg); font-size: 8.5px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
-    .neck2 { fill: var(--st-ok-fg); font-size: 9px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
+    .neck { fill: var(--text-dim); font-size: 8.5px; font-weight: 700; font-family: Consolas, monospace; }
+    .neck.end { text-anchor: end; }
+    .neck.bad { fill: var(--st-dead-fg); }
+    .neck2 { paint-order: stroke; stroke: var(--w-stage); stroke-width: 5; stroke-linejoin: round; fill: var(--st-ok-fg); font-size: 9px; font-weight: 700; text-anchor: middle; font-family: Consolas, monospace; }
 
     .side { flex: 1 1 240px; min-width: 0; }
     .panel { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 11px; height: 100%; box-sizing: border-box; }
@@ -173,6 +179,11 @@ const EN: typeof ES = {
     .fill { height: 100%; background: var(--st-ok); transition: width 0.25s; } .fill.bad { background: var(--st-dead); }
     .note { margin-top: 7px; font-size: 0.7rem; color: var(--text-dim); line-height: 1.4; }
 
+    @media (max-width: 640px) {
+      .nl { font-size: 12px; }
+      .neck, .cap { font-size: 11.5px; }
+      .neck2 { font-size: 11.5px; letter-spacing: -0.02em; }
+    }
   `,
 })
 export class DcDetail {
@@ -180,6 +191,7 @@ export class DcDetail {
   readonly topo = signal<Topo>('hier');
   readonly flows = signal(40);
   readonly nic = NIC;
+  readonly narrow = injectNarrow();
 
   private byId = computed(() => {
     const m = new Map<string, N>();
@@ -198,7 +210,7 @@ export class DcDetail {
   });
 
   w(n: N): number {
-    if (n.kind === 'br' || n.kind === 'ar' || n.kind === 'lb') return 86;
+    if (n.kind === 'br' || n.kind === 'ar' || n.kind === 'lb') return this.narrow() ? 94 : 86;
     if (n.kind === 'tor') return 24;
     return 34;
   }
@@ -207,6 +219,10 @@ export class DcDetail {
   readonly share = computed(() => +(this.cap() / this.flows()).toFixed(1));
   readonly rate = computed(() => Math.min(NIC, this.share()));
   readonly pct = computed(() => Math.round((this.rate() / NIC) * 100));
+
+  fmt(n: number): string {
+    return String(n).replace('.', this.t().decimal);
+  }
 
   onFlows(e: Event): void {
     this.flows.set(+(e.target as HTMLInputElement).value);

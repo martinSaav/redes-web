@@ -25,7 +25,8 @@ html, body {
   color: var(--text);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   line-height: 1.65;
-  scroll-behavior: smooth;
+  /* no smooth scrolling: on the way to a topic it would load the widgets it passes, and as they
+     take the place of their placeholders the target moves and the scroll ends in another topic */
 }
 
 a { color: var(--accent); text-decoration: none; }
@@ -52,6 +53,8 @@ code {
 .topic-body li { margin-bottom: 7px; }
 .topic-body strong { color: #fff; }
 .topic-body em { color: var(--text-dim); }
+/* the blue of what changed in a diagram, to point at it from the text (inline styles are stripped) */
+.topic-body strong.hl { color: var(--st-act-fg); }
 
 /* Subtítulos dentro de un tema (componentes, fases, etc.) */
 .topic-body h4 {
@@ -117,6 +120,7 @@ code {
 :root {
   --st-idle: #8b97a6;
   --st-idle-line: #2f3a48;
+  --st-link: #6b7a90; /* a link between devices, at rest: it has to be seen (4:1 on the stage) */
   --st-wait: #e0a43a;
   --st-wait-fg: #f0c674;
   --st-wait-bg: #241c0c;
@@ -176,6 +180,15 @@ code {
 .anim .p-note { font-size: 0.74rem; color: var(--text-dim); line-height: 1.55; }
 .anim .p-note strong, .anim .p-note b { color: var(--text); }
 
+/* A diagram with its panel beside it. On a tablet, or in a window with the menu open, the panel goes
+   below: beside it, the diagram was left with 250-450 px, its boxes overlapped and its text shrank. */
+@media (max-width: 1100px) {
+  .anim .board.with-panel { flex-direction: column; align-items: stretch; }
+  .anim .board.with-panel > :last-child { width: auto; align-self: stretch; }
+  .anim .board.with-panel > .side { flex-direction: row; flex-wrap: wrap; }
+  .anim .board.with-panel > .side > * { flex: 1 1 260px; min-width: 0; }
+}
+
 /* counters */
 .anim .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
 .anim .stat { padding: 8px 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; }
@@ -196,6 +209,7 @@ code {
 /* .status alone is a log (one line per event); .status.step is the step footer */
 .anim .status { margin-top: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; min-height: 88px; font-size: 0.92rem; line-height: 1.5; }
 .anim .status.step { display: flex; align-items: flex-start; gap: 10px; }
+.anim .status-text { min-width: 0; overflow-wrap: anywhere; }
 .anim .status.done { border-color: rgba(63, 185, 80, 0.45); background: rgba(63, 185, 80, 0.08); }
 .anim .status.idle { color: var(--text-dim); }
 .anim .stepno { flex-shrink: 0; margin-top: 2px; background: var(--st-act); color: #0b1220; border-radius: 6px; font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; }

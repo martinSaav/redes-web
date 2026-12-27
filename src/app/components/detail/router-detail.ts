@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { Follow } from '../kit/follow';
 
 type Hl = 'term' | 'lookup' | 'fabric' | 'oqueue' | 'proc' | 'sched';
 
@@ -27,14 +28,17 @@ interface RStep {
 const CY1 = 62;
 const CY2 = 106;
 
-// waypoints del paquete: entrada 1 → fabric → salida 1
+// waypoints del paquete: entrada 1 → fabric → salida 1. Va por el borde de abajo del puerto,
+// para no tapar el nombre de la etapa en la que está
+const LANE = CY1 + 11;
 const WP: { x: number; y: number }[] = [
-  { x: 0, y: CY1 }, // 0 entra
-  { x: 41, y: CY1 }, // 1 term + enlace
-  { x: 67, y: CY1 }, // 2 lookup
-  { x: 103, y: 82 }, // 3 fabric (centro)
-  { x: 138, y: CY1 }, // 4 cola de salida
-  { x: 203, y: CY1 }, // 5 afuera (se recorta al salir)
+  { x: -1, y: CY1 }, // 0 entra
+  { x: 41, y: LANE }, // 1 term + enlace
+  { x: 67, y: LANE }, // 2 lookup
+  { x: 103, y: 102 }, // 3 fabric
+  { x: 144.5, y: CY1 + 3 }, // 4 cola de salida
+  { x: 144.5, y: LANE }, // 5 sale de la cola
+  { x: 201, y: CY1 }, // 6 afuera
 ];
 
 const STEPS: RStep[] = [
@@ -48,7 +52,7 @@ const STEPS: RStep[] = [
   },
   {
     seg: [1, 2], hl: ['lookup'], tableFlash: true,
-    msg: '<strong>Lookup en el propio puerto de entrada</strong>, contra la copia local de la forwarding table: matchean <code>138.16.0.0/16</code> y <code>138.16.5.0/24</code> → gana el más largo (<strong>LPM</strong>) → salida 1. En hardware (<strong>TCAM</strong>): ~1 ciclo, a <em>line speed</em>.',
+    msg: '<strong>Lookup en el propio puerto de entrada</strong>, contra la copia local de la forwarding table: matchean la ruta por defecto, <code>138.16.0.0/16</code> y <code>138.16.5.0/24</code> → gana el más largo (<strong>LPM</strong>) → salida 1. En hardware (<strong>TCAM</strong>): ~1 ciclo, a <em>line speed</em>.',
   },
   {
     seg: [2, 3], hl: ['fabric'],
@@ -56,7 +60,7 @@ const STEPS: RStep[] = [
   },
   {
     seg: [3, 4], hl: ['oqueue'], outQ: 1, land: true,
-    msg: 'Llega al <strong>puerto de salida 1</strong> (Fig. 4.7) y entra a la <strong>cola</strong> (buffer management): el enlace transmite de a un paquete (d_trans = L/R por cada uno). Nuestro paquete es el amarillo.',
+    msg: 'Llega al <strong>puerto de salida 1</strong> (Fig. 4.7) y entra a la <strong>cola</strong> (buffer management): el enlace transmite de a un paquete (d_trans = L/R por cada uno). Nuestro paquete es el azul.',
   },
   {
     seg: null, hl: ['oqueue', 'fabric'], outQ: 3, inQueue: true, contention: true,
@@ -68,19 +72,19 @@ const STEPS: RStep[] = [
   },
   {
     seg: null, hl: ['oqueue'], outQ: 3, inQueue: true, drop: true,
-    msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail)</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="formula">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
+    msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail)</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="f">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
   },
   {
-    seg: [4, 5], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
+    seg: [5, 6], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
     msg: '<strong>Scheduling</strong>: ¿quién sale primero? <strong>FIFO</strong> · <strong>prioridad</strong> (riesgo: inanición) · <strong>round robin</strong> · <strong>WFQ</strong> (garantiza a la clase i una fracción w<sub>i</sub>/Σw<sub>j</sub> del enlace, la base del QoS). El paquete pasa por <strong>enlace (encapsula)</strong> y <strong>terminación de línea</strong>, y afuera.',
   },
 ];
 
 const TABLE = [
-  { pfx: '138.16.0.0/16', out: '1', match: true, win: false },
+  { pfx: '138.16.0.0/16', out: '2', match: true, win: false },
   { pfx: '138.16.5.0/24', out: '1', match: true, win: true },
   { pfx: '200.23.16.0/20', out: '2', match: false, win: false },
-  { pfx: '0.0.0.0/0 (def)', out: '2', match: false, win: false },
+  { pfx: '0.0.0.0/0 (def)', out: '2', match: true, win: false },
 ];
 
 const PORT_ROWS = [
@@ -144,12 +148,12 @@ const EN: typeof ES = {
   steps: [
     'The book’s anatomy (Fig. 4.4): <strong>input ports</strong> (line termination → link → lookup), the <strong>switch fabric</strong> in the middle, <strong>output ports</strong> (queue → link → termination) and on top the <strong>routing processor</strong>. The dashed line separates the <strong>control plane (software)</strong> from the <strong>data plane (hardware)</strong>.',
     'A packet arrives at <strong>input port 1</strong> (Fig. 4.5): the <strong>line termination</strong> recovers the bits from the physical medium and <strong>link processing</strong> validates and <strong>decapsulates</strong> the frame → the datagram is left. Destination: 138.16.5.9.',
-    '<strong>Lookup at the input port itself</strong>, against the local copy of the forwarding table: <code>138.16.0.0/16</code> and <code>138.16.5.0/24</code> match → the longest one wins (<strong>LPM</strong>) → output 1. In hardware (<strong>TCAM</strong>): ~1 cycle, at <em>line speed</em>.',
+    '<strong>Lookup at the input port itself</strong>, against the local copy of the forwarding table: the default route, <code>138.16.0.0/16</code> and <code>138.16.5.0/24</code> match → the longest one wins (<strong>LPM</strong>) → output 1. In hardware (<strong>TCAM</strong>): ~1 cycle, at <em>line speed</em>.',
     'It crosses the <strong>switch fabric</strong> to the chosen port. Three generations: via <strong>memory</strong> (up to RAM and back down), via a <strong>bus</strong> (one at a time) and via a <strong>crossbar</strong> (parallel transfers… as long as they don’t compete for the same output).',
-    'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the yellow one.',
+    'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the blue one.',
     '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the amber packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
     'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (amber, waiting for a busy output) <strong>blocks the one behind it</strong> (red, blocked), even though THAT one’s output is free.',
-    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
+    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="f">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
     '<strong>Scheduling</strong>: who goes first? <strong>FIFO</strong> · <strong>priority</strong> (risk: starvation) · <strong>round robin</strong> · <strong>WFQ</strong> (guarantees class i a fraction w<sub>i</sub>/Σw<sub>j</sub> of the link, the basis of QoS). The packet goes through the <strong>link (encapsulates)</strong> and the <strong>line termination</strong>, and out.',
   ],
   done: '<strong>The router in one sentence</strong>: the <strong>data plane</strong> (input → fabric → output) moves packets in <strong>nanoseconds and in hardware</strong>; the <strong>control plane</strong> (routing processor, above the line) builds the tables in <strong>seconds and in software</strong>. With distributed OSPF/BGP, or with an SDN controller that writes them from outside.',
@@ -159,7 +163,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-router-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, Follow],
   template: `
     <div class="anim">
       <div class="head">
@@ -172,9 +176,9 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
-        <div class="canvas">
-          <svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet">
+      <div class="board with-panel">
+        <div class="stage" [appFollow]="at()">
+          <svg viewBox="-7 0 214 130" preserveAspectRatio="xMidYMid meet">
             <defs>
               <marker id="rarrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
                 <path d="M0,0 L5,2.5 L0,5 Z" class="ahead" />
@@ -232,13 +236,14 @@ const EN: typeof ES = {
                 <text x="138" [attr.y]="p.cy - 3.5" text-anchor="middle" class="cell-t">{{ t().queue }}</text>
                 @if (p.n === 1) {
                   @for (s of [0, 1, 2]; track s) {
-                    <rect [attr.x]="128 + s * 7" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1"
+                    <rect [attr.x]="142 - s * 7" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1"
                           class="qslot"
                           [class.full]="s < queueView().filled"
                           [class.mine]="s === queueView().mine" />
                   }
                   @if (showDrop()) {
-                    <path [attr.d]="'M147,' + (p.cy + 0.5) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
+                    <rect x="116" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="dropped" />
+                    <path [attr.d]="'M116.5,' + (p.cy + 0.7) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
                   }
                 } @else {
                   <rect x="128" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="qslot" />
@@ -310,7 +315,7 @@ const EN: typeof ES = {
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas {
+    .stage {
       position: relative; flex: 1; min-width: 0;
       background: var(--w-stage);
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; padding: 6px;
@@ -337,14 +342,15 @@ const EN: typeof ES = {
     .cell.hot { fill: var(--st-act-bg); stroke: var(--st-act); }
     .cell-t { fill: var(--text-dim); font-size: 3.4px; }
 
-    .flow { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .flow { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .ahead { fill: var(--st-idle-line); }
 
     .qslot { fill: var(--w-stage); stroke: var(--w-line); stroke-width: 0.4; vector-effect: non-scaling-stroke; transition: fill 0.35s, stroke 0.35s; }
     /* the backlog waits for the link; our packet is the one we follow (active) */
     .qslot.full { fill: var(--st-wait); stroke: var(--st-wait-fg); }
     .qslot.mine { fill: var(--st-act); stroke: var(--st-act-fg); }
-    .dropx { stroke: var(--st-dead); stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    .dropped { fill: var(--st-dead-bg); stroke: var(--st-dead); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .dropx { stroke: var(--st-dead); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
     .holpkt { stroke-width: 0.4; vector-effect: non-scaling-stroke; }
     /* HOL: the front packet waits for a busy output; the one behind is blocked */
@@ -375,9 +381,9 @@ const EN: typeof ES = {
     .nline { font-size: 0.68rem; color: var(--text); line-height: 1.6; }
     .nline ::ng-deep b { color: var(--text); } .nline ::ng-deep b.r { color: var(--st-dead-fg); }
 
-    @media (max-width: 780px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
+    @media (max-width: 720px) {
+      .stage { overflow-x: auto; }
+      svg { min-width: 580px; }
     }
   `,
 })
@@ -422,11 +428,9 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return { filled: 0, mine: -1 };
     const s = STEPS[i];
+    // nuestro paquete salió primero; los 2 de atrás siguen esperando su turno
+    if (s.leave) return { filled: 2, mine: -1 };
     const done = this.progress() >= 1;
-    if (s.leave) {
-      // nuestro paquete salió primero; los 2 de atrás drenan al completar
-      return { filled: done ? 0 : 2, mine: -1 };
-    }
     const filled = done ? (s.outQ ?? this.inheritQ(i - 1)) : this.inheritQ(i - 1);
     const mine = filled > 0 && (s.inQueue || (s.land && done)) ? 0 : -1;
     return { filled, mine };
@@ -448,15 +452,15 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished() || !STEPS[i].contention) return null;
     const raw = this.progress();
-    if (raw >= 1) return null; // al llegar se vuelven slots llenos
     const from = { x: 67, y: CY2 };
     const to = { x: 136, y: CY1 + 2 };
     const mk = (p: number) => ({
       x: from.x + (to.x - from.x) * this.ease(p),
       y: from.y + (to.y - from.y) * this.ease(p),
     });
+    // the first two become full slots when they arrive; two more are on their way when the step ends
     const p2 = Math.max(0, raw - 0.25) / 0.75;
-    return [mk(raw), mk(p2)];
+    return [raw, p2, raw * 0.6, raw * 0.36].filter((p) => p < 1).map(mk);
   });
 
   readonly tableRows = computed(() => {
@@ -479,6 +483,17 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const a = WP[s.seg[0]];
     const b = WP[s.seg[1]];
     return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
+  });
+
+  /** the part of the diagram the step is about, from 0 to 1 */
+  readonly at = computed(() => {
+    const i = this.index();
+    if (i < 0 || this.finished()) return null;
+    const s = STEPS[i];
+    const p = this.pkt();
+    if (p) return p.x / 200;
+    if (s.inHOL) return 0.3;
+    return s.inQueue || s.land ? 0.68 : 0.5;
   });
 
   readonly statusMsg = computed(() => {

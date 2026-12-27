@@ -57,7 +57,7 @@ export const ENLACE: Section = {
 <p>On a <strong>broadcast/shared</strong> channel, two simultaneous transmissions = a <strong>collision</strong>. The access protocol is coordinated over the channel itself. Ideal: with M active, R/M each, decentralized.</p>
 <ul>
 <li><strong>Channel partitioning</strong>: TDMA (slots) / FDMA (bands). Fair at high load, <strong>wasteful</strong> at low load.</li>
-<li><strong>Random access</strong>: <strong>slotted ALOHA</strong> (max efficiency <strong>1/e ≈ 37%</strong>; pure ≈ 18%) · <strong>CSMA</strong> (listen before talking, but d_prop still causes collisions) · <strong>CSMA/CD</strong> (classic Ethernet: listen WHILE talking, abort on detecting a collision, <strong>binary exponential backoff</strong>: K ∈ {0…2ⁿ−1} × 512 bit times. Efficiency <span class="formula">1/(1 + 5·d_prop/d_trans)</span>) · <strong>CSMA/CA</strong> (WiFi: avoid, don't detect).</li>
+<li><strong>Random access</strong>: <strong>slotted ALOHA</strong> (max efficiency <strong>1/e ≈ 37%</strong>; pure ≈ 18%) · <strong>CSMA</strong> (listen before talking, but d_prop still causes collisions) · <strong>CSMA/CD</strong> (classic Ethernet: listen WHILE talking, abort on detecting a collision, <strong>binary exponential backoff</strong>: K ∈ {0…2ⁿ−1}, with n up to 10, × 512 bit times. Efficiency <span class="formula">1/(1 + 5·d_prop/d_trans)</span>) · <strong>CSMA/CA</strong> (WiFi: avoid, don't detect).</li>
 <li><strong>Taking turns</strong>: polling (a master that invites, overhead and single point of failure) / token passing (a token that circulates).</li>
 </ul>
 <p><strong>DOCSIS</strong> (cable) mixes all three: FDM downstream/upstream + minislots assigned by the CMTS (reservation) + requests in contention windows (random).</p>`,

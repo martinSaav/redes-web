@@ -105,11 +105,12 @@ export const SEGURIDAD: Section = {
 <h4>The three phases</h4>
 <ol>
 <li><strong>Handshake</strong>: client and server reach agreement. The server sends its <strong>certificate</strong> (with its public key signed by a CA); the client <strong>validates it against its trust store</strong>. Only then does it know it's talking to whom it thinks.</li>
-<li><strong>Key derivation</strong>: a shared secret is agreed and the <strong>Master Secret</strong> is derived from it.</li>
+<li><strong>Key derivation</strong>: a shared secret is agreed (<strong>PMS</strong>, the <em>Pre-Master Secret</em>) and the <strong>Master Secret</strong> (MS) is derived from it.</li>
 <li><strong>Data transfer</strong>: all traffic is encrypted with <strong>symmetric</strong> (fast) cryptography, in <em>records</em> with their MAC.</li>
 </ol>
 <h4>Why 4 keys come out and not 1</h4>
 <p>From the Master Secret <strong>four</strong> different keys are derived: <strong>one encryption key and one MAC key for EACH direction</strong> of the communication. The reason: using separate keys for encrypting and authenticating, and separate per direction, <strong>isolates the risks</strong>. If one is compromised not everything falls, and attacks that mix messages from one direction with the other (reflection) are avoided.</p>
+<p>This is the book's simplified TLS, close to TLS 1.2. In <strong>TLS 1.3</strong> encryption already includes integrity (AEAD), so there are no separate MAC keys.</p>
 <h4>The three defenses that are asked</h4>
 <ul>
 <li><strong>Nonces</strong>: client and server each contribute a random number to the handshake, so <strong>the Master Secret is different in every session</strong>. That prevents <strong>replaying an entire session</strong>: recording yesterday's handshake is useless today.</li>
@@ -142,7 +143,7 @@ export const SEGURIDAD: Section = {
 </ul>
 <h4>The two protocols</h4>
 <ul>
-<li><strong>AH</strong> (Authentication Header): gives <strong>integrity and origin authentication</strong>, but <strong>NO confidentiality</strong>: the data travels <strong>in the clear</strong>, only signed. It's hardly used.</li>
+<li><strong>AH</strong> (Authentication Header): gives <strong>integrity and origin authentication</strong>, but <strong>NO confidentiality</strong>: the data travels <strong>in the clear</strong>, only authenticated. It's hardly used.</li>
 <li><strong>ESP</strong> (Encapsulating Security Payload): adds <strong>confidentiality</strong> to the above. It's <strong>the one used practically always</strong>: if you're going to set up all the cryptographic machinery, there's little point leaving the data readable.</li>
 </ul>
 <h4>IKE</h4>
@@ -175,16 +176,16 @@ export const SEGURIDAD: Section = {
 <li><strong>Four-way handshake</strong>: client and AP exchange <strong>nonces</strong> and derive the session keys from them. Out comes a <strong>pairwise key (PTK)</strong>, different for each client, plus a <strong>group key (GTK)</strong> shared for <strong>broadcast/multicast</strong> traffic. It also serves to <strong>confirm both know the master key</strong> without transmitting it.</li>
 <li><strong>Encrypted traffic</strong>: with <strong>AES-CCMP</strong> (AES in a mode that gives confidentiality <em>and</em> integrity with a real MAC, not a CRC).</li>
 </ol>
-<span class="tip">The two fine points of the four-way handshake: <strong>(1)</strong> session keys are <strong>per client and per session</strong>. Two devices with the same WiFi password <strong>cannot</strong> decrypt each other's traffic; <strong>(2)</strong> the master key <strong>never travels</strong> over the air: what travels are nonces, and the keys are <em>derived</em> on both sides. It's the same idea as ap4.0's nonces.</span>
+<span class="tip">The two fine points of the four-way handshake: <strong>(1)</strong> session keys are <strong>per client and per session</strong>, so knowing the password isn't enough to read someone else's traffic. But in WPA2-Personal, whoever knows it <strong>and also captures that client's handshake</strong> can derive their PTK and decrypt it: the PTK comes from the password plus nonces and MACs that travel in the clear. <strong>WPA2-Enterprise</strong> (each user has their own master key) and <strong>WPA3-SAE</strong> prevent it; <strong>(2)</strong> the master key <strong>never travels</strong> over the air: what travels are nonces, and the keys are <em>derived</em> on both sides. It's the same idea as ap4.0's nonces.</span>
 <h4>KRACK and WPA3</h4>
 <p><strong>KRACK</strong> (2017) attacked precisely the <em>four-way handshake</em>: by forcing the <strong>retransmission</strong> of one of the messages, it made the client <strong>reinstall an already-used key</strong> and <strong>reset its nonce counter</strong> → keystream reuse came back, WEP's same sin. The serious part is that it was a flaw in the <strong>protocol</strong>, not in an implementation.</p>
-<p><strong>WPA3</strong> (2018) responds with:</p>
+<p><strong>WPA3</strong> (2018) still uses the four-way handshake, but it <strong>doesn't let a key already in use be reinstalled</strong>. It also adds:</p>
 <ul>
-<li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) instead of the classic PSK handshake: a Diffie-Hellman-like exchange that <strong>eliminates the reinstallation problem</strong> and, above all, makes <strong>offline dictionary attacks unfeasible</strong>. With WPA2, by capturing the handshake you could try passwords without limit on your own machine; with SAE each attempt requires <strong>interacting with the network</strong>.</li>
+<li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) before the four-way handshake: a Diffie-Hellman-like exchange that produces the master key and makes <strong>offline dictionary attacks unfeasible</strong>. With WPA2, by capturing the handshake you could try passwords without limit on your own machine; with SAE each attempt requires <strong>interacting with the network</strong>.</li>
 <li><strong>Forward secrecy</strong>: if someone discovers the WiFi password tomorrow, <strong>they can't decrypt the traffic they recorded yesterday</strong>.</li>
 <li><strong>Longer keys</strong> and encryption (albeit unauthenticated) on <strong>open networks</strong>, so on a public WiFi the person next to you can't read your traffic in the clear.</li>
 </ul>
-<span class="warn">Mind the scope, which is asked: WPA/WPA2/WPA3 protect <strong>only the wireless link</strong>, between your device and the AP. <strong>From there on the traffic travels as usual</strong>. That's why <strong>WPA doesn't replace TLS</strong>: for end-to-end protection you still need HTTPS, and that's why connecting to an open WiFi is risky even if it has a password.</span>`,
+<span class="warn">Mind the scope, which is asked: WPA/WPA2/WPA3 protect <strong>only the wireless link</strong>, between your device and the AP. <strong>From there on the traffic travels as usual</strong>. That's why <strong>WPA doesn't replace TLS</strong>: for end-to-end protection you still need HTTPS, and that's why connecting to a public WiFi is risky even if it has a password.</span>`,
     },
     {
       title: '4G/5G security: authentication and key agreement (AKA, §8.8.2)',

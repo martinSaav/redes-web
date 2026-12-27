@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -18,16 +19,17 @@ interface Chip {
 interface IStep {
   from: Pos;
   to: Pos;
+  via?: Pos[];
   chips: Chip[];
   msg: string;
   static?: boolean;
   saFlash?: boolean;
 }
 
-const A: Pos = { x: 9, y: 30 };
-const GW1: Pos = { x: 30, y: 58 };
-const GW2: Pos = { x: 70, y: 58 };
-const B: Pos = { x: 91, y: 30 };
+const A: Pos = { x: 13, y: 25 };
+const GW1: Pos = { x: 32, y: 53 };
+const GW2: Pos = { x: 68, y: 53 };
+const B: Pos = { x: 87, y: 25 };
 
 const CLEAR: Chip[] = [
   { text: 'IP 10.1.0.5 → 10.2.0.9', kind: 'ip' },
@@ -41,8 +43,14 @@ const TUNNELED: Chip[] = [
   { text: 'auth', kind: 'auth' },
 ];
 
+/* host a host por Internet: hacen falta direcciones públicas */
+const CLEAR_PUB: Chip[] = [
+  { text: 'IP 198.51.100.5 → 203.0.113.9', kind: 'ip' },
+  { text: 'TCP + datos', kind: 'data' },
+];
+
 const TRANSPORTED: Chip[] = [
-  { text: 'IP 10.1.0.5 → 10.2.0.9', kind: 'ip' },
+  { text: 'IP 198.51.100.5 → 203.0.113.9', kind: 'ip' },
   { text: 'ESP · SPI 0x77F0', kind: 'esp' },
   { text: '[cifrado] TCP + datos', kind: 'enc' },
   { text: 'auth', kind: 'auth' },
@@ -85,11 +93,11 @@ const TRANSPORT_STEPS: IStep[] = [
     msg: 'A encapsula: se cifra <strong>SOLO el payload</strong> (TCP + datos) y se inserta el header ESP. El <strong>header IP ORIGINAL queda visible</strong>: hace falta para rutear hasta B.',
   },
   {
-    from: A, to: B, chips: TRANSPORTED,
-    msg: 'En tránsito, cualquiera puede ver <strong>QUIÉNES hablan</strong> (10.1.0.5 → 10.2.0.9: los extremos reales)… pero no <strong>QUÉ dicen</strong>. Menos privacidad de metadatos que el túnel, menos overhead.',
+    from: A, to: B, via: [GW1, GW2], chips: TRANSPORTED,
+    msg: 'En tránsito, cualquiera puede ver <strong>QUIÉNES hablan</strong> (198.51.100.5 → 203.0.113.9: los extremos reales)… pero no <strong>QUÉ dicen</strong>. Menos privacidad de metadatos que el túnel, menos overhead.',
   },
   {
-    from: B, to: B, chips: CLEAR, static: true, saFlash: true,
+    from: B, to: B, chips: CLEAR_PUB, static: true, saFlash: true,
     msg: 'B busca el SPI, verifica integridad y descifra. Fin: en transporte los <strong>hosts hacen el trabajo</strong>; en túnel lo hacen los <strong>gateways</strong> y los hosts ni se enteran.',
   },
 ];
@@ -118,7 +126,7 @@ const ES = {
   transportSteps: TRANSPORT_STEPS.map((s) => s.msg),
   tunnelDone: '<strong>Modo túnel</strong> = el caso VPN: datagrama ENTERO cifrado + header nuevo gateway→gateway; oculta hasta las IPs internas y los hosts ni se enteran. Compará con "Transporte" para ver la diferencia exacta.',
   transportDone: '<strong>Modo transporte</strong>: solo el payload cifrado, header original visible, trabajo en los hosts. Regla mnemotécnica: <strong>túnel = gateways + todo adentro; transporte = hosts + solo el contenido</strong>.',
-  idle: 'Presioná Reproducir y mirá los "chips" del datagrama: qué headers se agregan y qué parte queda rayada (cifrada).',
+  idle: 'Presioná Reproducir y mirá los "chips" del datagrama: qué headers se agregan y qué parte queda en verde (cifrada).',
 };
 
 const EN: typeof ES = {
@@ -156,18 +164,18 @@ const EN: typeof ES = {
   transportSteps: [
     '<strong>TRANSPORT</strong> mode: the SA is <strong>host-to-host</strong> (A ↔ B directly, no gateways involved). Typical for protecting a specific flow between two machines.',
     'A encapsulates: <strong>ONLY the payload</strong> (TCP + data) is encrypted and the ESP header is inserted. The <strong>ORIGINAL IP header stays visible</strong>: it is needed to route to B.',
-    'In transit, anyone can see <strong>WHO is talking</strong> (10.1.0.5 → 10.2.0.9: the real endpoints)… but not <strong>WHAT they say</strong>. Less metadata privacy than the tunnel, less overhead.',
+    'In transit, anyone can see <strong>WHO is talking</strong> (198.51.100.5 → 203.0.113.9: the real endpoints)… but not <strong>WHAT they say</strong>. Less metadata privacy than the tunnel, less overhead.',
     'B looks up the SPI, checks integrity and decrypts. Done: in transport mode the <strong>hosts do the work</strong>; in tunnel mode the <strong>gateways</strong> do it and the hosts don’t even notice.',
   ],
   tunnelDone: '<strong>Tunnel mode</strong> = the VPN case: the ENTIRE datagram encrypted + a new gateway→gateway header; it hides even the internal IPs and the hosts don’t notice. Compare with "Transport" to see the exact difference.',
   transportDone: '<strong>Transport mode</strong>: only the payload is encrypted, the original header is visible, the work happens on the hosts. Mnemonic: <strong>tunnel = gateways + everything inside; transport = hosts + only the content</strong>.',
-  idle: 'Press Play and watch the datagram’s "chips": which headers are added and which part is hatched (encrypted).',
+  idle: 'Press Play and watch the datagram’s "chips": which headers are added and which part turns green (encrypted).',
 };
 
 @Component({
   selector: 'app-ipsec-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -184,10 +192,10 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
-          <div class="zone z1">{{ t().site }} 1 · 10.1.0.0/16</div>
-          <div class="zone z2">{{ t().site }} 2 · 10.2.0.0/16</div>
+          <div class="zone z1">{{ t().site }} 1 · {{ mode() === 'tunnel' ? '10.1.0.0/16' : '198.51.100.0/24' }}</div>
+          <div class="zone z2">{{ t().site }} 2 · {{ mode() === 'tunnel' ? '10.2.0.0/16' : '203.0.113.0/24' }}</div>
           <div class="zone net">{{ t().inet }}</div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -197,7 +205,7 @@ const EN: typeof ES = {
           </svg>
 
           <div class="node hostn" [class.active]="activeN(a)" [style.left.%]="a.x" [style.top.%]="a.y">
-            <strong>Host A</strong><small>10.1.0.5</small>
+            <strong>Host A</strong><small>{{ mode() === 'tunnel' ? '10.1.0.5' : '198.51.100.5' }}</small>
           </div>
           <div class="node gwn" [class.dim]="mode() === 'transport'" [class.active]="activeN(gw1)" [style.left.%]="gw1.x" [style.top.%]="gw1.y">
             <strong>GW 1</strong><small>200.1.1.1</small>
@@ -206,11 +214,14 @@ const EN: typeof ES = {
             <strong>GW 2</strong><small>200.2.2.2</small>
           </div>
           <div class="node hostn" [class.active]="activeN(b)" [style.left.%]="b.x" [style.top.%]="b.y">
-            <strong>Host B</strong><small>10.2.0.9</small>
+            <strong>Host B</strong><small>{{ mode() === 'tunnel' ? '10.2.0.9' : '203.0.113.9' }}</small>
           </div>
 
           @if (pkt(); as p) {
-            <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y">
+            @if (p.moving) {
+              <i class="mark" [class.enc]="p.enc" [style.left.%]="p.x" [style.top.%]="p.y"></i>
+            }
+            <div appKeepInside class="pkt" [class.enc]="p.enc" [style.left.%]="p.x">
               @for (ch of p.chips; track $index) {
                 <span class="fld" [class]="ch.kind">{{ t().words[ch.text] ?? ch.text }}</span>
               }
@@ -222,7 +233,7 @@ const EN: typeof ES = {
           <div class="thead">{{ t().saHead(mode() === 'tunnel' ? 'gateway' : 'host') }}</div>
           <div class="sarow" [class.flash]="saFlash()">
             <span class="sk">SPI</span><span class="sv">{{ mode() === 'tunnel' ? '0x1A2B' : '0x77F0' }}</span>
-            <span class="sk">{{ t().saDest }}</span><span class="sv">{{ mode() === 'tunnel' ? '200.2.2.2' : '10.2.0.9' }}</span>
+            <span class="sk">{{ t().saDest }}</span><span class="sv">{{ mode() === 'tunnel' ? '200.2.2.2' : '203.0.113.9' }}</span>
             <span class="sk">{{ t().saProto }}</span><span class="sv">ESP</span>
             <span class="sk">{{ t().saEnc }}</span><span class="sv">AES-CBC</span>
             <span class="sk">{{ t().saInteg }}</span><span class="sv">HMAC-SHA</span>
@@ -250,11 +261,12 @@ const EN: typeof ES = {
     .zone { position: absolute; top: 8px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; padding: 2px 10px; border-radius: 10px; z-index: 1; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--st-idle-line); }
     .zone.z1 { left: 10px; }
     .zone.z2 { right: 10px; }
+    .zone.z1, .zone.z2 { max-width: calc(50% - 13px); }
     /* the public Internet: untrusted, dashed */
     .zone.net { left: 50%; transform: translateX(-50%); top: auto; bottom: 8px; border-style: dashed; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     /* the tunnel: protected traffic */
     .wires line.inet.tun { stroke: var(--st-ok); stroke-width: 2.4; opacity: 0.6; }
 
@@ -266,12 +278,17 @@ const EN: typeof ES = {
     }
     .node strong { font-size: 0.78rem; color: var(--text); }
     .node small { font-size: 0.6rem; color: var(--st-idle); font-family: Consolas, monospace; }
-    .node.gwn.dim { opacity: 0.4; }
+    /* only the text fades: the wires must not show through the box */
+    .node.gwn.dim strong, .node.gwn.dim small { opacity: 0.45; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
+    /* where the datagram is, and what it carries there */
+    .mark { position: absolute; transform: translate(-50%, -50%); z-index: 2; width: 16px; height: 11px; border-radius: 3px; background: var(--w-card); border: 2px solid var(--st-act); }
+    .mark.enc { border-color: var(--st-ok); }
+    .pkt.enc { border-color: var(--st-ok); }
     .pkt {
-      position: absolute; transform: translate(-50%, -50%); z-index: 4;
-      display: flex; gap: 0; border-radius: 8px; overflow: hidden;
+      position: absolute; top: 78%; transform: translate(-50%, -50%); z-index: 4;
+      display: flex; flex-wrap: wrap; width: max-content; max-width: calc(100% - 12px); border-radius: 8px; overflow: hidden;
       border: 1.5px solid var(--st-act); background: var(--w-card);
     }
     /* header fields are neutral; the encrypted part is the protected (ok) one */
@@ -290,11 +307,6 @@ const EN: typeof ES = {
     .nline { font-size: 0.68rem; color: var(--text); line-height: 1.65; }
     .nline.dim { color: var(--st-idle); font-style: italic; }
     .nline b { color: var(--text); }
-
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
   `,
 })
 export class IpsecDetail extends SteppedAnim implements OnDestroy {
@@ -311,7 +323,8 @@ export class IpsecDetail extends SteppedAnim implements OnDestroy {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].static ? 500 : 1500;
+    const st = this.steps()[i];
+    return st.static ? 500 : st.via ? 2600 : 1500;
   }
   protected override stepDwell(): number {
     return 3500;
@@ -328,11 +341,17 @@ export class IpsecDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return null;
     const s = this.steps()[i];
     if (s.chips.length === 0) return null;
-    const p = this.ease(this.progress());
+    // over the wires, through the nodes in between
+    const path = [s.from, ...(s.via ?? []), s.to];
+    const at = this.ease(this.progress()) * (path.length - 1);
+    const leg = Math.min(Math.floor(at), path.length - 2);
+    const [a, b, p] = [path[leg], path[leg + 1], at - leg];
     return {
       chips: s.chips,
-      x: s.from.x + (s.to.x - s.from.x) * p,
-      y: s.from.y + (s.to.y - s.from.y) * p - 14,
+      enc: s.chips.some((c) => c.kind === 'enc'),
+      moving: !s.static && this.progress() < 1,
+      x: a.x + (b.x - a.x) * p,
+      y: a.y + (b.y - a.y) * p,
     };
   });
 

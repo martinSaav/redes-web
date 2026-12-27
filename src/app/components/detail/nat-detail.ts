@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { Follow } from '../kit/follow';
 
 interface Pos {
   x: number;
@@ -21,7 +22,6 @@ interface NatStep {
   dstOld?: string;
   rows: number; // table rows visible in this step
   flashRow?: number; // highlighted row
-  back?: boolean; // the server's reply
   /** what the node does in a step where the packet stays put */
   does?: 'builds' | 'rwSrc' | 'replies' | 'rwDst';
 }
@@ -37,6 +37,18 @@ const HOST1: Pos = { x: 84, y: 66 };
 const HOST2: Pos = { x: 84, y: 186 };
 const NAT: Pos = { x: 330, y: 126 };
 const SRV: Pos = { x: 522, y: 126 };
+
+/** where the packet touches the box of a node, on the straight line that goes to the other one */
+function besides(node: Pos, other: Pos): Pos {
+  if (node === other) return node;
+  const dx = other.x - node.x;
+  const dy = other.y - node.y;
+  // half of the box plus half of the packet and a gap
+  const hw = (node === NAT ? NAT_W : NODE_W) / 2 + 19;
+  const hh = NODE_H / 2 + 14;
+  const t = Math.min(hw / Math.abs(dx), hh / Math.abs(dy));
+  return { x: node.x + dx * t, y: node.y + dy * t };
+}
 
 const STEPS: NatStep[] = [
   {
@@ -56,19 +68,19 @@ const STEPS: NatStep[] = [
     msg: 'Sale a Internet con la IP pública. El servidor <strong>no tiene forma de saber</strong> que atrás hay una red privada entera.',
   },
   {
-    from: SRV, to: SRV, title: 'respuesta del server', src: '128.119.40.186:80', dst: '200.1.2.3:5001', rows: 1, back: true, does: 'replies',
+    from: SRV, to: SRV, title: 'respuesta del server', src: '128.119.40.186:80', dst: '200.1.2.3:5001', rows: 1, does: 'replies',
     msg: 'El servidor responde invirtiendo los pares: destino = <strong>200.1.2.3:5001</strong> (la única cara que conoce).',
   },
   {
-    from: SRV, to: NAT, title: 'respuesta del server', src: '128.119.40.186:80', dst: '200.1.2.3:5001', rows: 1, back: true,
+    from: SRV, to: NAT, title: 'respuesta del server', src: '128.119.40.186:80', dst: '200.1.2.3:5001', rows: 1,
     msg: 'La respuesta vuelve y golpea la puerta del router NAT.',
   },
   {
-    from: NAT, to: NAT, title: 'respuesta del server', src: '128.119.40.186:80', dst: '192.168.0.10:3345', dstOld: '200.1.2.3:5001', rows: 1, flashRow: 0, back: true, does: 'rwDst',
+    from: NAT, to: NAT, title: 'respuesta del server', src: '128.119.40.186:80', dst: '192.168.0.10:3345', dstOld: '200.1.2.3:5001', rows: 1, flashRow: 0, does: 'rwDst',
     msg: 'El NAT busca el puerto <strong>5001</strong> en su tabla (fila resaltada) y <strong>reescribe el DESTINO</strong> de vuelta al par privado.',
   },
   {
-    from: NAT, to: HOST1, title: 'respuesta del server', src: '128.119.40.186:80', dst: '192.168.0.10:3345', rows: 1, back: true,
+    from: NAT, to: HOST1, title: 'respuesta del server', src: '128.119.40.186:80', dst: '192.168.0.10:3345', rows: 1,
     msg: 'Entrega al host correcto. Para el host 1, el NAT fue <strong>totalmente invisible</strong>.',
   },
   {
@@ -90,8 +102,8 @@ const STEPS: NatStep[] = [
 ];
 
 const TABLE_ROWS = [
-  { priv: '192.168.0.10 : 3345', pub: '200.1.2.3 : 5001' },
-  { priv: '192.168.0.11 : 3345', pub: '200.1.2.3 : 5002' },
+  { priv: '192.168.0.10:3345', pub: '200.1.2.3:5001' },
+  { priv: '192.168.0.11:3345', pub: '200.1.2.3:5002' },
 ];
 
 const ES = {
@@ -106,6 +118,7 @@ const ES = {
     string
   >,
   private: 'red privada 192.168.0.0/24',
+  natName: 'Router NAT',
   natSub: 'pública: 200.1.2.3',
   server: 'Servidor',
   table: 'Tabla NAT',
@@ -115,7 +128,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Eso es NAT</strong>: toda la red privada multiplexada sobre una IP pública usando puertos. Contras de examen: rompe el modelo <strong>end-to-end</strong> (nadie puede iniciar una conexión hacia adentro sin port forwarding) y <strong>"viola" las capas</strong> (un dispositivo de red manipulando puertos de transporte).',
-  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst del encabezado y la tabla de la derecha.',
+  idle: 'Presioná Reproducir, y no pierdas de vista los campos src/dst del encabezado ni la tabla NAT.',
 };
 
 const EN: typeof ES = {
@@ -127,6 +140,7 @@ const EN: typeof ES = {
   header: 'Header',
   does: { builds: 'builds the datagram', rwSrc: 'rewrites the source', replies: 'replies', rwDst: 'rewrites the destination' },
   private: 'private network 192.168.0.0/24',
+  natName: 'NAT router',
   natSub: 'public: 200.1.2.3',
   server: 'Server',
   table: 'NAT table',
@@ -152,13 +166,13 @@ const EN: typeof ES = {
     'Both connections share the public IP 200.1.2.3 but with different ports: the table resolves all the return traffic.',
   ],
   done: '<strong>That is NAT</strong>: the whole private network multiplexed over one public IP using ports. Exam drawbacks: it breaks the <strong>end-to-end</strong> model (nobody can start a connection inwards without port forwarding) and it <strong>"violates" layering</strong> (a network device manipulating transport ports).',
-  idle: 'Press Play, and keep an eye on the src/dst fields of the header and the table on the right.',
+  idle: 'Press Play, and keep an eye on the src/dst fields of the header and the NAT table.',
 };
 
 @Component({
   selector: 'app-nat-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, Follow],
   template: `
     <div class="anim">
       <div class="head">
@@ -171,9 +185,9 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="left">
-          <div class="stage">
+          <div class="stage" [appFollow]="at()">
             <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
               <!-- the two address spaces -->
               <rect class="zone" x="6" y="6" [attr.width]="edge - 6" [attr.height]="h - 12" rx="10" />
@@ -214,7 +228,7 @@ const EN: typeof ES = {
                 @if (c.srcOld && showRewrite()) {
                   <span class="old">{{ c.srcOld }}</span><span class="arr">→</span><span class="new">{{ c.src }}</span>
                 } @else {
-                  <span class="v">{{ c.src }}</span>
+                  <span class="v">{{ c.srcOld ?? c.src }}</span>
                 }
               </div>
               <div class="pfield">
@@ -222,7 +236,7 @@ const EN: typeof ES = {
                 @if (c.dstOld && showRewrite()) {
                   <span class="old">{{ c.dstOld }}</span><span class="arr">→</span><span class="new">{{ c.dst }}</span>
                 } @else {
-                  <span class="v">{{ c.dst }}</span>
+                  <span class="v">{{ c.dstOld ?? c.dst }}</span>
                 }
               </div>
             } @else {
@@ -262,7 +276,7 @@ const EN: typeof ES = {
     .z-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
     .z-l.end { text-anchor: end; }
 
-    .link { stroke: var(--st-idle-line); stroke-width: 2.5; transition: stroke 0.2s; }
+    .link { stroke: var(--st-link); stroke-width: 2.5; transition: stroke 0.2s; }
     .link[data-st='act'] { stroke: var(--st-act); }
 
     .node rect { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.5; transition: fill 0.2s, stroke 0.2s; }
@@ -296,7 +310,7 @@ const EN: typeof ES = {
       .link, .node rect { transition: none; }
     }
 
-    .table { width: 250px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: stretch; }
+    .table { width: 270px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: stretch; }
     .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
     .trow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; color: var(--text); }
     .trow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.62rem; padding-bottom: 2px; }
@@ -304,10 +318,6 @@ const EN: typeof ES = {
     .trow.flash { border-color: var(--st-act); background: var(--st-act-bg); }
     .tempty { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 8px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
-    }
     /* on a phone the diagram keeps a readable size and its box scrolls sideways */
     @media (max-width: 720px) {
       .left .stage { overflow-x: auto; }
@@ -339,11 +349,9 @@ export class NatDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return null;
     const s = STEPS[i];
     const p = this.ease(this.progress());
-    return {
-      ...s,
-      x: s.from.x + (s.to.x - s.from.x) * p,
-      y: s.from.y + (s.to.y - s.from.y) * p,
-    };
+    const a = besides(s.from, s.to);
+    const b = besides(s.to, s.from);
+    return { ...s, x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
   });
 
   /** en pasos de reescritura, el valor nuevo aparece a mitad del dwell */
@@ -375,6 +383,12 @@ export class NatDetail extends SteppedAnim implements OnDestroy {
     return c && this.moving() ? { x: c.x, y: c.y } : null;
   });
 
+  /** how far along the diagram the packet is, from 0 to 1 */
+  readonly at = computed(() => {
+    const c = this.card();
+    return c ? c.x / W : null;
+  });
+
   readonly links = computed(() => {
     const i = this.index();
     const s = i >= 0 && !this.finished() ? STEPS[i] : null;
@@ -395,7 +409,7 @@ export class NatDetail extends SteppedAnim implements OnDestroy {
     return [
       node('h1', HOST1, 'Host 1', '192.168.0.10'),
       node('h2', HOST2, 'Host 2', '192.168.0.11'),
-      node('nat', NAT, 'Router NAT', t.natSub),
+      node('nat', NAT, t.natName, t.natSub),
       node('srv', SRV, t.server, '128.119.40.186'),
     ];
   });

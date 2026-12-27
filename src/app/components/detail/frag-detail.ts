@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -22,7 +23,7 @@ interface FragStep {
   reassembled?: boolean;
 }
 
-const SRC: Pos = { x: 11, y: 50 };
+const SRC: Pos = { x: 14, y: 50 };
 const R1: Pos = { x: 42, y: 50 };
 const DST: Pos = { x: 86, y: 50 };
 
@@ -128,7 +129,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-frag-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -141,7 +142,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="src.x" [attr.y1]="src.y" [attr.x2]="r1.x" [attr.y2]="r1.y" />
@@ -165,7 +166,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -203,7 +204,7 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
     .linklabel { position: absolute; transform: translate(-50%, -50%); font-size: 0.62rem; color: var(--st-idle); background: var(--w-card); padding: 1px 8px; border-radius: 8px; border: 1px solid var(--w-line); white-space: nowrap; }
     /* the small-MTU link is the one that forces the router to fragment */
     .linklabel.warn { color: var(--st-wait-fg); border-color: var(--st-wait); }
@@ -215,13 +216,13 @@ const EN: typeof ES = {
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.8rem; color: var(--text); }
-    .node small { font-size: 0.62rem; color: var(--st-idle); }
+    .node small { font-size: 0.62rem; color: var(--st-idle); white-space: nowrap; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
     .node.reok { border-color: var(--st-ok); background: var(--st-ok-bg); }
     .node .chip { margin-top: 3px; }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 50px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
@@ -240,9 +241,10 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.6rem; padding-top: 8px; line-height: 1.55; }
     .tfoot ::ng-deep strong { color: var(--text-dim); }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
+    @media (max-width: 640px) {
+      .canvas { min-height: 210px; }
+      .node { min-width: 88px; padding: 7px 5px; }
+      .node small { white-space: normal; }
     }
   `,
 })
@@ -267,6 +269,7 @@ export class FragDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return null;
     const s = STEPS[i];
+    if (this.reassembled()) return null; // the node says so
     const p = this.ease(this.progress());
     return {
       text: this.t().texts[i],

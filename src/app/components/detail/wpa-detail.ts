@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -21,13 +22,13 @@ interface WStep {
   secure?: boolean;
 }
 
-const CLI: Pos = { x: 15, y: 52 };
-const AP: Pos = { x: 85, y: 52 };
+const CLI: Pos = { x: 18, y: 45 };
+const AP: Pos = { x: 82, y: 45 };
 
 const STEPS: WStep[] = [
   {
     from: CLI, to: CLI, text: 'asociado, pero nada cifrado aún', static: true, keys: 1,
-    msg: 'El cliente ya se asoció al AP (beacons → probe → associate). Ambos tienen la <strong>PMK</strong> (clave maestra): derivada de la <strong>passphrase</strong> en WPA-Personal, o entregada tras la autenticación <strong>EAP contra un servidor AS</strong> en WPA-Enterprise. La PMK <strong>nunca viaja</strong>, y todavía no hay NADA cifrado.',
+    msg: 'El cliente ya se asoció al AP (beacons → probe → associate). Ambos tienen la <strong>PMK</strong> (clave maestra): derivada de la <strong>passphrase</strong> en WPA-Personal, o entregada tras la autenticación <strong>EAP contra un servidor AS</strong> en WPA-Enterprise. La PMK <strong>nunca viaja por el aire</strong>, y todavía no hay NADA cifrado.',
   },
   {
     from: AP, to: CLI, text: 'msg 1 · ANonce', keys: 2,
@@ -46,15 +47,15 @@ const STEPS: WStep[] = [
     msg: 'El AP ya tiene los dos nonces → deriva la <strong>MISMA PTK</strong> y verifica el MIC: el cliente es auténtico (autenticación MUTUA: el msg 3 le probará al cliente que el AP también tiene la PMK).',
   },
   {
-    from: AP, to: CLI, text: 'msg 3 · GTK + install', color: 'var(--st-ok)', keys: 6,
+    from: AP, to: CLI, text: 'msg 3 · GTK cifrada + MIC', color: 'var(--st-ok)', keys: 6,
     msg: '<strong>Mensaje 3</strong>: el AP manda la <strong>GTK</strong> (Group Temporal Key, para el tráfico broadcast/multicast de la celda) <strong>cifrada con la PTK</strong>, y la orden de instalar las claves.',
   },
   {
-    from: CLI, to: AP, text: 'msg 4 · ACK', color: 'var(--st-ok)', keys: 6,
+    from: CLI, to: AP, text: 'msg 4 · ACK + MIC', keys: 6,
     msg: '<strong>Mensaje 4</strong>: confirmación. Ambos <strong>instalan</strong> PTK (unicast) y GTK (grupo). Four-way handshake completo.',
   },
   {
-    from: CLI, to: AP, text: 'datos cifrados (AES-CCMP)', keys: 6, secure: true,
+    from: CLI, to: AP, text: 'datos cifrados (AES-CCMP)', color: 'var(--st-ok)', keys: 6, secure: true,
     msg: 'Recién AHORA empieza el tráfico cifrado (AES-CCMP). Cada trama lleva su contador de nonce: <strong>nunca se debe reusar un nonce con la misma clave</strong>… guardá esa frase para el final.',
   },
 ];
@@ -70,7 +71,7 @@ const KEY_ROWS: KeyRow[] = [
   { k: 'ANonce', v: 'del AP · en claro', kind: 'nonce' },
   { k: 'SNonce', v: 'del cliente', kind: 'nonce' },
   { k: 'PTK (cliente)', v: 'f(PMK, nonces, MACs)', kind: 'ptk' },
-  { k: 'PTK (AP)', v: 'la misma: MIC', kind: 'ptk' },
+  { k: 'PTK (AP)', v: 'la misma (MIC verificado)', kind: 'ptk' },
   { k: 'GTK', v: 'clave de grupo (broadcast)', kind: 'gtk' },
 ];
 
@@ -86,7 +87,7 @@ const ES = {
   foot: 'la PMK es de LARGO PLAZO; PTK y GTK son <b>temporales</b> y frescas por los nonces: por eso reinstalar claves (KRACK) era tan grave',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>KRACK (2017)</strong>: un atacante retransmitía el <strong>msg 3</strong> y forzaba al cliente a <strong>REINSTALAR la clave</strong>, reseteando el contador de nonces → <strong>reuso de nonce con la misma clave</strong> (el pecado que ya había matado a WEP). <strong>WPA3</strong> responde con SAE (handshake resistente a diccionario) y claves más largas.',
+  done: '<strong>KRACK (2017)</strong>: un atacante retransmitía el <strong>msg 3</strong> y forzaba al cliente a <strong>REINSTALAR la clave</strong>, reseteando el contador de nonces → <strong>reuso de nonce con la misma clave</strong> (el pecado que ya había matado a WEP). <strong>WPA3</strong> no deja reinstalarla, y suma SAE (resistente a diccionario) y claves más largas.',
   idle: 'Presioná Reproducir. Las 4 fases de 802.11i: descubrimiento → autenticación/PMK → este four-way handshake → tráfico cifrado.',
 };
 
@@ -104,16 +105,17 @@ const EN: typeof ES = {
     'asociado, pero nada cifrado aún': 'associated, but nothing encrypted yet',
     'derivando PTK…': 'deriving PTK…',
     'verifica MIC': 'checks MIC',
+    'msg 3 · GTK cifrada + MIC': 'msg 3 · encrypted GTK + MIC',
     'datos cifrados (AES-CCMP)': 'encrypted data (AES-CCMP)',
     'de la passphrase / EAP': 'from the passphrase / EAP',
     'del AP · en claro': 'from the AP · in the clear',
     'del cliente': 'from the client',
     'PTK (cliente)': 'PTK (client)',
-    'la misma: MIC': 'the same one: MIC',
+    'la misma (MIC verificado)': 'the same one (MIC checked)',
     'clave de grupo (broadcast)': 'group key (broadcast)',
   },
   steps: [
-    'The client has already associated with the AP (beacons → probe → associate). Both have the <strong>PMK</strong> (master key): derived from the <strong>passphrase</strong> in WPA-Personal, or delivered after <strong>EAP authentication against an AS server</strong> in WPA-Enterprise. The PMK <strong>is never sent</strong>, and NOTHING is encrypted yet.',
+    'The client has already associated with the AP (beacons → probe → associate). Both have the <strong>PMK</strong> (master key): derived from the <strong>passphrase</strong> in WPA-Personal, or delivered after <strong>EAP authentication against an AS server</strong> in WPA-Enterprise. The PMK <strong>is never sent over the air</strong>, and NOTHING is encrypted yet.',
     '<strong>Message 1</strong>: the AP sends its <strong>ANonce</strong> (a single-use number), in the clear. A nonce isn’t secret, it is <em>freshness</em>: it guarantees this session doesn’t reuse old material.',
     'The client generates its <strong>SNonce</strong> and can now derive the <strong>PTK</strong> (Pairwise Transient Key) = f(<strong>PMK</strong>, ANonce, SNonce, MAC<sub>AP</sub>, MAC<sub>cli</sub>). A FRESH session key thanks to the two nonces.',
     '<strong>Message 2</strong>: it sends the SNonce + a <strong>MIC</strong> (integrity, computed with the PTK). The MIC <strong>proves it has the PMK without sending it</strong>: only someone who knows the passphrase could compute it.',
@@ -122,14 +124,14 @@ const EN: typeof ES = {
     '<strong>Message 4</strong>: confirmation. Both <strong>install</strong> the PTK (unicast) and the GTK (group). Four-way handshake complete.',
     'Only NOW does encrypted traffic begin (AES-CCMP). Each frame carries its nonce counter: <strong>a nonce must never be reused with the same key</strong>… keep that sentence in mind for the end.',
   ],
-  done: '<strong>KRACK (2017)</strong>: an attacker replayed <strong>msg 3</strong> and forced the client to <strong>REINSTALL the key</strong>, resetting the nonce counter → <strong>nonce reuse with the same key</strong> (the sin that had already killed WEP). <strong>WPA3</strong> answers with SAE (a dictionary-resistant handshake) and longer keys.',
+  done: '<strong>KRACK (2017)</strong>: an attacker replayed <strong>msg 3</strong> and forced the client to <strong>REINSTALL the key</strong>, resetting the nonce counter → <strong>nonce reuse with the same key</strong> (the sin that had already killed WEP). <strong>WPA3</strong> doesn’t let it be reinstalled, and adds SAE (dictionary-resistant) and longer keys.',
   idle: 'Press Play. The 4 phases of 802.11i: discovery → authentication/PMK → this four-way handshake → encrypted traffic.',
 };
 
 @Component({
   selector: 'app-wpa-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -142,7 +144,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="cli.x" [attr.y1]="cli.y" [attr.x2]="ap.x" [attr.y2]="ap.y" [class.sec]="secure()" />
@@ -160,7 +162,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ t().words[c.text] ?? c.text }}
             </div>
@@ -190,7 +192,7 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.7; stroke-dasharray: 1.5 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
     /* the link once the 4-way handshake installed the keys: protected */
     .wires line.sec { stroke: var(--st-ok); stroke-dasharray: none; stroke-width: 1.4; }
     .secband {
@@ -209,8 +211,9 @@ const EN: typeof ES = {
     .node small { font-size: 0.6rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
+    /* it travels below the line, so it doesn't cover the node it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 4;
+      position: absolute; transform: translate(-50%, -50%); margin-top: 54px; z-index: 4;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text); white-space: nowrap;
     }
@@ -224,9 +227,9 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.6rem; font-style: italic; padding-top: 8px; line-height: 1.55; }
     .tfoot ::ng-deep b { color: var(--text-dim); }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
+    @media (max-width: 640px) {
+      .node { width: max-content; min-width: 0; max-width: 132px; }
+      .secband { margin-top: -12px; }
     }
   `,
 })

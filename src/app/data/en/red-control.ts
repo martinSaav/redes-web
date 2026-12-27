@@ -21,16 +21,16 @@ export const RED_CONTROL: Section = {
 <h4>Distance-Vector (Bellman-Ford)</h4>
 <p>Each router knows <strong>ONLY its direct neighbors</strong> and the distance vector they report. With that it updates its estimates:</p>
 <p><span class="formula">d_x(y) = min_v ( c(x,v) + d_v(y) )</span></p>
-<p>which reads: "my cost to <em>y</em> is the minimum, trying each neighbor <em>v</em>, of <em>(what it costs me to reach v)</em> + <em>(what v says it costs to reach y)</em>". If the result improves, it updates and <strong>tells its neighbors</strong>.</p>
+<p>which reads: "my cost to <em>y</em> is the minimum, trying each neighbor <em>v</em>, of <em>(what it costs me to reach v)</em> + <em>(what v says it costs to reach y)</em>". If the result <strong>changes</strong>, for better or worse, it updates and <strong>tells its neighbors</strong>.</p>
 <p>The three properties that define it: it is <strong>iterative</strong> (repeated until nobody changes anything), <strong>asynchronous</strong> (nobody waits for anybody, there's no common clock) and <strong>distributed</strong> (no node has the full picture). <strong>No router knows the topology</strong>: it only knows, for each destination, how much it costs and which neighbor to go out through.</p>
 <h4>"Good news travels fast; bad news, slowly"</h4>
 <p>The phrase sums up DV's asymmetric behavior. If a link <strong>improves</strong>, the news spreads in a few exchanges. If a link <strong>goes down</strong>, <strong>count-to-infinity</strong> may start: a loop in which two routers each believe the other is the path to an unreachable destination and costs go up <strong>one by one</strong>, very slowly, until it's considered infinite.</p>
-<p>The classic mitigation is <strong>poisoned reverse</strong>: "if I route to <em>x</em> through you, I tell you my distance to <em>x</em> is <strong>∞</strong>", so the neighbor will never try to send me traffic back. <strong>It solves 2-node loops, but NOT those of 3 or more</strong> (it's in the next topic's diagram).</p>
+<p>The classic mitigation is <strong>poisoned reverse</strong>: "if I route to <em>x</em> through you, I tell you my distance to <em>x</em> is <strong>∞</strong>", so the neighbor will never try to send me traffic back. <strong>It solves 2-node loops, but NOT those of 3 or more</strong> (it's in the count-to-infinity diagram, under "Bad news").</p>
 <h4>The comparison (this is what's asked)</h4>
 <ul>
 <li><strong>Messages</strong>: LS sends <strong>more</strong> (a network-wide flood for each link change) · DV sends <strong>fewer</strong> and <strong>only to neighbors</strong>, but may need many rounds.</li>
 <li><strong>Convergence speed</strong>: LS converges <strong>quickly and predictably</strong> · DV may converge <strong>very slowly</strong> (count-to-infinity).</li>
-<li><strong>Robustness to failures</strong>: the most important difference: in <strong>LS</strong>, if a router computes wrongly or lies, <strong>it only ruins its own table</strong>, because each one computes on its own over the shared map. In <strong>DV</strong>, an error <strong>PROPAGATES</strong>: what one router reports wrongly is used by its neighbors to compute, and they pass it on to theirs.</li>
+<li><strong>Robustness to failures</strong>: the most important difference: in <strong>LS</strong>, if a router <strong>computes wrongly</strong>, <strong>it only ruins its own table</strong>, because each one computes on its own over the shared map. If it <strong>advertises a false cost</strong> for one of its links, that does reach everyone, but it can only lie about <strong>its own links</strong>. In <strong>DV</strong> it can advertise a false path to <strong>any destination</strong>, and the error <strong>PROPAGATES</strong>: what one router reports wrongly is used by its neighbors to compute, and they pass it on to theirs.</li>
 <li><strong>Memory</strong>: LS stores <strong>the whole topology</strong> · DV only its vector and its neighbors'.</li>
 </ul>
 <p>In practice: <strong>OSPF is link-state</strong> and <strong>RIP is distance-vector</strong>. <strong>BGP</strong> is a DV variant (path-vector: instead of a distance, it reports the <strong>full path</strong> of ASes, which lets it detect loops instantly instead of suffering count-to-infinity).</p>`,
@@ -43,15 +43,15 @@ export const RED_CONTROL: Section = {
 
 <p><strong>What is a "distance vector"?</strong> It's the row of costs a router estimates to each destination. x's is written <span class="formula">D<sub>x</sub> = [ D<sub>x</sub>(x), D<sub>x</sub>(y), D<sub>x</sub>(z) ]</span>, where <strong>D<sub>x</sub>(z)</strong> reads "the best cost x currently believes it takes to reach z". Each router has its own vector: it's its row in the diagram.</p>
 
-<p class="reading"><strong>How to read each table in the diagram:</strong></p>
+<p><strong>How to read each table in the diagram:</strong></p>
 <ul>
 <li>There's <strong>one table per router</strong> (one for x, one for y, one for z): it represents what <em>that</em> router believes it knows right now.</li>
 <li>The <code>to →</code> row lists the <strong>destinations</strong> (x, y, z). The <code>cost</code> row is the minimum cost it currently estimates to each destination.</li>
 <li><strong>0</strong> is the cost to itself; <strong>∞</strong> means "I don't know how to get there yet".</li>
-<li>A cell <strong style="color:var(--st-act-fg)">highlighted in blue</strong> is a value that <strong>changed (improved) in that round</strong>. The blue dot traveling along the links is a router sending its vector to its neighbors.</li>
+<li>A cell <strong class="hl">highlighted in blue</strong> is a value that <strong>changed (improved) in that round</strong>. The blue dot traveling along the links is a router sending its vector to its neighbors.</li>
 </ul>
 
-<p><strong>How it progresses (Bellman-Ford):</strong> in each round, each router receives its neighbors' vectors and recomputes each destination with <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span>: that is, "the minimum, trying each neighbor <em>w</em>, of <em>(what it costs me to reach w)</em> + <em>(what w says it costs to reach the destination)</em>". If the result improves on what it had, it updates it and notifies its neighbors again. It's <strong>iterative, asynchronous and distributed</strong>, and it <strong>converges</strong> when a whole round changes no cell. It's the engine of <strong>RIP</strong>.</p>
+<p><strong>How it progresses (Bellman-Ford):</strong> in each round, each router receives its neighbors' vectors and recomputes each destination with <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span>: that is, "the minimum, trying each neighbor <em>w</em>, of <em>(what it costs me to reach w)</em> + <em>(what w says it costs to reach the destination)</em>". If the result <strong>changes</strong>, for better or worse, it updates it and notifies its neighbors again. It's <strong>iterative, asynchronous and distributed</strong>, and it <strong>converges</strong> when a whole round changes no cell. It's the engine of <strong>RIP</strong>.</p>
 
 <p>Look at the star case: x believes reaching z costs it <strong>7</strong> (its direct link). But when y tells it that <em>it</em> reaches z for only <strong>1</strong>, x discovers the shortcut x→y→z = 2+1 = <strong>3</strong>, which is &lt; 7 and so overwrites the 7. That, in one cell, is the whole idea of distance-vector.</p>`,
     },
@@ -86,7 +86,7 @@ export const RED_CONTROL: Section = {
 <li><strong>Scale</strong>: there are <em>hundreds of millions</em> of routers. No link-state could flood such a topology, no table could store it and no Dijkstra could compute it. Besides, routing traffic alone would <strong>choke</strong> the links.</li>
 <li><strong>Administrative autonomy</strong>: each organization wants to <strong>control its own network</strong>, decide its metrics, and above all <strong>not publish its internal topology</strong> nor let a third party decide how routing works inside it.</li>
 </ul>
-<p>The solution is <strong>hierarchy</strong>: the Internet is organized into <strong>Autonomous Systems (AS)</strong>. Sets of routers under <strong>the same technical administration</strong>, identified by a globally unique number (<strong>ASN</strong>) assigned by IANA. An ISP, a large university or Google are each one or several ASes.</p>
+<p>The solution is <strong>hierarchy</strong>: the Internet is organized into <strong>Autonomous Systems (AS)</strong>. Sets of routers under <strong>the same technical administration</strong>, identified by a globally unique number (<strong>ASN</strong>) assigned by the regional registries, just like IPs. An ISP, a large university or Google are each one or several ASes.</p>
 <p>And with that the routing problem <strong>splits in two</strong>, with protocols of completely different nature:</p>
 <ul>
 <li><strong>Intra-AS (IGP)</strong>: how routing works <strong>inside</strong> an AS. The goal is <strong>purely technical</strong>: minimize cost, optimize performance. Since there's a single owner, everyone can be trusted and the full topology shared. Protocols: <strong>OSPF</strong>, RIP, IS-IS.</li>
@@ -100,7 +100,7 @@ export const RED_CONTROL: Section = {
       html: `
 <p><strong>OSPF</strong> is the <strong>link-state</strong> IGP: each router broadcasts its links in an <strong>LSA</strong> by <strong>reliable flooding</strong> to the whole area, and runs <strong>Dijkstra</strong> over the complete map. Configurable costs (1 everywhere = minimum hops; or inversely proportional to bandwidth).</p>
 <p><strong>OSPF's table is the LSDB (Link-State Database)</strong>: the panel in the diagram. Unlike RIP (which exchanges <em>already-computed distances</em>), OSPF exchanges <strong>the raw map</strong>: each <strong>LSA</strong> is a row saying "router X is connected to these neighbors with these costs". Flooding makes <strong>all 6 routers end up with the SAME LSDB</strong>. Only then does each one run <strong>Dijkstra</strong> locally over that map and build <em>its</em> forwarding table (destination → next hop). The full pipeline is: <span class="formula">LSA → flooding → identical LSDB everywhere → Dijkstra → forwarding table</span>.</p>
-<span class="tip">That's why a "lying" router in OSPF only ruins its own table (each one computes alone, with the shared map), whereas in RIP/DV an error <strong>propagates</strong> through the vectors. OSPF's price: it sends more messages and stores more state (the whole LSDB).</span>
+<span class="tip">That's why in OSPF a router that <strong>computes wrongly</strong> only ruins its own table (each one computes alone, with the shared map), whereas in RIP/DV that error <strong>propagates</strong> through the vectors. Careful: if it <strong>advertises a false cost</strong> for its links, flooding takes it to everyone and they all compute with it. OSPF's price: it sends more messages and stores more state (the whole LSDB).</span>
 <p>Industrial extras: LSA <strong>authentication</strong> (so a rogue router can't inject routes), <strong>ECMP</strong> (equal-cost paths shared) and an <strong>area hierarchy</strong>: areas that run their own link-state, interconnected by a <strong>backbone (area 0)</strong> through <em>area border routers</em>. That way flooding and computation stay contained per area and OSPF scales to huge ASes.</p>`,
     },
     {
@@ -132,7 +132,7 @@ export const RED_CONTROL: Section = {
 <li><strong>NEXT-HOP</strong>: the IP of the entry into the first AS on the path. The anchor with intra-AS routing.</li>
 </ul>
 <p><strong>Route selection (the order is asked)</strong>: 1) <strong>local preference</strong> (the administrator's policy: overrides everything), 2) <strong>shortest AS-PATH</strong>, 3) <strong>hot-potato</strong> (closest NEXT-HOP according to MY IGP: "get the packet off your hands right away"), 4) tie-break by identifiers.</p>
-<p class="reading"><strong>How to read the diagram's route table</strong>: these are the candidate routes AS1 has to 138.16/16, one per row:</p>
+<p><strong>How to read the diagram's route table</strong>: these are the candidate routes AS1 has to 138.16/16, one per row:</p>
 <ul>
 <li><strong>via</strong>: through which <em>neighbor AS</em> the route goes (AS2 or AS3). It's the first ASN in the AS-PATH.</li>
 <li><strong>AS-PATH</strong>: the sequence of ASes to the destination. Here both routes are 2 ASes long → <strong>they tie</strong>, and that's why the decision falls to hot-potato.</li>
@@ -153,7 +153,7 @@ export const RED_CONTROL: Section = {
 <span class="warn">Keep the two directions apart, they get mixed up: <strong>announcements</strong> travel <em>from</em> the prefix owner <em>to</em> the rest; <strong>traffic</strong> then travels <strong>the opposite way</strong>, following the path the announcements left marked. Announcing a prefix means saying "<strong>this is the way to reach me</strong>".</span>
 <h4>What the AS-PATH is for</h4>
 <ul>
-<li><strong>Loop detection</strong>: its main function. If an AS receives a route and <strong>sees its own ASN</strong> in the path, it knows accepting it would create a loop and <strong>discards it instantly</strong>. This is what makes BGP a <strong>path-vector</strong> and not a plain distance-vector: since it knows <em>the full path</em> and not just a distance, <strong>it doesn't suffer count-to-infinity</strong>. And as a bonus, IP doesn't need TTL to avoid loops at the AS level.</li>
+<li><strong>Loop detection</strong>: its main function. If an AS receives a route and <strong>sees its own ASN</strong> in the path, it knows accepting it would create a loop and <strong>discards it instantly</strong>. This is what makes BGP a <strong>path-vector</strong> and not a plain distance-vector: since it knows <em>the full path</em> and not just a distance, <strong>it doesn't suffer count-to-infinity</strong>. IP's TTL is still needed: while BGP converges there can be short-lived loops.</li>
 <li><strong>Tie-break metric</strong>: fewer ASes ≈ better, though it's a <strong>coarse</strong> measure: an AS may be a small university or a continental carrier, and in the AS-PATH both <strong>count as 1</strong>. That's why the shortest AS-PATH <strong>doesn't mean the physically shortest or fastest path</strong>.</li>
 </ul>
 <p>In fact, an AS can do <strong>AS-PATH prepending</strong>: repeat its own ASN several times so its route <strong>looks longer</strong> and thus <strong>discourage</strong> incoming traffic over that link. It's traffic engineering done by "lying" about the metric.</p>
@@ -176,7 +176,7 @@ export const RED_CONTROL: Section = {
 <p>Each message carries a <strong>type</strong> and a <strong>code</strong>, and (key) <strong>a copy of the IP header and the first 8 bytes of the datagram that caused the error</strong>, so the sender can identify <em>which</em> packet it's being told about.</p>
 <h4>The messages to know</h4>
 <ul>
-<li><strong>Echo request / reply</strong> (types <strong>8 / 0</strong>): that's <code>ping</code>. It's the only pair that <strong>doesn't report an error</strong>: it's used to test reachability and measure RTT.</li>
+<li><strong>Echo request / reply</strong> (types <strong>8 / 0</strong>): that's <code>ping</code>. It's the best-known pair among those that <strong>don't report an error</strong>: it's used to test reachability and measure RTT.</li>
 <li><strong>Destination Unreachable</strong> (type <strong>3</strong>), with various <em>codes</em>: network unreachable, host unreachable, protocol unreachable and <strong>port unreachable</strong>. The last one is generated by <strong>the destination host</strong> when a <strong>UDP datagram arrives at a port with no process listening</strong>: exactly what traceroute exploits to know it reached the end.</li>
 <li><strong>Time Exceeded</strong> (type <strong>11</strong>): sent by a <strong>router</strong> when the <strong>TTL reaches 0</strong>. It's the basis of traceroute.</li>
 </ul>
@@ -208,7 +208,7 @@ export const RED_CONTROL: Section = {
 <li>The controller sends <strong>flow-mods</strong> to the affected switches.</li>
 </ol>
 <p>What in the traditional model requires <strong>a thousand routers to flood LSAs and negotiate</strong> until they converge is done here by <strong>a program that already has all the information</strong>.</p>
-<span class="tip">The connection with the rest of the chapter: SDN is the <strong>data plane / control plane separation taken to the extreme</strong>. The "routing processor" we saw <em>inside</em> the router is taken <strong>outside the box</strong>. And <strong>generalized forwarding</strong> (match + action) is precisely the data model that lets the same box be a router, switch, firewall or NAT depending on the rules installed on it.</span>
+<span class="tip">The connection with the rest of the chapter: SDN is the <strong>data plane / control plane separation taken to the extreme</strong>. The route computation that the routing processor did <em>inside</em> the router moves <strong>outside the box</strong>, to the controller. And <strong>generalized forwarding</strong> (match + action) is precisely the data model that lets the same box be a router, switch, firewall or NAT depending on the rules installed on it.</span>
 <p><strong>In practice (TP2)</strong>: <strong>mininet</strong> emulates a complete network (hosts, OpenFlow switches and links) inside a single machine, and <strong>POX</strong> is an SDN controller written in Python. With the two you can program in one afternoon what would take hardware in a real network: the controller receives <em>packet-in</em>s from the emulated switches and installs rules with <em>flow-mod</em>, exactly the cycle in the diagram.</p>
 <p>Real <strong>controllers</strong>: <strong>OpenDaylight</strong> and <strong>ONOS</strong>. <strong>The tensions</strong>, worth mentioning: the controller is a <strong>critical point</strong> (it must be replicated, and that brings consistency problems between replicas), the <strong>loop latency</strong> switch↔controller matters (which is why whatever can be handled is handled with pre-installed rules rather than asking each time), and at larger scale <strong>several controllers must be federated</strong>, which brings back, at another level, the distributed problem it was meant to avoid.</p>`,
     },

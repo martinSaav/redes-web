@@ -195,9 +195,14 @@ const EN: typeof ES = {
     .eq b { color: var(--text-dim); }
     .eq.orth { color: var(--st-ok-fg); border-color: var(--st-ok); }
 
+    /* on a phone the names go on top, and the two slots keep their columns */
     @media (max-width: 640px) {
-      .row, .slots { grid-template-columns: 1fr; gap: 4px; }
-      .slots { display: none; }
+      .row, .slots { grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+      .rl { grid-column: 1 / -1; }
+      .slots span:first-child { display: none; }
+      .chips { gap: 1px; }
+      .chips i { font-size: 0.62rem; }
+      .res small { display: block; margin: 0; }
     }
   `,
 })

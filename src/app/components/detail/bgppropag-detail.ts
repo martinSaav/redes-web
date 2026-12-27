@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 type As = 'AS1' | 'AS2' | 'AS3' | 'AS4';
 
@@ -11,7 +12,6 @@ interface Card {
   from: As;
   to: As;
   path: As[]; // AS-PATH que viaja
-  reject?: boolean;
 }
 interface Learn {
   as: As;
@@ -65,8 +65,8 @@ const STEPS: PStep[] = [
     msg: '4. <strong>AS1 elige</strong>. Con igual local-preference, gana el <strong>AS-PATH más corto</strong>: <strong>[AS3, AS4]</strong> (2 saltos) le gana a [AS2, AS3, AS4] (3 saltos). Instala la ruta vía AS3.',
   },
   {
-    cards: [{ from: 'AS1', to: 'AS2', path: ['AS1', 'AS3', 'AS4'] }], static: false, rejectAt: 'AS2',
-    msg: '5. <strong>Detección de loops</strong>: si AS1 reanunciara [AS1, AS3, AS4] y esa ruta volviera hacia AS3, AS3 <strong>vería su propio ASN en el AS-PATH → la DESCARTA</strong>. Así el AS-PATH evita bucles de ruteo sin necesidad de TTL.',
+    cards: [{ from: 'AS1', to: 'AS3', path: ['AS1', 'AS3', 'AS4'] }], static: false, rejectAt: 'AS3',
+    msg: '5. <strong>Detección de loops</strong>: si AS1 reanunciara [AS1, AS3, AS4] y esa ruta volviera hacia AS3, AS3 <strong>vería su propio ASN en el AS-PATH → la DESCARTA</strong>. Así el AS-PATH evita que se instale una ruta con bucle.',
   },
 ];
 
@@ -74,7 +74,7 @@ const ES = {
   ...COMMON_ES,
   title: 'BGP: propagación del anuncio y el AS-PATH creciendo',
   caption: 'Un prefijo viajando entre ASes: cada frontera prepende un ASN, y el AS-PATH corto gana.',
-  tableHead: 'Mejor ruta a 138.16/16 por AS',
+  tableHead: 'Rutas aprendidas a 138.16/16',
   via: 'vía',
   empty: '(nadie aprendió el prefijo todavía)',
   viaHint: '<b>vía</b> = AS vecino (próximo salto) por el que se llega: el 1er ASN del AS-PATH. Mismo sentido que en el otro diagrama de BGP.',
@@ -94,7 +94,7 @@ const EN: typeof ES = {
   ...COMMON_EN,
   title: 'BGP: advertisement propagation and the growing AS-PATH',
   caption: 'A prefix traveling between ASes: each border prepends an ASN, and the shortest AS-PATH wins.',
-  tableHead: 'Best route to 138.16/16 per AS',
+  tableHead: 'Routes learned to 138.16/16',
   via: 'via',
   empty: '(nobody has learned the prefix yet)',
   viaHint: '<b>via</b> = the neighbor AS (next hop) it is reached through: the 1st ASN of the AS-PATH. Same meaning as in the other BGP diagram.',
@@ -111,7 +111,7 @@ const EN: typeof ES = {
     '2. AS3 <strong>PREPENDS its ASN</strong> → AS-PATH = <strong>[AS3, AS4]</strong> and re-advertises it to AS2 and AS1. The AS-PATH grows by one ASN for every border it crosses.',
     '3. AS2 also re-advertises its route to AS1, now with AS-PATH = <strong>[AS2, AS3, AS4]</strong> (longer). <strong>AS1 now has TWO routes</strong> to the same prefix.',
     '4. <strong>AS1 chooses</strong>. With equal local-preference, the <strong>shortest AS-PATH</strong> wins: <strong>[AS3, AS4]</strong> (2 hops) beats [AS2, AS3, AS4] (3 hops). It installs the route via AS3.',
-    '5. <strong>Loop detection</strong>: if AS1 re-advertised [AS1, AS3, AS4] and that route came back to AS3, AS3 <strong>would see its own ASN in the AS-PATH → it DISCARDS it</strong>. That way the AS-PATH prevents routing loops without needing a TTL.',
+    '5. <strong>Loop detection</strong>: if AS1 re-advertised [AS1, AS3, AS4] and that route came back to AS3, AS3 <strong>would see its own ASN in the AS-PATH → it DISCARDS it</strong>. That way the AS-PATH prevents a route with a loop from being installed.',
   ],
   done: '<strong>That’s how a prefix propagates through BGP</strong>: the AS-PATH grows by one ASN per border, it is used to <strong>detect loops</strong> (is my ASN already there? discard) and as a tie-breaking metric (fewer ASes ≈ better). Remember: BGP chooses by <strong>business policies</strong>, not by the short physical path.',
   idle: 'Press Play: follow the AS-PATH growing hop by hop and watch each AS’s route table fill up.',
@@ -120,7 +120,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-bgppropag-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -133,7 +133,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (l of links; track l[0] + l[1]) {
@@ -153,7 +153,7 @@ const EN: typeof ES = {
           }
 
           @for (c of cards(); track $index) {
-            <div class="card" [class.reject]="c.reject" [style.left.%]="c.x" [style.top.%]="c.y">
+            <div appKeepInside class="card" [class.reject]="c.reject" [style.left.%]="c.x" [style.top.%]="c.y">
               <span class="cpfx">138.16/16</span>
               <span class="cpath">[{{ c.path.join(' ') }}]</span>
               @if (c.reject) { <span class="cx">loop</span> }
@@ -165,7 +165,7 @@ const EN: typeof ES = {
           <div class="tbl">
             <div class="thead">{{ t().tableHead }}</div>
             <div class="trow th"><span>AS</span><span>AS-PATH</span><span>{{ t().via }}</span></div>
-            @for (r of routeRows(); track r.as) {
+            @for (r of routeRows(); track r.as + r.via) {
               <div class="trow" [class.win]="r.win">
                 <span class="ra">{{ r.as }}</span>
                 <span class="rp">[{{ r.path.join(' ') }}]</span>
@@ -180,7 +180,7 @@ const EN: typeof ES = {
           <div class="dec" [class.on]="decideAt()">
             <div class="dhead">{{ t().decHead }}</div>
             @for (d of t().decision; track $index; let i = $index) {
-              <div class="dline" [class.hot]="i === 1"><b>{{ i + 1 }}.</b> {{ d }}</div>
+              <div class="dline" [class.hot]="i === 1 && !!decideAt()"><b>{{ i + 1 }}.</b> {{ d }}</div>
             }
           </div>
         </div>
@@ -193,7 +193,7 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 300px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
     .asn { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 10px; padding: 7px 12px; min-width: 74px; transition: border-color 0.3s, background 0.3s; }
     .asn strong { font-size: 0.82rem; color: var(--text); } .asn small { font-size: 0.6rem; color: var(--text); font-family: Consolas, monospace; }
@@ -201,7 +201,7 @@ const EN: typeof ES = {
     .asn.decide { border-color: var(--st-act); background: var(--st-act-bg); }
     .asn.reject { border-color: var(--st-dead); background: var(--st-dead-bg); }
 
-    .card { position: absolute; transform: translate(-50%,-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 9px; }
+    .card { position: absolute; transform: translateX(-50%); z-index: 4; margin-top: 29px; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 9px; }
     .card.reject { border-color: var(--st-dead); border-style: dashed; }
     .cpfx { font-family: Consolas, monospace; font-size: 0.6rem; color: var(--text-dim); }
     .cpath { font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 800; color: var(--st-act-fg); white-space: nowrap; } .card.reject .cpath { color: var(--st-dead-fg); }
@@ -223,8 +223,6 @@ const EN: typeof ES = {
     .dhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 6px; }
     .dline { font-size: 0.68rem; color: var(--text); line-height: 1.6; } .dline b { color: var(--text-dim); }
     .dline.hot { color: var(--st-act-fg); } .dline.hot b { color: var(--st-act-fg); }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class BgppropagDetail extends SteppedAnim implements OnDestroy {
@@ -250,7 +248,7 @@ export class BgppropagDetail extends SteppedAnim implements OnDestroy {
     const p = this.ease(this.progress());
     return STEPS[i].cards.map((c) => ({
       path: c.path,
-      reject: c.reject,
+      reject: this.rejectAt() === c.to,
       x: POS[c.from].x + (POS[c.to].x - POS[c.from].x) * p,
       y: POS[c.from].y + (POS[c.to].y - POS[c.from].y) * p,
     }));
@@ -267,25 +265,25 @@ export class BgppropagDetail extends SteppedAnim implements OnDestroy {
     return STEPS[i].rejectAt && this.progress() >= 0.9 ? STEPS[i].rejectAt! : null;
   }
 
-  /** ruta elegida por cada AS, según lo aprendido hasta el paso actual */
+  /** rutas que aprendió cada AS hasta el paso actual; `win` marca la que elige AS1 */
   readonly routeRows = computed(() => {
     const i = this.index();
     if (i < 0) return [] as { as: As; path: As[]; via: As; win: boolean }[];
     const upto = this.finished() ? STEPS.length - 1 : i;
-    const best: Partial<Record<As, { path: As[]; via: As }>> = {};
+    const learned: { as: As; path: As[]; via: As }[] = [];
     for (let s = 0; s <= upto; s++) {
       const reached = this.finished() || s < i || (s === i && this.progress() >= 0.9);
       if (!reached) continue;
-      for (const l of STEPS[s].learn ?? []) {
-        const prev = best[l.as];
-        // elige el AS-PATH más corto (desempate: el que llega primero)
-        if (!prev || l.path.length < prev.path.length) best[l.as] = { path: l.path, via: l.via };
-      }
+      learned.push(...(STEPS[s].learn ?? []));
     }
-    const decided = this.decideAt() === 'AS1' || this.finished();
-    return (['AS3', 'AS2', 'AS1'] as As[])
-      .filter((as) => best[as])
-      .map((as) => ({ as, path: best[as]!.path, via: best[as]!.via, win: as === 'AS1' && decided }));
+    const decided = upto >= STEPS.findIndex((s) => s.decideAt === 'AS1');
+    // gana el AS-PATH más corto
+    const shortest = Math.min(...learned.filter((l) => l.as === 'AS1').map((l) => l.path.length));
+    return (['AS3', 'AS2', 'AS1'] as As[]).flatMap((as) =>
+      learned
+        .filter((l) => l.as === as)
+        .map((l) => ({ as, path: l.path, via: l.via, win: decided && as === 'AS1' && l.path.length === shortest })),
+    );
   });
 
   readonly statusMsg = computed(() => {

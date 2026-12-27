@@ -30,7 +30,7 @@ export const WIRELESS: Section = {
 <p><strong>CDMA</strong> (Code Division Multiple Access) is a <strong>channel partitioning</strong> protocol, like TDMA and FDMA. But instead of dividing <em>time</em> or <em>frequency</em>, it divides the <strong>code space</strong>: everyone transmits <strong>at the same time and in the same band</strong>, and each sender uses a different code. It was widely used in cellular networks (3G) and wireless LANs.</p>
 <h4>Encoding (eq. 7.1)</h4>
 <p>Each data bit <strong>d<sub>i</sub></strong> (representing 0 as <strong>−1</strong>) is multiplied by a <strong>code of M ±1 values</strong>, the <em>chips</em>. The code changes much faster than the data: that's the <strong>chipping rate</strong>. In the book's example M = 8 and the code is (1, 1, 1, −1, 1, −1, −1, −1):</p>
-<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span> &nbsp;: chip m of bit i.</p>
+<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span>: chip m of bit i.</p>
 <h4>Decoding (eq. 7.2)</h4>
 <p>The receiver multiplies what it receives by <strong>the same code</strong>, adds up the M products and divides by M: <span class="formula">d<sub>i</sub> = (1/M) · Σ<sub>m</sub> Z<sub>i,m</sub> · c<sub>m</sub></span>. Since c<sub>m</sub> · c<sub>m</sub> = 1 on every chip, the sum comes to exactly <strong>±M</strong> and the bit is recovered.</p>
 <h4>Several senders at once (eq. 7.3)</h4>
@@ -62,7 +62,7 @@ export const WIRELESS: Section = {
 <li><strong>The hidden terminal.</strong> Even if you could listen, <strong>the collision doesn't happen where you are</strong>: it happens <strong>at the receiver</strong>. And since radio range is limited, two senders may not hear each other and still spoil each other's signal at the AP.</li>
 </ol>
 <h4>The hidden terminal, concretely</h4>
-<p><strong>A and C reach the AP, but NOT each other</strong> (their coverage circles don't touch). Both listen to the channel, both find it free (and they're right, <em>from where they are</em>), both transmit, and the signals <strong>overlap at the AP</strong>. Both frames are lost and <strong>neither of them notices</strong>. <em>Carrier sense</em> fails because each one measures the channel <strong>at its own location</strong>, not at the receiver's.</p>
+<p><strong>A and C reach the AP, but NOT each other</strong> (neither is inside the other's coverage). Both listen to the channel, both find it free (and they're right, <em>from where they are</em>), both transmit, and the signals <strong>overlap at the AP</strong>. Both frames are lost and <strong>neither of them notices</strong>. <em>Carrier sense</em> fails because each one measures the channel <strong>at its own location</strong>, not at the receiver's.</p>
 <span class="warn">There's also the <strong>reverse</strong> problem, the <strong>exposed terminal</strong>: a station hears someone else's transmission and <strong>stays quiet unnecessarily</strong>, even though its own destination was out of reach of that interference and it could have transmitted without bothering anyone. One causes <strong>undetected collisions</strong>; the other, <strong>wasted capacity</strong>.</span>
 <h4>802.11's two answers</h4>
 <ul>
@@ -84,14 +84,14 @@ export const WIRELESS: Section = {
       html: `
 <p>The full protocol, with the timings that are asked:</p>
 <ol>
-<li><strong>Carrier sense</strong>: if the channel is <strong>busy</strong>, wait (don't interrupt).</li>
+<li><strong>Carrier sense</strong>: if the channel is <strong>idle</strong>, wait a <strong>DIFS</strong> and transmit straight away (step 4). If it is <strong>busy</strong>, wait (don't interrupt).</li>
 <li>When it frees up, wait a <strong>DIFS</strong> with the channel idle.</li>
-<li>Pick a <strong>random backoff</strong> and count it down one slot at a time. <strong>Even if the channel is free, you still wait</strong>: that randomness is what <em>prevents</em> two stations that were both waiting from starting together.</li>
-<li>On reaching <strong>0</strong>, transmit the <strong>whole</strong> frame (it can't abort: it doesn't detect collisions).</li>
+<li>Pick a <strong>random backoff</strong> and count it down one slot at a time. <strong>Even if the channel is free by now, you still wait</strong>: that randomness makes it <em>unlikely</em> that two stations that were both waiting start together.</li>
+<li>On reaching <strong>0</strong>, transmit the <strong>whole</strong> frame (it can't abort: it doesn't detect collisions). If the ACK doesn't arrive, it goes back to the backoff with a larger window.</li>
 <li>The receiver waits a <strong>SIFS</strong> and sends the <strong>ACK</strong>.</li>
 </ol>
 <span class="warn">👉 <strong>The two most-asked details.</strong><br>
-<strong>(1) The backoff FREEZES, it doesn't restart.</strong> If someone takes the channel while you're counting, the counter <strong>is kept</strong> at the value it had and resumes after the next DIFS. In Ethernet (CSMA/CD) it's drawn again. Freezing it gives <strong>fairness</strong>: whoever already waited a long time doesn't go back to the end of the line.<br>
+<strong>(1) The backoff FREEZES, it doesn't restart.</strong> If someone takes the channel while you're counting, the counter <strong>is kept</strong> at the value it had and resumes after the next DIFS. In Ethernet (CSMA/CD) the wait <strong>keeps running</strong> even if the channel gets busy, and a new K is drawn only after <strong>another collision</strong>. Freezing it gives <strong>fairness</strong>: whoever already waited a long time doesn't go back to the end of the line.<br>
 <strong>(2) SIFS &lt; DIFS, and that's on purpose.</strong> Since the ACK waits only a SIFS and anyone else has to wait a (longer) DIFS, <strong>the ACK always goes first</strong>: nobody can step on it. It's priority implemented with timing.</span>
 <p>If the <strong>ACK doesn't arrive</strong>, a collision is assumed: the <strong>contention window is doubled</strong> (exponential backoff, just like Ethernet) and it retries.</p>`,
     },
@@ -201,7 +201,7 @@ export const WIRELESS: Section = {
 <li><strong>MME</strong> (Mobility Management Entity): the <strong>control plane</strong>. It authenticates the user by querying the <strong>HSS</strong>, manages mobility and sets up the session's tunnels (<em>bearers</em>). <strong>It doesn't touch user data</strong>: it's pure signaling.</li>
 <li><strong>HSS</strong> (Home Subscriber Server): the subscriber database: who you are, what plan you have, your authentication keys.</li>
 <li><strong>S-GW</strong> (Serving Gateway): the <strong>anchor</strong> of the data plane. It's the fixed point that <strong>survives handovers</strong>: the base station changes, but the S-GW stays the same, and that's why the session doesn't drop.</li>
-<li><strong>PDN-GW</strong> (Packet Data Network Gateway): the edge towards the Internet: it assigns the device's IP, acts as gateway and applies policies/billing.</li>
+<li><strong>PDN-GW</strong> (Packet Data Network Gateway): the edge towards the Internet. It assigns the device's IP, acts as gateway and applies policies/billing.</li>
 </ul>
 <h4>Mobility in 4G/5G: the 4 steps (§7.6.1, Fig. 7.28)</h4>
 <p>The book's scenario: a passenger with a phone enters a <strong>visited</strong> network, starts watching a video and moves from one cell to another.</p>

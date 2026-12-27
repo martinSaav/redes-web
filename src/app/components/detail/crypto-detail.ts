@@ -40,7 +40,7 @@ const SIM: CStep[] = [
   },
   {
     msg: '<strong>El problema difícil: distribuir la clave.</strong> ¿Cómo le hacés llegar K a Bob si nunca lo viste? Si la mandás por el mismo canal, Trudy la agarra. Y con <strong>N usuarios</strong> hacen falta <strong>N(N−1)/2</strong> claves distintas: no escala.',
-    alice: ['K'], bob: ['K'], wire: { text: 'K … ¿cómo?', kind: 'key', dir: 'ab' }, trudy: '¡se roba la clave!', danger: true,
+    alice: ['K'], bob: [], wire: { text: 'K … ¿cómo?', kind: 'key', dir: 'ab' }, trudy: '¡se roba la clave!', danger: true,
   },
 ];
 
@@ -59,11 +59,11 @@ const ASIM: CStep[] = [
   },
   {
     msg: 'Solo Bob puede abrirlo, con <strong>su clave privada</strong>: <span class="f">m = priv-B(c)</span>. Trudy tiene la pública y aun así no puede.',
-    alice: ['pub-B'], bob: ['priv-B', 'm'], trudy: 'no puede abrir',
+    alice: ['pub-B'], bob: ['pub-B', 'priv-B', 'm'], trudy: 'no puede abrir',
   },
   {
     msg: '<strong>Resuelve la distribución de claves</strong> y con <strong>N usuarios</strong> solo hacen falta <strong>2N</strong> claves. Pero es <strong>MUY LENTA</strong> (~1000× más que AES): cifrar un video entero con RSA sería inviable.',
-    alice: ['pub-B'], bob: ['priv-B', 'm'], danger: true,
+    alice: ['pub-B'], bob: ['pub-B', 'priv-B', 'm'],
   },
 ];
 
@@ -82,15 +82,15 @@ const HIB: CStep[] = [
   },
   {
     msg: '3. Bob la abre con su <strong>privada</strong> y recupera Ks. <strong>Ahora los dos comparten una clave simétrica</strong>, y Trudy, que vio todo pasar, <strong>no la tiene</strong>.',
-    alice: ['Ks'], bob: ['Ks'], trudy: 'vio pasar algo cifrado',
+    alice: ['Ks'], bob: ['pub-B', 'priv-B', 'Ks'], trudy: 'vio pasar algo cifrado',
   },
   {
     msg: '4. De acá en más, <strong>todo el tráfico va con AES usando Ks</strong>: rápido y seguro. Los datos van y vienen a máxima velocidad.',
-    alice: ['Ks'], bob: ['Ks'], wire: { text: 'AES-Ks(datos)', kind: 'cipher', dir: 'ab' }, bulk: true,
+    alice: ['Ks'], bob: ['pub-B', 'priv-B', 'Ks'], wire: { text: 'AES-Ks(datos)', kind: 'cipher', dir: 'ab' }, bulk: true,
   },
   {
-    msg: '<strong>Esto es exactamente lo que hace TLS/HTTPS</strong> cada vez que entrás a una web. Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong>. Sin eso, MITM.',
-    alice: ['Ks'], bob: ['Ks'], bulk: true,
+    msg: '<strong>Es el esquema de TLS/HTTPS</strong> cada vez que entrás a una web (TLS 1.3 acuerda Ks con Diffie-Hellman en vez de mandarla cifrada). Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong>. Sin eso, MITM.',
+    alice: ['Ks'], bob: ['pub-B', 'priv-B', 'Ks'], bulk: true,
   },
 ];
 
@@ -172,7 +172,7 @@ const EN: typeof ES = {
     '2. She encrypts <strong>that small key</strong> with <strong>Bob’s public key</strong> and sends it to him. Since Ks is short, the cost of asymmetric crypto <strong>is paid only ONCE</strong>.',
     '3. Bob opens it with his <strong>private key</strong> and recovers Ks. <strong>Now both share a symmetric key</strong>, and Trudy, who saw everything go by, <strong>doesn’t have it</strong>.',
     '4. From here on, <strong>all the traffic goes with AES using Ks</strong>: fast and secure. The data flows back and forth at full speed.',
-    '<strong>This is exactly what TLS/HTTPS does</strong> every time you open a website. And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong>. Without it, MITM.',
+    '<strong>This is the scheme of TLS/HTTPS</strong> every time you open a website (TLS 1.3 agrees on Ks with Diffie-Hellman instead of sending it encrypted). And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong>. Without it, MITM.',
   ],
   simDone: '<strong>Symmetric</strong>: fast and perfect for the bulk, but it runs into <strong>how to distribute the key</strong> and doesn’t scale to many users. Look at <strong>Asymmetric</strong> to see how that gets solved.',
   asimDone: '<strong>Asymmetric</strong>: it solves key distribution (nobody shares secrets), but it is <strong>too slow</strong> to encrypt everything. Now look at <strong>Hybrid</strong>: the combination that is actually used.',
@@ -213,7 +213,7 @@ const EN: typeof ES = {
         <div class="channel">
           <div class="chline"></div>
           @if (wire(); as w) {
-            <div class="wire" [class]="'w-' + w.kind" [style.left.%]="w.x">{{ word(w.text) }}</div>
+            <div class="wire" [class]="'w-' + w.kind" [style.--p]="w.p">{{ word(w.text) }}</div>
           }
           @if (bulkOn()) {
             <div class="bulk">{{ t().bulk }}</div>
@@ -256,7 +256,8 @@ const EN: typeof ES = {
 
     .channel { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center; }
     .chline { position: absolute; left: 0; right: 0; top: 38%; height: 0; border-top: 2px dashed var(--st-idle-line); }
-    .wire { position: absolute; top: 38%; transform: translate(-50%,-50%); z-index: 3; font-family: Consolas, monospace; font-size: 0.68rem; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: var(--w-card); border: 1.5px solid var(--st-act); color: var(--text); white-space: nowrap; }
+    /* --p goes from 0 (Alice) to 1 (Bob); at both ends the message is still inside the channel */
+    .wire { position: absolute; top: 38%; left: calc(var(--p) * 100%); transform: translate(calc(var(--p) * -100%), -50%); z-index: 3; font-family: Consolas, monospace; font-size: 0.68rem; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: var(--w-card); border: 1.5px solid var(--st-act); color: var(--text); white-space: nowrap; }
     /* encrypted: safe; a key on the wire: at risk; plaintext: exposed */
     .wire.w-cipher { border-color: var(--st-ok); color: var(--st-ok-fg); }
     .wire.w-key { border-color: var(--st-wait); color: var(--st-wait-fg); }
@@ -280,7 +281,13 @@ const EN: typeof ES = {
 
     @media (max-width: 760px) {
       .canvas { flex-direction: column; } .party { width: 100%; }
-      .channel { min-height: 120px; }
+      /* Bob is below Alice: the channel goes down, with Trudy at its side */
+      .channel { min-height: 130px; }
+      .chline { left: 50%; right: auto; top: 0; bottom: 0; height: auto; border-top: none; border-left: 2px dashed var(--st-idle-line); }
+      .wire { left: 50%; top: calc(var(--p) * 100%); transform: translate(-50%, calc(var(--p) * -100%)); }
+      .trudy, .trudy.danger { left: auto; right: 0; top: 50%; transform: translateY(-50%); }
+      .tsees { max-width: 88px; white-space: normal; }
+      .bulk { top: 50%; left: 0; transform: translateY(-50%); }
       .crow { grid-template-columns: 1fr; gap: 2px; } .crow.ch { display: none; }
     }
   `,
@@ -338,8 +345,7 @@ export class CryptoDetail extends SteppedAnim implements OnDestroy {
     const st = this.steps()[i];
     if (!st.wire) return null;
     const p = this.ease(this.progress());
-    const x = st.wire.dir === 'ab' ? p * 100 : 100 - p * 100;
-    return { text: st.wire.text, kind: st.wire.kind, x };
+    return { text: st.wire.text, kind: st.wire.kind, p: st.wire.dir === 'ab' ? p : 1 - p };
   });
 
   word(s: string): string {

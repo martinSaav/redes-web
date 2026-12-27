@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -22,10 +23,10 @@ interface TrStep {
   line?: number; // línea de terminal que aparece al completar el paso
 }
 
-const PC: Pos = { x: 10, y: 50 };
-const R1: Pos = { x: 36, y: 50 };
+const PC: Pos = { x: 12, y: 50 };
+const R1: Pos = { x: 37, y: 50 };
 const R2: Pos = { x: 62, y: 50 };
-const DST: Pos = { x: 88, y: 50 };
+const DST: Pos = { x: 87, y: 50 };
 
 const STEPS: TrStep[] = [
   {
@@ -42,7 +43,7 @@ const STEPS: TrStep[] = [
   },
   {
     from: R1, to: PC, text: 'ICMP Time Exceeded (tipo 11)', color: 'var(--st-dead)', line: 0,
-    msg: '<strong>ICMP Time Exceeded</strong>, y ese mensaje viene con la <strong>IP de R1</strong>. Traceroute mide el RTT y escribe la línea 1 en la terminal →',
+    msg: '<strong>ICMP Time Exceeded</strong>, y ese mensaje viene con la <strong>IP de R1</strong>. Traceroute mide el RTT y escribe la línea 1 en la terminal.',
   },
   {
     from: PC, to: R1, text: 'UDP :33435 · TTL=2',
@@ -96,7 +97,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Ruta mapeada</strong> con TTL creciente + dos tipos de ICMP: <strong>Time Exceeded (11)</strong> en cada salto intermedio y <strong>Port Unreachable (3)</strong> como señal de llegada. El mismo ICMP da vida a <code>ping</code> (Echo request/reply, tipos 8/0). En la vida real se mandan 3 sondas por TTL: por eso ves 3 tiempos por línea.',
-  idle: 'Presioná Reproducir y mirá la terminal de la derecha: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.',
+  idle: 'Presioná Reproducir y mirá la terminal: cada ICMP que vuelve imprime una línea, como el traceroute de verdad.',
 };
 
 const EN: typeof ES = {
@@ -118,7 +119,7 @@ const EN: typeof ES = {
     'Traceroute wants to discover <strong>the route hop by hop</strong>. Its trick: send UDP datagrams (to an unlikely port, e.g. 33434) with an <strong>increasing TTL</strong>, and make them "die on purpose" at each router along the way.',
     'First datagram: <strong>TTL=1</strong>. Every router decrements the TTL by 1…',
     'R1 decrements: <strong>TTL=0 → it DISCARDS the datagram</strong>. But it doesn’t discard it silently: it notifies the source…',
-    '<strong>ICMP Time Exceeded</strong>, and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal →',
+    '<strong>ICMP Time Exceeded</strong>, and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal.',
     'Second datagram, <strong>TTL=2</strong>: this one survives R1…',
     '…R1 decrements it to 1 and forwards it…',
     '…and it dies at R2. Same mechanism: discard + ICMP notice.',
@@ -129,13 +130,13 @@ const EN: typeof ES = {
     'The destination replies <strong>ICMP Port Unreachable</strong> (type 3, port code): a <strong>DIFFERENT</strong> signal from Time Exceeded. That’s how traceroute knows it reached the end and stops.',
   ],
   done: '<strong>Route mapped</strong> with an increasing TTL + two kinds of ICMP: <strong>Time Exceeded (11)</strong> at every intermediate hop and <strong>Port Unreachable (3)</strong> as the arrival signal. The same ICMP powers <code>ping</code> (Echo request/reply, types 8/0). In real life 3 probes are sent per TTL: that’s why you see 3 times per line.',
-  idle: 'Press Play and watch the terminal on the right: every ICMP that comes back prints a line, just like the real traceroute.',
+  idle: 'Press Play and watch the terminal: every ICMP that comes back prints a line, just like the real traceroute.',
 };
 
 @Component({
   selector: 'app-traceroute-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -148,7 +149,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pc.x" [attr.y1]="pc.y" [attr.x2]="r1.x" [attr.y2]="r1.y" />
@@ -170,7 +171,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -206,7 +207,7 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
@@ -224,6 +225,8 @@ const EN: typeof ES = {
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
+      /* below the line, so it doesn't cover the node it reaches */
+      margin-top: 54px;
     }
 
     .term { width: 300px; flex-shrink: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
@@ -240,10 +243,7 @@ const EN: typeof ES = {
     .cursor { color: var(--text-dim); animation: blink 1s step-end infinite; }
     @keyframes blink { 50% { opacity: 0; } }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .term { width: 100%; }
-    }
+    @media (max-width: 640px) { .node { min-width: 0; padding: 7px 8px; } }
   `,
 })
 export class TracerouteDetail extends SteppedAnim implements OnDestroy {

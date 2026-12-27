@@ -73,7 +73,7 @@ export const MACHETE: Section = {
       html: `
 <ul>
 <li><strong>LS</strong> (Dijkstra, full map, converges fast) vs <strong>DV</strong> (Bellman-Ford, neighbors, count-to-infinity → partial poisoned reverse).</li>
-<li>Root of count-to-infinity: in DV you know the <strong>cost but not the path</strong>. Poisoned reverse solves <strong>2-node loops, NOT 3+</strong>. In LS a lying router only ruins its own table; in DV the error <strong>propagates</strong>.</li>
+<li>Root of count-to-infinity: in DV you know the <strong>cost but not the path</strong>. Poisoned reverse solves <strong>2-node loops, NOT 3+</strong>. In LS a router that <strong>computes wrongly</strong> only ruins its own table, and it can only lie about its own links; in DV the error <strong>propagates</strong>.</li>
 <li>OSPF floods <strong>LSAs</strong> → everyone with the same <strong>LSDB</strong> (the raw map) → each runs Dijkstra. Pipeline: LSA → flooding → LSDB → Dijkstra → table. Scales with <strong>areas</strong> (backbone = area 0, ABRs).</li>
 <li>IGP: OSPF (LS) / RIP (DV, metric = <strong>hops</strong>, max 15 = ∞ at 16, vectors every 30 s, table <em>subnet/next router/hops</em>). EGP: <strong>BGP</strong> (TCP/179, policies).</li>
 <li>BGP is <strong>path-vector</strong>: it announces the full AS-PATH → detects loops instantly (sees its own ASN → discards) and that's why it <strong>doesn't suffer count-to-infinity</strong>.</li>
@@ -87,11 +87,11 @@ export const MACHETE: Section = {
       html: `
 <ul>
 <li>Errors: 1D/2D parity, CRC (polynomial division). FEC corrects.</li>
-<li>Slotted ALOHA ≈ <strong>37%</strong> (1/e); pure ≈ 18%. CSMA/CD: <span class="formula">1/(1 + 5·d_prop/d_trans)</span>; backoff K ∈ {0…2ⁿ−1}·512 bits.</li>
+<li>Slotted ALOHA ≈ <strong>37%</strong> (1/e); pure ≈ 18%. CSMA/CD: <span class="formula">1/(1 + 5·d_prop/d_trans)</span>; backoff K ∈ {0…2ⁿ−1}·512 bits (n up to 10).</li>
 <li>DOCSIS mixes FDM + reservation + contention.</li>
 <li>MAC 48 bits, flat. <strong>IP = postal address / MAC = national ID</strong>.</li>
 <li>ARP: IP→MAC on the SAME subnet; to go out → the <strong>gateway's</strong> MAC.</li>
-<li><strong>The IP doesn't change; the MAC is rewritten on every link.</strong></li>
+<li><strong>The IP doesn't change (except with NAT); the MAC is rewritten on every link.</strong></li>
 <li>Switch: self-learning (learns from the <strong>source</strong> MAC), 3 cases: forward / <strong>discard</strong> (same interface) / <strong>flood</strong> (unknown). Does NOT isolate broadcast (a router does). At layer 2 <strong>there's no TTL</strong> → that's why Spanning Tree is needed.</li>
 <li>Ethernet: payload <strong>46–1500</strong> (the minimum exists so CSMA/CD can detect the collision; the maximum is the MTU). <strong>Unreliable, connectionless</strong> service. With full-duplex switches <strong>there are no more collisions or CSMA/CD</strong>.</li>
 <li>VLAN: 802.1Q, 12-bit ID (4094), 4 B tag → max frame 1522. Crossing VLANs <strong>requires routing</strong>. MPLS: 20-bit label, "layer 2.5", TE + VPN + fast reroute.</li>
@@ -102,7 +102,7 @@ export const MACHETE: Section = {
       html: `
 <ul>
 <li>No CSMA/CD for <strong>2 reasons</strong>: your signal drowns out others', and the collision happens <strong>at the receiver</strong> (hidden terminal). Hence: CSMA/<strong>CA</strong> + <strong>explicit ACK</strong> (its absence = the only failure signal) + optional RTS/CTS.</li>
-<li>CSMA/CA cycle: listen → <strong>DIFS</strong> → <strong>random backoff that FREEZES</strong> if the channel gets busy (≠ Ethernet, which restarts) → transmit → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> on purpose: the ACK has priority.</li>
+<li>CSMA/CA cycle: listen → <strong>DIFS</strong> → (if it was busy) <strong>random backoff that FREEZES</strong> if the channel gets busy (≠ Ethernet, where the wait keeps running) → transmit → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> on purpose: the ACK has priority.</li>
 <li><strong>NAV</strong> = <em>virtual carrier sensing</em>, fed by the Duration field. <strong>Hidden</strong> terminal (collides without knowing) vs <strong>exposed</strong> (stays quiet unnecessarily).</li>
 <li>802.11 frame: the format provides 4 addresses but in <strong>infrastructure mode 3 are used</strong>. addr1 radio receiver, addr2 transmitter (for the ACK), addr3 <strong>the other end</strong> (the air↔wire bridge). Addr4 only ad hoc.</li>
 <li>Association: <strong>passive</strong> scanning (listen to beacons) vs <strong>active</strong> (probe request). Sequence: scanning → (auth) → association → <strong>DHCP</strong>. Non-overlapping channels at 2.4 GHz: <strong>1, 6, 11</strong>.</li>
@@ -125,7 +125,7 @@ export const MACHETE: Section = {
 <li>Layers: PGP (app) · TLS (transport) · IPsec (network) · WPA2/3 (link).</li>
 <li>TLS: PMS → MS → 4 keys; nonces (between sessions) + sequence numbers (within); close-notify. 1.3 = 1-RTT + forward secrecy.</li>
 <li>IPsec: unidirectional SA (SPI); transport vs tunnel (VPN); AH vs ESP; IKE.</li>
-<li>WEP broken by its <strong>24-bit IV</strong> (repeats) + CRC-32 as "integrity" (linear, adjustable). WPA2/802.11i: 4 phases, <strong>four-way handshake</strong> (nonces → pairwise + group key), AES-CCMP. <strong>WPA3</strong> fixes <strong>KRACK</strong> with <strong>SAE</strong> (kills offline dictionary attacks) + forward secrecy. Careful: WPA protects <strong>only up to the AP</strong>, it doesn't replace TLS.</li>
+<li>WEP broken by its <strong>24-bit IV</strong> (repeats) + CRC-32 as "integrity" (linear, adjustable). WPA2/802.11i: 4 phases, <strong>four-way handshake</strong> (nonces → pairwise + group key), AES-CCMP. <strong>WPA3</strong> fixes <strong>KRACK</strong> (a key can't be reinstalled) and adds <strong>SAE</strong> (kills offline dictionary attacks) + forward secrecy. Careful: WPA protects <strong>only up to the AP</strong>, it doesn't replace TLS.</li>
 <li>Firewall: 3 goals; <strong>stateless</strong> (no memory → a forged packet with source port 80 + ACK <strong>gets through</strong>) vs <strong>stateful</strong> (connection table → <strong>drops</strong> it) vs proxy. <strong>DMZ</strong> between two firewalls: if the web server falls it stays <em>trapped</em> there. IDS alerts (passive) / IPS blocks (inline): Snort; signature vs anomaly.</li>
 </ul>`,
     },

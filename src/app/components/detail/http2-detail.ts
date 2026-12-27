@@ -16,7 +16,7 @@ import { Icon } from '../kit/icon';
  * H2: frames intercalados → los chicos terminan enseguida.
  */
 
-const T_END = 10.6; // "unidades de tiempo" totales
+const T_END = 10; // "unidades de tiempo" totales: las dos páginas pesan lo mismo y terminan juntas
 const SPEED_BASE = 0.9; // unidades por segundo a 1×
 
 interface Bar {
@@ -31,21 +31,16 @@ function h1Progress(t: number): [number, number, number] {
 }
 
 function h2Progress(t: number): [number, number, number] {
-  // 3 streams activos → 1/3 cada uno; css termina en t=3, js en t=3.2; después la foto a tasa completa
-  const css = Math.min(t / 3, 1);
-  const js = Math.min(t / 3.2, 1);
-  let jpgUnits: number;
-  if (t <= 3.2) jpgUnits = t / 3;
-  else jpgUnits = 3.2 / 3 + (t - 3.2);
-  return [Math.min(jpgUnits / 8, 1), css, js];
+  // 3 streams activos → 1/3 del enlace cada uno; css y js terminan en t=3 y la foto se queda con todo
+  const each = Math.min(t, 3) / 3;
+  return [Math.min((each + Math.max(0, t - 3)) / 8, 1), each, each];
 }
 
 const ANNS: { t: number; text: string }[] = [
   { t: 0, text: 'Misma página, misma conexión TCP, mismo ancho de banda. Arriba <strong>HTTP/1.1</strong> (objetos en serie), abajo <strong>HTTP/2</strong> (frames binarios intercalados). ¡Carrera!' },
   { t: 1.2, text: 'En <strong>HTTP/1.1</strong> la foto grande va PRIMERA y ocupa la conexión entera. En <strong>HTTP/2</strong> los tres streams avanzan a la vez: cada uno recibe frames intercalados.' },
-  { t: 3.4, text: '<strong>HTTP/2: css y js YA TERMINARON</strong> (t≈3). La página ya puede renderizar y ejecutar. En HTTP/1.1 siguen en CERO, bloqueados detrás de la foto: eso es <strong>head-of-line blocking</strong>.' },
-  { t: 8.1, text: 'Recién ahora (t=8) HTTP/1.1 terminó la foto y empieza con css… El workaround histórico era abrir 6 conexiones paralelas por dominio ("hacer trampa" al reparto de congestión de TCP).' },
-  { t: 10.2, text: 'La foto tardó ~lo mismo en ambos (el ancho de banda es el que es). La diferencia: los recursos CHICOS y críticos llegaron 3× antes con HTTP/2.' },
+  { t: 3, text: '<strong>HTTP/2: css y js YA TERMINARON</strong> (t=3). La página ya puede renderizar y ejecutar. En HTTP/1.1 siguen en CERO, bloqueados detrás de la foto: eso es <strong>head-of-line blocking</strong>.' },
+  { t: 8, text: 'Recién ahora (t=8) HTTP/1.1 terminó la foto y empieza con css… El workaround histórico era abrir 6 conexiones paralelas por dominio ("hacer trampa" al reparto de congestión de TCP).' },
 ];
 
 const ES = {
@@ -60,7 +55,7 @@ const ES = {
   h2: 'HTTP/2 · multiplexado',
   h2Sub: 'los mensajes se parten en FRAMES que se intercalan (rayitas)',
   anns: ANNS.map((a) => a.text),
-  done: '<strong>Moraleja doble</strong>: HTTP/2 arregla el HOL <em>de aplicación</em> con multiplexación + priorización + server push… pero sigue arriba de TCP: <strong>una pérdida frena TODOS los streams</strong> (TCP entrega en orden). Ese HOL de transporte lo resuelve <strong>HTTP/3 sobre QUIC</strong>: retransmisión por stream.',
+  done: '<strong>Las dos páginas terminan juntas</strong> (t=10): el ancho de banda es el que es, y la foto hasta llegó después. La diferencia es que los recursos <strong>chicos y críticos llegaron 3× antes</strong>. HTTP/2 arregla así el HOL <em>de aplicación</em> (multiplexación, priorización y server push), pero sigue arriba de TCP: <strong>una pérdida frena TODOS los streams</strong>, porque TCP entrega en orden. Ese HOL de transporte lo resuelve <strong>HTTP/3 sobre QUIC</strong>, que retransmite por stream.',
   idle: 'Presioná Reproducir y mirá los recursos chicos: en HTTP/1.1 esperan detrás de la foto; en HTTP/2 terminan enseguida.',
 };
 
@@ -78,11 +73,10 @@ const EN: typeof ES = {
   anns: [
     'Same page, same TCP connection, same bandwidth. On top <strong>HTTP/1.1</strong> (objects in series), below <strong>HTTP/2</strong> (interleaved binary frames). Race!',
     'In <strong>HTTP/1.1</strong> the big photo goes FIRST and takes the whole connection. In <strong>HTTP/2</strong> the three streams advance at once: each one gets interleaved frames.',
-    '<strong>HTTP/2: css and js ARE ALREADY DONE</strong> (t≈3). The page can already render and run. In HTTP/1.1 they are still at ZERO, blocked behind the photo: that is <strong>head-of-line blocking</strong>.',
+    '<strong>HTTP/2: css and js ARE ALREADY DONE</strong> (t=3). The page can already render and run. In HTTP/1.1 they are still at ZERO, blocked behind the photo: that is <strong>head-of-line blocking</strong>.',
     'Only now (t=8) has HTTP/1.1 finished the photo and starts on the css… The historical workaround was opening 6 parallel connections per domain ("cheating" on TCP’s congestion sharing).',
-    'The photo took ~the same in both (the bandwidth is what it is). The difference: the SMALL, critical resources arrived 3× earlier with HTTP/2.',
   ],
-  done: '<strong>Double moral</strong>: HTTP/2 fixes <em>application-level</em> HOL with multiplexing + prioritization + server push… but it still runs over TCP: <strong>one loss stalls ALL the streams</strong> (TCP delivers in order). That transport-level HOL is solved by <strong>HTTP/3 over QUIC</strong>: retransmission per stream.',
+  done: '<strong>Both pages finish together</strong> (t=10): the bandwidth is what it is, and the photo even arrived later. The difference is that the <strong>small, critical resources arrived 3× earlier</strong>. That is how HTTP/2 fixes <em>application-level</em> HOL (multiplexing, prioritization and server push), but it still runs over TCP: <strong>one loss stalls ALL the streams</strong>, because TCP delivers in order. That transport-level HOL is solved by <strong>HTTP/3 over QUIC</strong>, which retransmits per stream.',
   idle: 'Press Play and watch the small resources: in HTTP/1.1 they wait behind the photo; in HTTP/2 they finish right away.',
 };
 
@@ -112,7 +106,7 @@ const EN: typeof ES = {
           </button>
           <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ dec(s) }}×</button>
             }
           </div>
           <div class="clock">t = {{ clock() }}</div>
@@ -121,7 +115,7 @@ const EN: typeof ES = {
 
       <div class="lanes">
         @for (lane of lanes(); track lane.title) {
-          <div class="lane" [class.winner]="lane.h2">
+          <div class="lane">
             <div class="lhead">
               <strong>{{ lane.title }}</strong>
               <small>{{ lane.sub }}</small>
@@ -129,7 +123,7 @@ const EN: typeof ES = {
             @for (b of lane.bars; track b.name) {
               <div class="brow">
                 <span class="bname">{{ b.name }}</span>
-                <div class="btrack" [class.striped]="lane.h2 && b.progress > 0 && b.progress < 1">
+                <div class="btrack" [class.striped]="lane.shared">
                   <div class="bfill" [class.full]="b.doneAt !== null" [style.width.%]="b.progress * 100"></div>
                 </div>
                 <span class="bdone" [class.ok]="b.doneAt !== null">
@@ -150,7 +144,7 @@ const EN: typeof ES = {
     .clock { font-family: Consolas, monospace; font-size: 0.82rem; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 8px; padding: 6px 10px; min-width: 70px; text-align: center; }
 
     .lanes { display: flex; flex-direction: column; gap: 12px; }
-    .lane { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; transition: border-color 0.3s; }
+    .lane { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
     .lhead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
     .lhead strong { color: var(--text); font-size: 0.92rem; }
     .lhead small { color: var(--text-dim); font-size: 0.72rem; }
@@ -168,6 +162,11 @@ const EN: typeof ES = {
     .bdone { font-family: Consolas, monospace; font-size: 0.7rem; color: var(--st-idle); }
     .bdone.ok { color: var(--st-ok-fg); font-weight: 700; }
 
+    /* on a phone the bars need the room */
+    @media (max-width: 640px) {
+      .lhead { flex-direction: column; gap: 0; }
+      .brow { grid-template-columns: 70px 1fr 72px; gap: 8px; }
+    }
   `,
 })
 export class Http2Detail implements OnDestroy {
@@ -181,8 +180,11 @@ export class Http2Detail implements OnDestroy {
   private rafId = 0;
   private lastTs = 0;
 
+  dec(n: number | string): string {
+    return String(n).replace('.', this.t().decimal);
+  }
   clock(): string {
-    return this.tU().toFixed(1);
+    return this.dec(this.tU().toFixed(1));
   }
 
   readonly lanes = computed(() => {
@@ -200,14 +202,14 @@ export class Http2Detail implements OnDestroy {
       {
         title: tx.h1,
         sub: tx.h1Sub,
-        h2: false,
+        shared: false,
         bars: [bar(tx.photo, j1, 8), bar('style.css', c1, 9), bar('app.js', s1, 10)],
       },
       {
         title: tx.h2,
         sub: tx.h2Sub,
-        h2: true,
-        bars: [bar(tx.photo, j2, 10.2), bar('style.css', c2, 3), bar('app.js', s2, 3.2)],
+        shared: t > 0 && t < 3, // three streams taking turns on the link
+        bars: [bar(tx.photo, j2, 10), bar('style.css', c2, 3), bar('app.js', s2, 3)],
       },
     ];
   });
@@ -248,7 +250,7 @@ export class Http2Detail implements OnDestroy {
 
   private readonly tick = (now: number): void => {
     if (!this.playing()) return;
-    const dt = Math.min(now - this.lastTs, 100) / 1000;
+    const dt = Math.max(0, Math.min(now - this.lastTs, 100)) / 1000;
     this.lastTs = now;
     const nt = this.tU() + dt * SPEED_BASE * this.speed();
     if (nt >= T_END) {

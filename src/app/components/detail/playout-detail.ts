@@ -25,8 +25,9 @@ function makeJitter(): number[] {
   const out: number[] = [];
   for (let i = 0; i < N; i++) {
     const r = Math.random();
-    // mayormente moderado, con algún pico ocasional
-    out.push(r < 0.75 ? Math.random() * 130 : 130 + Math.random() * 220);
+    // mayormente moderado, con algún pico ocasional; hasta 220 ms, para que siempre haya un
+    // buffer sin cortes con menos de 400 ms de latencia total
+    out.push(r < 0.75 ? Math.random() * 130 : 130 + Math.random() * 90);
   }
   return out;
 }
@@ -112,6 +113,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
+      <div class="plot">
       <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" preserveAspectRatio="xMidYMid meet">
         <!-- filas -->
         <text [attr.x]="padL - 8" [attr.y]="ySend + 4" text-anchor="end" class="rowlab">{{ t().send }}</text>
@@ -139,6 +141,7 @@ const EN: typeof ES = {
 
         <text [attr.x]="(padL + w - padR) / 2" [attr.y]="h - 10" text-anchor="middle" class="axis">{{ t().time }}</text>
       </svg>
+      </div>
 
       <div class="legend keys">
         <span><i class="sw send"></i> {{ t().legSend }}</span>
@@ -155,16 +158,22 @@ const EN: typeof ES = {
   `,
   styles: `
     .ctlbar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
-    .sld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 240px; }
+    .sld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: min(240px, 100%); }
     .sld > span { font-size: 0.78rem; color: var(--text-dim); }
     .sld b { color: var(--text); font-family: Consolas, monospace; }
     .sld input { width: 100%; accent-color: var(--st-act); }
-    .stats { min-width: 260px; }
+    .stats { min-width: min(260px, 100%); }
     .stat.good { border-color: var(--st-ok); } .stat.good .s-v { color: var(--st-ok-fg); }
     .stat.bad { border-color: var(--st-dead); } .stat.bad .s-v { color: var(--st-dead-fg); }
     .stat.warn { border-color: var(--st-wait); } .stat.warn .s-v { color: var(--st-wait-fg); }
 
-    svg { width: 100%; height: auto; display: block; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; }
+    .plot { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; }
+    svg { width: 100%; height: auto; display: block; }
+    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    @media (max-width: 720px) {
+      .plot { overflow-x: auto; }
+      svg { min-width: 640px; }
+    }
     .rowlab { fill: var(--st-idle); font-size: 11px; font-weight: 700; }
     .rowline { stroke: var(--w-line); stroke-width: 1; }
     .axis { fill: var(--st-idle); font-size: 11px; }
@@ -213,7 +222,7 @@ export class PlayoutDetail {
 
   /** escala de tiempo → x */
   private tx(t: number): number {
-    const tMax = (N - 1) * PERIOD + BASE_DELAY + 500 + 400;
+    const tMax = (N - 1) * PERIOD + BASE_DELAY + 500 + 60;
     return PAD_L + (t / tMax) * (W - PAD_L - PAD_R);
   }
 

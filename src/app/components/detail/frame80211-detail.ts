@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* La trama 802.11 y sus direcciones (Kurose cap. 7): por qué necesita 3 direcciones
    (4 en ad hoc) mientras que Ethernet solo usa 2. Escenario H1 ↔ AP ↔ R1. */
@@ -96,7 +97,7 @@ const ES = {
   downBtn: 'Bajada R1→H1',
   format: 'Formato de la trama 802.11',
   bytes: '(bytes de cada campo)',
-  fnote: '<b>Address 4</b> se usa <b>solo en modo ad hoc</b> (sin AP, entre APs de un sistema de distribución). En modo infraestructura (el normal) van <b>3 direcciones</b>.',
+  fnote: '<b>Address 4</b> se usa <b>solo en modo ad hoc</b> (cuando los APs se reenvían tramas entre ellos). En modo infraestructura (el normal) van <b>3 direcciones</b>.',
   air: 'aire · 802.11',
   cable: 'cable · Ethernet',
   wifiHost: 'host WiFi',
@@ -110,7 +111,7 @@ const ES = {
   ],
   upSteps: UP.map((s) => s.msg),
   downSteps: DOWN.map((s) => s.msg),
-  upDone: '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque el enlace es punto a punto lógico; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong>. Hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.',
+  upDone: '<strong>La respuesta corta</strong>: Ethernet usa 2 direcciones porque no hay ningún puente que nombrar; 802.11 necesita una <strong>tercera</strong> porque el AP es un <strong>puente</strong>. Hay que decir <em>quién agarra la trama por el aire</em> (addr1) y además <em>a quién va del otro lado</em> (addr3). Probá la vista <strong>Bajada</strong>.',
   downDone: '<strong>En la bajada</strong> el addr2 pasa a ser el <strong>AP</strong> (es quien transmite por radio) y el addr3 sigue siendo <strong>R1</strong>, el origen real. Sin addr3, H1 creería que todo viene del AP. Esa es la función del tercer campo: <strong>preservar la punta del otro lado del puente</strong>.',
   idle: 'Presioná Reproducir: mirá qué MAC va en cada dirección y cómo el AP traduce entre 802.11 (3 direcciones) y Ethernet (2).',
 };
@@ -123,7 +124,7 @@ const EN: typeof ES = {
   downBtn: 'Downlink R1→H1',
   format: '802.11 frame format',
   bytes: '(bytes per field)',
-  fnote: '<b>Address 4</b> is used <b>only in ad hoc mode</b> (no AP, between the APs of a distribution system). In infrastructure mode (the normal one) there are <b>3 addresses</b>.',
+  fnote: '<b>Address 4</b> is used <b>only in ad hoc mode</b> (when APs forward frames to each other). In infrastructure mode (the normal one) there are <b>3 addresses</b>.',
   air: 'air · 802.11',
   cable: 'cable · Ethernet',
   wifiHost: 'WiFi host',
@@ -150,7 +151,7 @@ const EN: typeof ES = {
     'The AP turns it into <strong>802.11</strong>: <strong>Address 1 = H1</strong> (the receiver over the air), <strong>Address 2 = AP</strong> (now <em>the AP</em> is the one transmitting over the radio), <strong>Address 3 = R1</strong> (where it originally came from).',
     'It reaches <strong>H1</strong>. Thanks to <strong>Address 3</strong>, H1 knows the packet <strong>came from R1</strong> and not from the AP. Without that third address, the real source would be lost along the way.',
   ],
-  upDone: '<strong>The short answer</strong>: Ethernet uses 2 addresses because the link is logically point-to-point; 802.11 needs a <strong>third</strong> one because the AP is a <strong>bridge</strong>. You have to say <em>who picks up the frame over the air</em> (addr1) and also <em>who it is for on the other side</em> (addr3). Try the <strong>Downlink</strong> view.',
+  upDone: '<strong>The short answer</strong>: Ethernet uses 2 addresses because there is no bridge to name; 802.11 needs a <strong>third</strong> one because the AP is a <strong>bridge</strong>. You have to say <em>who picks up the frame over the air</em> (addr1) and also <em>who it is for on the other side</em> (addr3). Try the <strong>Downlink</strong> view.',
   downDone: '<strong>On the downlink</strong> addr2 becomes the <strong>AP</strong> (it’s the one transmitting over the radio) and addr3 is still <strong>R1</strong>, the real source. Without addr3, H1 would think everything comes from the AP. That is the job of the third field: <strong>preserving the end on the other side of the bridge</strong>.',
   idle: 'Press Play: watch which MAC goes in each address and how the AP translates between 802.11 (3 addresses) and Ethernet (2).',
 };
@@ -158,7 +159,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-frame80211-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -201,7 +202,7 @@ const EN: typeof ES = {
         <div class="node r1" [class.at]="atNode('r1')"><strong>R1</strong><small>router (LAN)</small></div>
 
         @if (frame(); as fr) {
-          <div class="frame" [class.eth]="fr.kind === 'eth'" [style.left.%]="fr.x">
+          <div appKeepInside class="frame" [class.eth]="fr.kind === 'eth'" [style.left.%]="fr.x">
             <div class="ftag">{{ fr.kind === 'eth' ? 'Ethernet' : '802.11' }}</div>
             @if (fr.kind === 'eth') {
               <div class="fa"><span>dst</span><b>{{ fr.dst }}</b></div>
@@ -243,12 +244,12 @@ const EN: typeof ES = {
 
     .canvas { position: relative; min-height: 150px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+    .wire { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     /* air is dashed, cable is solid: the medium is in the line style and the label, not the colour */
-    .wire.air { stroke: var(--st-idle-line); stroke-dasharray: 3 2; } .wire.cable { stroke: var(--st-idle-line); }
-    .medlbl { position: absolute; top: 12%; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 7px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
-    .medlbl.air { left: 20%; border-style: dashed; }
-    .medlbl.cable { left: 60%; }
+    .wire.air { stroke: var(--st-link); stroke-dasharray: 4 3; } .wire.cable { stroke: var(--st-link); }
+    .medlbl { position: absolute; top: 12%; translate: -50%; white-space: nowrap; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 7px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
+    .medlbl.air { left: 30%; border-style: dashed; }
+    .medlbl.cable { left: 69%; }
 
     .node { position: absolute; top: 55%; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 6px 10px; min-width: 62px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: border-color 0.3s, box-shadow 0.3s; }
     .node strong { font-size: 0.74rem; color: var(--text); } .node small { font-size: 0.54rem; color: var(--st-idle); }

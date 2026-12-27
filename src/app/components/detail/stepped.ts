@@ -1,4 +1,7 @@
-import { computed, signal } from '@angular/core';
+import { Signal, computed, signal } from '@angular/core';
+
+/** reading speed of the autoplay, in words per second at 1× (240 per minute) */
+const WORDS_PER_S = 4;
 
 /**
  * Base for hand-made step-by-step animations.
@@ -13,9 +16,13 @@ export abstract class SteppedAnim {
   protected stepTravel(_i: number): number {
     return 1100;
   }
+  /** shortest pause after the travel of step i (ms); a long text gets more, see dwell() */
   protected stepDwell(_i: number): number {
     return 2400;
   }
+
+  /** the text shown for the current step (HTML) */
+  protected abstract readonly statusMsg: Signal<string>;
 
   readonly speedOptions = [0.5, 1, 1.5, 2];
 
@@ -46,7 +53,7 @@ export abstract class SteppedAnim {
       this.elapsed.set(0);
     } else {
       const i = this.index();
-      if (this.elapsed() >= this.stepTravel(i) + this.stepDwell(i)) this.advance();
+      if (this.elapsed() >= this.stepTravel(i) + this.dwell()) this.advance();
     }
     this.playing.set(true);
     this.lastTs = performance.now();
@@ -117,12 +124,19 @@ export abstract class SteppedAnim {
     }
   }
 
+  /** pause of the current step: at least the time its text takes to read, counting the travel */
+  private dwell(): number {
+    const i = this.index();
+    const words = this.statusMsg().replace(/<[^>]+>/g, '').split(/\s+/).filter(Boolean).length;
+    return Math.max(this.stepDwell(i), (words / WORDS_PER_S) * 1000 - this.stepTravel(i));
+  }
+
   private readonly tick = (now: number): void => {
     if (!this.playing()) return;
     const dt = Math.min(now - this.lastTs, 100) * this.speed();
     this.lastTs = now;
     const i = this.index();
-    const total = this.stepTravel(i) + this.stepDwell(i);
+    const total = this.stepTravel(i) + this.dwell();
     const nt = this.elapsed() + dt;
     if (nt >= total) {
       this.advance();

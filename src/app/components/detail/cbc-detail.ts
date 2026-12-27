@@ -13,8 +13,8 @@ interface Blk { m: string; c: string; same?: boolean; }
 /* m1 y m3 son el MISMO texto plano: ahí está la gracia */
 const PLAIN = ['HOLA', 'BOB!', 'HOLA', 'CHAU'];
 
-const ECB_C = ['9F2A', 'C471', '9F2A', 'E08D']; // c1 === c3
-const CBC_C = ['3B7E', 'A105', 'D9C4', '62F1']; // todos distintos
+const ECB_C = ['9F2A61C8', 'C4710EB3', '9F2A61C8', 'E08D5A27']; // c1 === c3
+const CBC_C = ['3B7E90D4', 'A105F26C', 'D9C41B8E', '62F1C735']; // todos distintos
 
 interface Step {
   msg: string;
@@ -203,7 +203,7 @@ const EN: typeof ES = {
 
       <div class="alert warn" [innerHTML]="t().warn"></div>
 
-      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" [bad]="mode() === 'ecb'" />
     </div>
   `,
   styles: `
@@ -215,13 +215,13 @@ const EN: typeof ES = {
 
     .row { display: flex; gap: 6px; }
     .row.lbl { margin: 6px 0 3px; } .rl { font-size: 0.58rem; text-transform: uppercase; color: var(--st-idle); font-weight: 700; }
-    .blk { flex: 1; text-align: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; padding: 8px 4px; border-radius: 6px; border: 1px solid var(--w-line); transition: all 0.3s; }
+    .blk { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; padding: 8px 4px; border-radius: 6px; border: 1px solid var(--w-line); transition: all 0.3s; }
     .blk.plain { background: var(--w-stage); color: var(--text); }
     /* not yet encrypted: idle; encrypted: plain text colour; the block the step is on: active; a repeated block that leaks: dead */
     .blk.cipher { background: var(--w-stage); color: var(--st-idle-line); }
     .blk.cipher.on { background: var(--w-stage); color: var(--text); border-color: var(--st-idle-line); }
-    .blk.hi { border-color: var(--st-act); background: var(--st-act-bg); }
-    .blk.cipher.leak { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
+    .blk.plain.hi, .blk.cipher.on.hi { border-color: var(--st-act); background: var(--st-act-bg); }
+    .blk.cipher.on.leak { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
 
     .row.arrows { margin: 4px 0; }
     .arrow { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.7rem; color: var(--st-idle); }
@@ -243,7 +243,7 @@ const EN: typeof ES = {
     .warn { display: block; margin-top: 10px; font-size: 0.72rem; font-weight: 400; line-height: 1.5; color: var(--text); padding: 9px 11px; }
     .warn ::ng-deep b { color: var(--st-dead-fg); }
 
-    @media (max-width: 760px) { .board { flex-direction: column; } .imgpanel { width: 100%; } }
+    @media (max-width: 760px) { .board { flex-direction: column; } .imgpanel { width: 100%; } .blk.cipher { font-size: 0.68rem; } }
   `,
 })
 export class CbcDetail extends SteppedAnim implements OnDestroy {
@@ -317,9 +317,12 @@ export class CbcDetail extends SteppedAnim implements OnDestroy {
     return this.mode() === 'ecb' ? ECB_C[i] : CBC_C[i];
   }
 
-  /** pseudo-ruido determinístico para la vista CBC */
+  /** ruido fijo para la vista CBC: mezcla los bits de i para que no queden rayas */
   noiseAt(i: number): boolean {
-    return ((i * 2654435761) >>> 0) % 100 < 47;
+    let x = i + 1;
+    x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d);
+    x = Math.imul(x ^ (x >>> 12), 0x297a2d39);
+    return ((x ^ (x >>> 15)) >>> 0) % 100 < 50;
   }
 
   readonly statusMsg = computed(() => {

@@ -51,15 +51,15 @@ const FLOOD: FloodStep[] = [
     msg: 'OSPF es <strong>link-state</strong>: cada router describe SUS enlaces (a quién se conecta y con qué costo) en un <strong>LSA</strong> (Link-State Advertisement). El router <strong>A</strong> detecta un cambio y genera su LSA.',
   },
   {
-    has: ['A'], beams: [{ from: 'A', to: 'B' }, { from: 'A', to: 'D' }],
+    has: ['A', 'B', 'D'], beams: [{ from: 'A', to: 'B' }, { from: 'A', to: 'D' }],
     msg: 'A hace <strong>flooding confiable</strong>: manda su LSA a TODOS sus vecinos (B y D). "Confiable" = con reconocimiento, para que ninguno se lo pierda.',
   },
   {
-    has: ['A', 'B', 'D'], beams: [{ from: 'B', to: 'C' }, { from: 'B', to: 'E' }, { from: 'D', to: 'E' }],
+    has: ['A', 'B', 'C', 'D', 'E'], beams: [{ from: 'B', to: 'C' }, { from: 'B', to: 'E' }, { from: 'D', to: 'E' }],
     msg: 'B y D reciben el LSA (nuevo para ellos) y lo <strong>re-flooden</strong> por todos sus enlaces MENOS por donde vino. El LSA se propaga como una ola por toda el área.',
   },
   {
-    has: ['A', 'B', 'C', 'D', 'E'], beams: [{ from: 'C', to: 'F' }, { from: 'E', to: 'F' }],
+    has: ['A', 'B', 'C', 'D', 'E', 'F'], beams: [{ from: 'C', to: 'F' }, { from: 'E', to: 'F' }],
     msg: 'C y E lo reciben y siguen floodeando. Si un router recibe un LSA que <strong>ya tiene</strong> (por número de secuencia), lo descarta → no hay bucles infinitos.',
   },
   {
@@ -121,10 +121,11 @@ const ES = {
   lsdbSub: 'El LSA de cada router = sus enlaces con su costo. Es el "mapa" de la red.',
   itsLinks: 'sus enlaces (vecino:costo)',
   lsdbDone: 'Los 6 routers terminan con <b>esta misma base</b> → cada uno corre <b>Dijkstra</b> sobre ella y arma su tabla de forwarding.',
-  lsdbFilling: 'Se va completando a medida que el flooding cubre el área.',
+  haveIt: 'Ya tienen el LSA de A:',
+  lsdbFilling: 'Cada router difunde el suyo de la misma forma. Acá seguimos el de A.',
   floodSteps: FLOOD.map((s) => s.msg),
   areaSteps: AREA_STEPS.map((s) => s.msg),
-  floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router "mentiroso" solo daña su propia tabla (a diferencia de DV, donde el error se propaga). Probá la vista <strong>Jerarquía de áreas</strong>.',
+  floodDone: '<strong>Todos con el mismo mapa</strong> → cada router corre Dijkstra y arma su tabla. Como cada uno calcula solo, un router que <strong>calcula mal</strong> solo daña su propia tabla (en DV el error se propaga). Pero un <strong>costo falso</strong> en su LSA sí les llega a todos. Probá la vista <strong>Jerarquía de áreas</strong>.',
   areasDone: '<strong>Áreas = OSPF escala</strong>: flooding y Dijkstra contenidos por área, ABRs resumiendo hacia el backbone (área 0). Es link-state con jerarquía: la razón por la que OSPF corre ASes enormes donde RIP (distance-vector, máx 15 saltos) no llega.',
   idle: 'Presioná Reproducir. En "Flooding" mirá el LSA propagarse hasta que TODOS lo tienen; en "Áreas", cómo se contiene por región.',
 };
@@ -140,7 +141,8 @@ const EN: typeof ES = {
   lsdbSub: 'Each router’s LSA = its links with their cost. It is the "map" of the network.',
   itsLinks: 'its links (neighbor:cost)',
   lsdbDone: 'All 6 routers end up with <b>this same database</b> → each one runs <b>Dijkstra</b> on it and builds its forwarding table.',
-  lsdbFilling: 'It fills in as the flooding covers the area.',
+  haveIt: 'These already have A’s LSA:',
+  lsdbFilling: 'Each router floods its own in the same way. Here we follow A’s.',
   floodSteps: [
     'OSPF is <strong>link-state</strong>: each router describes ITS links (who it connects to and at what cost) in an <strong>LSA</strong> (Link-State Advertisement). Router <strong>A</strong> detects a change and generates its LSA.',
     'A does <strong>reliable flooding</strong>: it sends its LSA to ALL its neighbors (B and D). "Reliable" = acknowledged, so none of them misses it.',
@@ -154,7 +156,7 @@ const EN: typeof ES = {
     '<strong>ABRs (Area Border Routers)</strong> belong to two areas: they summarize their area’s info towards the backbone and vice versa. That way a router in area 1 doesn’t need the detailed map of area 2.',
     '<strong>Internal</strong> routers only know their own area in depth; to get out, they send towards their ABR. <strong>Flooding and Dijkstra stay contained per area</strong> → it scales to huge ASes. OSPF extras: LSA authentication and ECMP (splitting over equal-cost paths).',
   ],
-  floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a "lying" router only damages its own table (unlike DV, where the error propagates). Try the <strong>Area hierarchy</strong> view.',
+  floodDone: '<strong>Everyone has the same map</strong> → each router runs Dijkstra and builds its table. Since each one computes on its own, a router that <strong>computes wrongly</strong> only damages its own table (in DV the error propagates). But a <strong>false cost</strong> in its LSA does reach everyone. Try the <strong>Area hierarchy</strong> view.',
   areasDone: '<strong>Areas = OSPF scales</strong>: flooding and Dijkstra contained per area, ABRs summarizing towards the backbone (area 0). It is link-state with hierarchy: the reason OSPF runs huge ASes that RIP (distance-vector, max 15 hops) can’t reach.',
   idle: 'Press Play. In "Flooding", watch the LSA spread until EVERYONE has it; in "Areas", how it is contained per region.',
 };
@@ -179,7 +181,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
       <div class="canvas">
         <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
           @if (mode() === 'flood') {
@@ -212,7 +214,7 @@ const EN: typeof ES = {
               @if (hasLsa(r)) { <span class="lsatag">LSA</span> }
             </div>
           }
-          @for (b of beams(); track 'd' + $index) {
+          @for (b of progress() < 1 ? beams() : []; track 'd' + $index) {
             <div class="pkt" [style.left.%]="b.dx" [style.top.%]="b.dy"></div>
           }
         } @else {
@@ -231,14 +233,18 @@ const EN: typeof ES = {
           <div class="lsub">{{ t().lsdbSub }}</div>
           <div class="lrow lh"><span>router</span><span>{{ t().itsLinks }}</span></div>
           @for (e of lsdb; track e.r) {
-            <div class="lrow" [class.on]="hasLsa(e.r)">
+            <div class="lrow" [class.act]="e.r === 'A' && index() >= 0 && !hasLsa('F')" [class.on]="e.r === 'A' && hasLsa('F')">
               <span class="lr">{{ e.r }}</span>
               <span class="ll">
                 @for (k of e.links; track k.n) { <span class="lk">{{ k.n }}:{{ k.c }}</span> }
               </span>
             </div>
           }
-          <div class="lnote" [class.done]="finished()" [innerHTML]="finished() ? t().lsdbDone : t().lsdbFilling"></div>
+          <div class="lsub who">{{ t().haveIt }}</div>
+          <div class="ll">
+            @for (r of frouters; track r) { <span class="chip" [class.ok]="hasLsa(r)">{{ r }}</span> }
+          </div>
+          <div class="lnote" [class.done]="hasLsa('F')" [innerHTML]="hasLsa('F') ? t().lsdbDone : t().lsdbFilling"></div>
         </div>
       }
       </div>
@@ -253,17 +259,19 @@ const EN: typeof ES = {
     .lsdb { width: 250px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; align-self: flex-start; }
     .lhead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 0; }
     .lsub { font-size: 0.64rem; color: var(--text-dim); margin: 3px 0 8px; line-height: 1.35; }
+    .lsub.who { margin: 10px 0 5px; }
     .lrow { display: grid; grid-template-columns: 0.5fr 1.5fr; gap: 4px; align-items: center; padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; }
     .lrow.lh { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.52rem; margin-bottom: 5px; }
-    .lrow:not(.lh) { background: var(--w-stage); border: 1px solid var(--w-line); opacity: 0.4; transition: opacity 0.3s, background 0.3s, border-color 0.3s; }
-    .lrow.on { opacity: 1; background: var(--st-ok-bg); border-color: var(--st-ok); }
+    .lrow:not(.lh) { background: var(--w-stage); border: 1px solid var(--w-line); transition: background 0.3s, border-color 0.3s; }
+    .lrow.act { background: var(--st-act-bg); border-color: var(--st-act); }
+    .lrow.on { background: var(--st-ok-bg); border-color: var(--st-ok); }
     .lr { font-family: Consolas, monospace; font-weight: 800; font-size: 0.85rem; color: var(--text); text-align: center; }
     .ll { display: flex; flex-wrap: wrap; gap: 3px; }
     .lk { font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 700; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; padding: 1px 5px; }
     .lnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.64rem; color: var(--text-dim); line-height: 1.4; }
     .lnote ::ng-deep b { color: var(--text); } .lnote.done { color: var(--st-ok-fg); } .lnote.done ::ng-deep b { color: var(--st-ok-fg); }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .beam { stroke: var(--st-act); stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: 0.7; }
 
     .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--w-card); border: 2px solid var(--st-idle-line); border-radius: 10px; padding: 7px 11px; min-width: 40px; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }
@@ -273,7 +281,7 @@ const EN: typeof ES = {
     .rt.k-abr { border-style: double; border-width: 3px; }
     .rt.hi { border-color: var(--st-act); background: var(--st-act-bg); }
     .abrtag { font-size: 0.52rem; font-weight: 800; color: var(--text-dim); }
-    .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; font-size: 0.9rem; }
+    .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; width: 12px; height: 12px; border-radius: 50%; background: var(--st-act); }
     .clabel { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-family: Consolas, monospace; font-size: 0.6rem; font-weight: 700; color: var(--text-dim); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 5px; padding: 0 4px; }
 
     .arealbl { position: absolute; z-index: 1; font-size: 0.66rem; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
@@ -281,8 +289,6 @@ const EN: typeof ES = {
     .arealbl.bb { left: 50%; top: 8%; transform: translateX(-50%); }
     .arealbl.a1 { left: 6%; bottom: 5%; }
     .arealbl.a2 { right: 6%; bottom: 5%; }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .lsdb { width: 100%; } }
   `,
 })
 export class OspfDetail extends SteppedAnim implements OnDestroy {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
 
 /* Causas y costos de la congestión (Kurose 8ª ed., §3.6.1, Figs. 3.43–3.48).
    Tres escenarios de complejidad creciente; un slider mueve la carga ofrecida
@@ -23,7 +24,7 @@ function thr(sc: Sc, sub: Sub, x: number): number {
     if (sub === 'b') return x - (2 / 3) * x * x; // llega a R/3 en x = R/2
     return x / 2; // cada paquete viaja 2 veces → R/4 en x = R/2
   }
-  return 1.6 * x * Math.exp(-Math.pow(x / 0.45, 4)); // sube, pico < R/2, colapsa a 0
+  return x * Math.exp(-Math.pow(x / 0.5, 4)); // sube con pendiente 1, pico < R/2, colapsa a 0
 }
 
 /** demora relativa del escenario 1 (crece sin cota al acercarse a R/2) */
@@ -40,6 +41,7 @@ const COSTS = [
 ];
 
 const ES = {
+  ...COMMON_ES,
   title: 'Causas y costos de la congestión (§3.6.1)',
   caption: 'Movés la carga ofrecida y ves qué le pasa al throughput: las curvas de las Figs. 3.44, 3.46 y 3.48.',
   mode: 'Escenario',
@@ -73,6 +75,7 @@ const ES = {
 };
 
 const EN: typeof ES = {
+  ...COMMON_EN,
   title: 'Causes and costs of congestion (§3.6.1)',
   caption: 'Move the offered load and see what happens to the throughput: the curves of Figs. 3.44, 3.46 and 3.48.',
   mode: 'Scenario',
@@ -134,14 +137,18 @@ const EN: typeof ES = {
             @if (sc() !== 3) {
               <text x="20" y="22" class="hn">A</text>
               <text x="20" y="74" class="hn">B</text>
-              <line x1="32" y1="18" x2="128" y2="46" class="ln a" />
-              <line x1="32" y1="70" x2="128" y2="46" class="ln b" />
-              <rect x="128" y="32" width="44" height="28" rx="6" class="rtr" />
-              <text x="150" y="44" class="rl">router</text>
-              <text x="150" y="55" class="rs">{{ sc() === 1 ? t().bufInf : t().bufFin }}</text>
-              <line x1="172" y1="46" x2="268" y2="18" class="ln a" />
-              <line x1="172" y1="46" x2="268" y2="70" class="ln b" />
-              <text x="220" y="40" class="cap">{{ t().link }}</text>
+              <line x1="32" y1="18" x2="88" y2="46" class="ln a" />
+              <line x1="32" y1="70" x2="88" y2="46" class="ln b" />
+              <!-- un solo enlace de salida para las dos conexiones; se separan recién del otro lado -->
+              <line x1="138" y1="43.5" x2="208" y2="43.5" class="ln a" />
+              <line x1="138" y1="48.5" x2="208" y2="48.5" class="ln b" />
+              <text x="173" y="36" class="cap">{{ t().link }}</text>
+              <rect x="86" y="32" width="52" height="28" rx="6" class="rtr" />
+              <text x="112" y="44" class="rl">router</text>
+              <text x="112" y="55" class="rs">{{ sc() === 1 ? t().bufInf : t().bufFin }}</text>
+              <line x1="224" y1="46" x2="268" y2="18" class="ln a" />
+              <line x1="224" y1="46" x2="268" y2="70" class="ln b" />
+              <rect x="208" y="37" width="18" height="18" rx="5" class="rtr" />
               <text x="282" y="22" class="hn">C</text>
               <text x="282" y="74" class="hn">D</text>
             } @else {
@@ -184,7 +191,7 @@ const EN: typeof ES = {
               <div class="ro"><span>{{ t().retx }}</span><b class="bad">{{ pct(1 - y() / x()) }}</b></div>
             }
             @if (sc() === 3) {
-              <div class="ro"><span>{{ t().zone }}</span><b [class.bad]="x() > 0.42">{{ x() < 0.3 ? t().zones[0] : x() < 0.42 ? t().zones[1] : t().zones[2] }}</b></div>
+              <div class="ro"><span>{{ t().zone }}</span><b [class.bad]="x() >= 0.42">{{ x() < 0.3 ? t().zones[0] : x() < 0.42 ? t().zones[1] : t().zones[2] }}</b></div>
             }
           </div>
         </div>
@@ -219,7 +226,7 @@ const EN: typeof ES = {
 
             <!-- punto actual -->
             <line [attr.x1]="sx(x())" [attr.y1]="py" [attr.x2]="sx(x())" [attr.y2]="py + gh" class="cur" />
-            <circle [attr.cx]="sx(x())" [attr.cy]="sy(y())" r="4.5" class="dot" />
+            <circle [attr.cx]="sx(x())" [attr.cy]="sy(y())" r="4.5" class="here" />
           </svg>
           @if (sc() === 1) {
             <div class="legend"><span class="lt"></span> throughput <span class="ld"></span> {{ t().delayLegend }}</div>
@@ -282,7 +289,7 @@ const EN: typeof ES = {
     .curve.dim { opacity: 0.22; }
     .clab { fill: var(--text); font-size: 9px; font-weight: 700; } .clab.dim { opacity: 0.35; }
     .cur { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 2 2; }
-    .dot { fill: var(--text); stroke: var(--w-stage); stroke-width: 1.5; }
+    .here { fill: var(--text); stroke: var(--w-stage); stroke-width: 1.5; }
     .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.68rem; color: var(--text-dim); margin-top: 4px; }
     .lt, .ld { display: inline-block; width: 14px; height: 3px; border-radius: 2px; } .lt { background: var(--st-act); } .ld { background: var(--st-dead); }
 
@@ -373,7 +380,7 @@ export class CongcostDetail {
   });
 
   fmt(v: number): string {
-    return (v / 1).toFixed(2) + 'R';
+    return v.toFixed(2).replace('.', this.t().decimal) + 'R';
   }
   pct(v: number): string {
     return Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';

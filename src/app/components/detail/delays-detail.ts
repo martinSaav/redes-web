@@ -59,8 +59,10 @@ const STEPS: DStep[] = [
 
 // coordenadas en el sistema del SVG (0..100), compartidas con los divs (top/left en %)
 const HOST_X = 8;
-const RA_X = 38; // centro del router A
-const RB_X = 92;
+const RA_X = 35; // centro del router A, que va de 20 a 50: mitad procesamiento, mitad buffer
+const PROC_X = 27.5;
+const QUEUE_X = 42.5;
+const RB_X = 90;
 const HIWAY_Y = 30;
 const LINK_START = 50; // borde derecho del router A (salida)
 
@@ -133,13 +135,13 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="scene" viewBox="0 0 100 62" preserveAspectRatio="none">
             <!-- enlace host → router A -->
-            <line [attr.x1]="hostX + 4" [attr.y1]="hiway" x2="27" [attr.y2]="hiway" class="wire" />
+            <line [attr.x1]="hostX" [attr.y1]="hiway" [attr.x2]="raX" [attr.y2]="hiway" class="wire" />
             <!-- enlace de salida router A → router B -->
-            <line [attr.x1]="linkStart" [attr.y1]="hiway" [attr.x2]="rbX - 4" [attr.y2]="hiway" class="wire out"
+            <line [attr.x1]="linkStart" [attr.y1]="hiway" [attr.x2]="rbX" [attr.y2]="hiway" class="wire out"
                   [class.lit]="active() === 'prop' || active() === 'trans'" />
 
             <!-- punteros de cada retardo hacia su zona -->
@@ -156,10 +158,10 @@ const EN: typeof ES = {
           <!-- ROUTER A (grande, con procesamiento + buffer) -->
           <div class="routerA" [style.left.%]="raX" [style.top.%]="pct(hiway)">
             <div class="ra-proc" [class.lit]="active() === 'proc'">
-                            <span class="ra-lab">router A</span>
+              <span class="ra-lab">router A</span>
             </div>
             <div class="ra-buf" [class.lit]="active() === 'queue'">
-              @for (s of [0, 1, 2]; track s) {
+              @for (s of [2, 1, 0]; track s) {
                 <span class="slot" [class.ahead]="aheadFull(s)" [class.mine]="mineSlot() === s"></span>
               }
             </div>
@@ -172,8 +174,8 @@ const EN: typeof ES = {
 
           <!-- paquete que viaja -->
           @if (packet(); as p) {
-            <div class="packet" [class.stream]="p.stream" [style.left.%]="p.x" [style.top.%]="pct(hiway)"
-                 [style.width.px]="p.w"></div>
+            <div class="packet" [class.stream]="p.stream" [style.left]="p.left" [style.top.%]="pct(hiway)"
+                 [style.width.px]="p.stream ? p.w : null"></div>
           }
 
           <!-- etiquetas de los 4 retardos (estilo libro) -->
@@ -187,8 +189,9 @@ const EN: typeof ES = {
 
         <div class="timer">
           <div class="thead">{{ t().timer }}</div>
+          <div class="rows">
           @for (r of rows(); track r.id) {
-            <div class="drow" [class.lit]="active() === r.id" [class.flash]="r.flash" [class.q]="r.id === 'queue'">
+            <div class="drow" [class.lit]="active() === r.id" [class.q]="r.id === 'queue'">
               <i></i>
               <div class="sinfo">
                 <span class="sname">{{ r.name }}</span>
@@ -200,6 +203,7 @@ const EN: typeof ES = {
           @if (rows().length === 0) {
             <div class="tempty">{{ t().timerEmpty }}</div>
           }
+          </div>
           <div class="stack">
             @for (r of rows(); track r.id) {
               <div class="chunk" [class.q]="r.id === 'queue'" [style.width.%]="pctOfTotal(r.ms)" [title]="r.name"></div>
@@ -219,12 +223,12 @@ const EN: typeof ES = {
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
-      position: relative; flex: 1; min-height: 300px;
+      position: relative; flex: 1; min-height: 300px; --rb: 40px;
       background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.9; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wire.out.lit { stroke: var(--st-act); stroke-width: 1.4; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wire.out.lit { stroke: var(--st-act); stroke-width: 2.4; }
     .ptr { stroke: var(--w-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
     .ptr.on { stroke: var(--st-act); stroke-width: 0.9; }
 
@@ -236,19 +240,20 @@ const EN: typeof ES = {
     .node strong { font-size: 0.78rem; color: var(--text); white-space: nowrap; }
 
     /* router A: processing (active = blue) + output buffer (queueing = amber) */
+    /* as wide as the wires expect, in the same unit: its right edge is where the link starts */
     .routerA {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; width: 30%; height: 64px;
       display: flex; align-items: stretch; gap: 0;
       border: 1.5px solid var(--st-idle-line); border-radius: 10px; overflow: hidden; background: var(--w-card);
     }
     .ra-proc {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      padding: 10px 14px; transition: background 0.3s;
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 6px 4px; transition: background 0.3s;
     }
     .ra-proc.lit { background: var(--st-act-bg); box-shadow: inset 0 0 0 1.5px var(--st-act); }
     .ra-lab { font-size: 0.7rem; font-weight: 800; color: var(--text); }
     .ra-buf {
-      display: flex; align-items: center; gap: 5px; padding: 0 12px;
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
       border-left: 1.5px dashed var(--st-idle-line); transition: background 0.3s;
     }
     .ra-buf.lit { background: var(--st-wait-bg); box-shadow: inset 0 0 0 1.5px var(--st-wait); }
@@ -256,6 +261,9 @@ const EN: typeof ES = {
     .slot.ahead { background: var(--st-idle-line); border-color: var(--st-idle); }
     .slot.mine { background: var(--st-wait); border-color: var(--st-wait-fg); }
 
+    /* it comes out from under the host, and stops at router B's door */
+    .host, .routerB { z-index: 5; }
+    .routerB { width: calc(2 * var(--rb)); }
     .packet {
       position: absolute; transform: translate(-50%, -50%); z-index: 4;
       width: 16px; height: 12px; border-radius: 3px; background: var(--st-act); border: 1px solid var(--st-act-fg);
@@ -285,6 +293,7 @@ const EN: typeof ES = {
     .sform { font-size: 0.58rem; color: var(--st-idle); }
     .sms { font-size: 0.74rem; font-weight: 800; color: var(--text); font-family: Consolas, monospace; white-space: nowrap; }
     .tempty { color: var(--st-idle); font-size: 0.72rem; padding: 8px; }
+    .rows { min-height: 200px; }
     .stack { display: flex; height: 16px; border-radius: 6px; overflow: hidden; background: var(--w-stage); border: 1px solid var(--w-line); margin-top: auto; }
     .chunk { height: 100%; background: var(--st-act); border-right: 2px solid var(--w-card); transition: width 0.4s; }
     .chunk.q { background: var(--st-wait); }
@@ -294,9 +303,17 @@ const EN: typeof ES = {
     .tnote { font-size: 0.66rem; color: var(--text-dim); line-height: 1.5; }
     .tnote ::ng-deep b { color: var(--st-wait-fg); }
 
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .timer { width: 100%; }
+    @media (max-width: 640px) {
+      .canvas { --rb: 28px; min-height: 244px; }
+      .canvas > * { scale: none !important; }
+      .node { padding: 7px 5px; }
+      .node strong { font-size: 0.66rem; }
+      .ra-lab { font-size: 0.62rem; }
+      .ra-buf { gap: 3px; }
+      .slot { width: 10px; height: 20px; }
+      .zlabel { width: 61px; }
+      .zname { font-size: 0.68rem; }
+      .ztxt { font-size: 0.53rem; }
     }
   `,
 })
@@ -311,8 +328,8 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
 
   // punteros: zona (donde ocurre) → etiqueta (abajo)
   readonly pointers = [
-    { id: 'proc' as DelayId, zx: 33, zy: HIWAY_Y + 6, lx: 24 },
-    { id: 'queue' as DelayId, zx: 45, zy: HIWAY_Y + 6, lx: 45 },
+    { id: 'proc' as DelayId, zx: PROC_X, zy: HIWAY_Y + 7, lx: 22 },
+    { id: 'queue' as DelayId, zx: QUEUE_X, zy: HIWAY_Y + 7, lx: 43 },
     { id: 'trans' as DelayId, zx: LINK_START + 3, zy: HIWAY_Y + 3, lx: 64 },
     { id: 'prop' as DelayId, zx: 72, zy: HIWAY_Y + 3, lx: 84 },
   ];
@@ -346,10 +363,9 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
 
   readonly rows = computed(() => {
     const i = this.index();
-    if (i < 0) return [] as (Seg & { flash: boolean })[];
+    if (i < 0) return [] as Seg[];
     const n = this.finished() ? 4 : this.progress() >= 1 ? STEPS[i].revealUpTo : (i > 0 ? STEPS[i - 1].revealUpTo : 0);
-    const justId = this.active();
-    return ORDER.slice(0, n).map((id) => ({ ...SEGS[id], flash: id === justId && this.progress() >= 1 }));
+    return ORDER.slice(0, n).map((id) => SEGS[id]);
   });
 
   readonly runningTotal = computed(() => this.rows().reduce((a, s) => a + s.ms, 0));
@@ -361,7 +377,7 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
 
   /** los 2 slots de adelante: llenos hasta que la cola drena */
   aheadFull(slot: number): boolean {
-    if (slot >= 2) return false;
+    if (slot >= 2 || this.finished()) return false;
     const act = this.active();
     if (act === 'proc' || act === null) return true;
     if (act === 'queue') {
@@ -383,20 +399,17 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
     return -1;
   }
 
+  /** the packet on its way; at rest it is inside a node, and there is nothing to draw */
   readonly packet = computed(() => {
     const i = this.index();
-    if (i < 0 || this.finished()) {
-      // en reposo / fin: en el host o llegando a B
-      if (this.finished()) return { x: this.rbX, w: 0, stream: false };
-      return { x: this.hostX + 4, w: 0, stream: false };
-    }
+    if (i < 0 || this.finished()) return null;
     const st = STEPS[i];
     const p = this.progress();
     if (st.active === null) {
       // viaja del host al router
-      return { x: this.hostX + 4 + (33 - this.hostX - 4) * this.ease(p), w: 0, stream: false };
+      return { left: this.hostX + (PROC_X - this.hostX) * this.ease(p) + '%', w: 0, stream: false };
     }
-    if (st.active === 'proc') return { x: 33, w: 0, stream: false };
+    if (st.active === 'proc') return { left: PROC_X + '%', w: 0, stream: false };
     if (st.active === 'queue') {
       // ocupa el slot de "mine": lo dibuja el buffer, ocultamos el emoji suelto
       return null;
@@ -404,13 +417,14 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
     if (st.streaming) {
       // se empuja al enlace: barra que crece HACIA LA DERECHA desde la salida del router
       const w = 6 + this.ease(p) * 34;
-      return { x: this.linkStart, w, stream: true };
+      return { left: this.linkStart + '%', w, stream: true };
     }
     if (st.onLink) {
       // viaja por el enlace hacia B
-      return { x: this.linkStart + 3 + (this.rbX - 5 - this.linkStart - 3) * this.ease(p), w: 0, stream: false };
+      const from = this.linkStart + 3;
+      return { left: `calc(${from}% + (${this.rbX - from}% - var(--rb) - 12px) * ${this.ease(p)})`, w: 0, stream: false };
     }
-    return { x: this.linkStart, w: 0, stream: false };
+    return null;
   });
 
   readonly statusMsg = computed(() => {

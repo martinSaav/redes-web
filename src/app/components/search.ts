@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Section } from '../data/content';
 import { I18n, injectText } from '../i18n';
@@ -28,6 +40,11 @@ function norm(s: string): string {
 
 function stripHtml(html: string): string {
   return html
+    // subscripts as the texts write them elsewhere: D<sub>x</sub> is D_x, 2<sup>n</sup> is 2^n
+    .replace(/<sub>/g, '_')
+    .replace(/<sup>/g, '^')
+    // these tags don't separate words, the rest do
+    .replace(/<\/?(?:sub|sup|em|strong|b|i|code)>/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
@@ -35,6 +52,15 @@ function stripHtml(html: string): string {
     .replace(/&gt;/g, '>')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** finds a (normalized) word, anywhere or only where a word starts */
+function matcher(w: string, fromStart: boolean): RegExp {
+  return new RegExp((fromStart && /^[a-z0-9]/.test(w) ? '(?<![a-z0-9])' : '') + escapeRe(w), 'g');
+}
+function wholeWord(w: string): RegExp {
+  return new RegExp(`(?<![a-z0-9])${escapeRe(w)}(?![a-z0-9])`);
 }
 
 /** One index per language: it is built the first time a search runs in that language. */
@@ -72,6 +98,7 @@ const ES = {
   noHits: 'Sin resultados para',
   noHitsTip: 'Probá con menos palabras o un término del libro.',
   hits: (n: number) => `${n} resultado${n === 1 ? '' : 's'}`,
+  closeSearch: 'Cerrar',
   keys: 'Atajos',
   move: 'moverse',
   open: 'abrir',
@@ -87,6 +114,7 @@ const EN: typeof ES = {
   noHits: 'No results for',
   noHitsTip: 'Try fewer words or a term from the book.',
   hits: (n: number) => `${n} result${n === 1 ? '' : 's'}`,
+  closeSearch: 'Close',
   keys: 'Shortcuts',
   move: 'move',
   open: 'open',
@@ -113,56 +141,72 @@ interface Hit extends Entry {
     </button>
 
     @if (isOpen()) {
-      <div class="ov" (click)="close()">
-        <div class="panel" (click)="$event.stopPropagation()">
+      <dialog
+        #dlg
+        class="ov"
+        [attr.aria-label]="t().search"
+        (close)="isOpen.set(false)"
+        (keydown)="onKey($event)"
+        (pointerdown)="fromOutside = $event.target === dlg"
+        (click)="fromOutside && $event.target === dlg && close()"
+      >
+        <div class="panel">
           <div class="ibar">
-            <span class="ii">🔍</span>
+            <span class="ii" aria-hidden="true">🔍</span>
             <input
               #box
               type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="search-res"
+              [attr.aria-expanded]="hits().length > 0"
+              [attr.aria-activedescendant]="hits().length > 0 ? 'search-r' + cursor() : null"
+              [attr.aria-label]="t().search"
               [placeholder]="t().placeholder(topicCount())"
               [value]="term()"
               (input)="onInput($event)"
-              (keydown)="onKey($event)"
               autocomplete="off"
               spellcheck="false"
             />
             @if (term()) {
-              <button class="clr" (click)="term.set(''); focusBox()" [attr.aria-label]="t().clear">✕</button>
+              <button type="button" class="clr" (click)="term.set(''); focusBox()" [attr.aria-label]="t().clear">✕</button>
             }
-            <kbd class="esc">Esc</kbd>
+            <button type="button" class="x" (click)="close()" [attr.aria-label]="t().closeSearch">
+              <kbd>Esc</kbd><span class="xt">{{ t().closeSearch }}</span>
+            </button>
           </div>
 
           @if (term().trim().length >= 2 && hits().length === 0) {
-            <div class="empty">
+            <div class="empty" role="status">
               {{ t().noHits }} <b>{{ term() }}</b>.
               <span>{{ t().noHitsTip }}</span>
             </div>
           }
 
           @if (hits().length > 0) {
-            <div class="count">{{ t().hits(hits().length) }}</div>
-            <ul class="res">
+            <div class="count" role="status">{{ t().hits(hits().length) }}</div>
+            <div class="res" id="search-res" role="listbox" [attr.aria-label]="t().search">
               @for (h of hits(); track h.slug + '-' + h.idx; let i = $index) {
-                <li>
-                  <button
-                    class="row"
-                    [class.sel]="i === cursor()"
-                    [style.--c]="h.color"
-                    (click)="go(h)"
-                    (mouseenter)="cursor.set(i)"
-                  >
-                    <span class="rsec"><span class="rico">{{ h.icon }}</span>{{ h.secShort }}</span>
-                    <span class="rtit">{{ h.title }}</span>
-                    <span class="rsnip">
-                      @for (p of h.snippet; track $index) {
-                        @if (p.hit) { <mark>{{ p.txt }}</mark> } @else { <span>{{ p.txt }}</span> }
-                      }
-                    </span>
-                  </button>
-                </li>
+                <div
+                  class="row"
+                  role="option"
+                  [id]="'search-r' + i"
+                  [attr.aria-selected]="i === cursor()"
+                  [class.sel]="i === cursor()"
+                  [style.--c]="h.color"
+                  (click)="go(h)"
+                  (pointermove)="hover($event, i)"
+                >
+                  <span class="rsec"><span class="rico" aria-hidden="true">{{ h.icon }}</span>{{ h.secShort }}</span>
+                  <span class="rtit">{{ h.title }}</span>
+                  <span class="rsnip">
+                    @for (p of h.snippet; track $index) {
+                      @if (p.hit) { <mark>{{ p.txt }}</mark> } @else { <span>{{ p.txt }}</span> }
+                    }
+                  </span>
+                </div>
               }
-            </ul>
+            </div>
           }
 
           @if (term().length === 0) {
@@ -172,13 +216,13 @@ interface Hit extends Entry {
               <div class="hh">{{ t().tryThese }}</div>
               <div class="chips">
                 @for (e of t().examples; track e) {
-                  <button class="chip" (click)="term.set(e); cursor.set(0); focusBox()">{{ e }}</button>
+                  <button type="button" class="chip" (click)="term.set(e); focusBox()">{{ e }}</button>
                 }
               </div>
             </div>
           }
         </div>
-      </div>
+      </dialog>
     }
   `,
   styles: `
@@ -198,18 +242,22 @@ interface Hit extends Entry {
       border-radius: 4px; padding: 1px 5px; white-space: nowrap;
     }
 
+    /* a native modal dialog: it goes over everything and the page behind can't be reached */
     .ov {
-      position: fixed; inset: 0; z-index: 200;
+      width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
+      color: inherit;
+      visibility: visible; /* on a phone the closed menu, where it lives, is hidden */
       background: rgba(3, 6, 14, 0.72);
       backdrop-filter: blur(3px);
-      display: flex; justify-content: center;
+      display: flex; justify-content: center; align-items: flex-start;
       padding: 8vh 16px 16px;
       animation: fade 0.12s ease;
     }
+    .ov::backdrop { background: none; }
     @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
     .panel {
-      width: 100%; max-width: 680px; max-height: 76vh;
+      width: 100%; max-width: 680px; max-height: min(76vh, 100%);
       display: flex; flex-direction: column;
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 14px; overflow: hidden;
@@ -227,14 +275,19 @@ interface Hit extends Entry {
     .ibar input::placeholder { color: #5c6a8e; }
     .clr { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 0.8rem; padding: 2px 6px; border-radius: 5px; }
     .clr:hover { background: var(--panel-2); color: var(--text); }
+    .x { flex-shrink: 0; background: none; border: none; color: var(--text-dim); cursor: pointer; font: inherit; font-size: 0.82rem; font-weight: 600; padding: 4px 2px; border-radius: 5px; }
+    .x:hover, .x:hover kbd { color: var(--text); }
+    .x kbd { padding: 2px 6px; }
+    .xt { display: none; }
+    .clr:focus-visible, .x:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
     .count { padding: 8px 14px 4px; font-size: 0.66rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
-    .res { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; }
+    .res { padding: 0 8px 8px; overflow-y: auto; }
 
     .row {
-      display: grid; gap: 3px; width: 100%; text-align: left;
-      background: transparent; border: 1px solid transparent; border-radius: 9px;
-      padding: 9px 11px; cursor: pointer; font: inherit;
+      display: grid; gap: 3px;
+      border: 1px solid transparent; border-radius: 9px;
+      padding: 9px 11px; cursor: pointer; line-height: normal;
       border-left: 3px solid transparent;
     }
     .row.sel { background: var(--panel-2); border-color: var(--border); border-left-color: var(--c); }
@@ -260,32 +313,41 @@ interface Hit extends Entry {
     .chip:hover { color: var(--accent); border-color: var(--accent); }
 
     @media (max-width: 640px) {
-      .ov { padding: 64px 10px 10px; } /* debajo del botón ✕ del menú, que es fijo */
-      .opener kbd, .esc { display: none; }
+      .ov { padding: 10px; }
+      .panel { max-height: 100%; }
+      .opener kbd, .x kbd { display: none; }
+      .xt { display: inline; }
     }
   `,
 })
 export class Search {
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   private readonly boxRef = viewChild<ElementRef<HTMLInputElement>>('box');
+  private readonly dlgRef = viewChild<ElementRef<HTMLDialogElement>>('dlg');
 
   readonly isOpen = signal(false);
   readonly term = signal('');
-  readonly cursor = signal(0);
+  /** the press began outside the panel: selecting text and releasing outside doesn't close */
+  fromOutside = false;
 
   private readonly i18n = inject(I18n);
   readonly t = injectText(ES, EN);
   readonly topicCount = computed(() => this.i18n.sections().reduce((n, s) => n + s.topics.length, 0));
 
   constructor() {
-    // al abrir, enfocar el input
-    effect(() => {
-      if (this.isOpen()) queueMicrotask(() => this.focusBox());
+    // once on the page, show it as a modal; the text of the last search is selected, ready to be replaced
+    afterRenderEffect(() => {
+      const dlg = this.dlgRef()?.nativeElement;
+      if (!dlg || dlg.open) return;
+      dlg.showModal();
+      this.focusBox();
+      this.boxRef()?.nativeElement.select();
     });
   }
 
   onGlobalKey(e: KeyboardEvent): void {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       this.isOpen() ? this.close() : this.open();
     }
@@ -294,36 +356,44 @@ export class Search {
   readonly hits = computed<Hit[]>(() => {
     const raw = this.term().trim();
     if (raw.length < 2) return [];
-    const idx = buildIndex(this.i18n.sections());
     const words = norm(raw).split(/\s+/).filter(Boolean);
-
-    const out: Hit[] = [];
-    for (const e of idx) {
-      // todas las palabras deben aparecer en algún lado del tema
-      if (!words.every((w) => e.hay.includes(w))) continue;
-
-      // puntaje: título pesa mucho más que el cuerpo
-      let score = 0;
-      // la frase completa ("no repudio") pesa más que sus palabras sueltas
-      const phrase = words.join(' ');
-      if (words.length > 1 && e.hay.includes(phrase)) score += 150;
-      for (const w of words) {
-        if (e.titleNorm.includes(w)) score += 100;
-        const n = e.hay.split(w).length - 1;
-        score += Math.min(n, 8);
-      }
-      out.push({ ...e, score, snippet: this.makeSnippet(e.text, words) });
-    }
-    out.sort((a, b) => b.score - a.score);
-    return out.slice(0, 40);
+    // "ACK" isn't "packet": look at the start of the words, and inside them only if nothing starts like that
+    const hits = this.rank(words, true);
+    return hits.length ? hits : this.rank(words, false);
   });
 
+  /** the selected result; back to the first one whenever the list changes */
+  readonly cursor = linkedSignal({ source: this.hits, computation: () => 0 });
+
+  private rank(words: string[], fromStart: boolean): Hit[] {
+    const phrase = words.join(' ');
+    const res = words.map((w) => ({ w, re: matcher(w, fromStart), whole: wholeWord(w) }));
+    const out: Hit[] = [];
+    for (const e of buildIndex(this.i18n.sections())) {
+      const found = res.map((r) => e.hay.match(r.re)?.length ?? 0);
+      // todas las palabras deben aparecer en algún lado del tema
+      if (found.includes(0)) continue;
+
+      // la frase completa ("no repudio") pesa más que sus palabras sueltas
+      let score = words.length > 1 && e.hay.includes(phrase) ? 150 : 0;
+      res.forEach((r, i) => {
+        // puntaje: título pesa mucho más que el cuerpo, y la palabra entera más que un comienzo
+        if (r.whole.test(e.titleNorm)) score += 100;
+        else if (e.titleNorm.search(r.re) >= 0) score += 60;
+        score += Math.min(found[i], 8);
+        if (r.whole.test(e.hay)) score += 8;
+      });
+      out.push({ ...e, score, snippet: this.makeSnippet(e.text, res.map((r) => r.re)) });
+    }
+    return out.sort((a, b) => b.score - a.score);
+  }
+
   /** fragmento del texto alrededor del primer match, con las palabras resaltadas */
-  private makeSnippet(text: string, words: string[]): { txt: string; hit: boolean }[] {
+  private makeSnippet(text: string, words: RegExp[]): { txt: string; hit: boolean }[] {
     const n = norm(text);
     let at = -1;
     for (const w of words) {
-      const i = n.indexOf(w);
+      const i = n.search(w);
       if (i >= 0 && (at < 0 || i < at)) at = i;
     }
     if (at < 0) return [{ txt: text.slice(0, 150) + '…', hit: false }];
@@ -338,11 +408,7 @@ export class Search {
     const fn = norm(frag);
     const marks: boolean[] = new Array(frag.length).fill(false);
     for (const w of words) {
-      let i = fn.indexOf(w);
-      while (i >= 0) {
-        for (let k = i; k < i + w.length; k++) marks[k] = true;
-        i = fn.indexOf(w, i + w.length);
-      }
+      for (const m of fn.matchAll(w)) marks.fill(true, m.index, m.index + m[0].length);
     }
     const parts: { txt: string; hit: boolean }[] = [];
     let cur = marks[0];
@@ -361,11 +427,11 @@ export class Search {
 
   open(): void {
     this.isOpen.set(true);
-    this.cursor.set(0);
   }
 
+  /** closing the dialog gives the focus back, and its close event takes it out of the page */
   close(): void {
-    this.isOpen.set(false);
+    this.dlgRef()?.nativeElement.close();
   }
 
   focusBox(): void {
@@ -374,32 +440,34 @@ export class Search {
 
   onInput(e: Event): void {
     this.term.set((e.target as HTMLInputElement).value);
-    this.cursor.set(0);
   }
 
+  /** the arrows work from anywhere in the dialog; Enter, only from the box (on a button it presses it) */
   onKey(e: KeyboardEvent): void {
     const n = this.hits().length;
-    if (e.key === 'Escape') {
+    if (!n) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      this.close();
-    } else if (e.key === 'ArrowDown' && n) {
-      e.preventDefault();
-      this.cursor.update((c) => (c + 1) % n);
-      this.scrollToCursor();
-    } else if (e.key === 'ArrowUp' && n) {
-      e.preventDefault();
-      this.cursor.update((c) => (c - 1 + n) % n);
-      this.scrollToCursor();
-    } else if (e.key === 'Enter' && n) {
+      this.cursor.update((c) => (c + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+      this.focusBox();
+      afterNextRender(
+        () => this.dlgRef()?.nativeElement.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' }),
+        { injector: this.injector },
+      );
+    } else if (e.key === 'Enter' && e.target === this.boxRef()?.nativeElement) {
       e.preventDefault();
       this.go(this.hits()[this.cursor()]);
     }
   }
 
-  private scrollToCursor(): void {
-    queueMicrotask(() => {
-      document.querySelector('app-search .row.sel')?.scrollIntoView({ block: 'nearest' });
-    });
+  private lastX = -1;
+  private lastY = -1;
+  /** the list also moves under a mouse that stays still: only a real movement selects */
+  hover(e: PointerEvent, i: number): void {
+    if (e.clientX === this.lastX && e.clientY === this.lastY) return;
+    this.lastX = e.clientX;
+    this.lastY = e.clientY;
+    this.cursor.set(i);
   }
 
   go(h: Hit): void {

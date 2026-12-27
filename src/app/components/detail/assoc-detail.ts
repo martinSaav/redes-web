@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Asociación 802.11 (Kurose cap. 7): scanning PASIVO (beacons) vs ACTIVO (probe request/response),
    luego association request/response y DHCP. Dos APs en canales distintos. */
@@ -11,13 +12,13 @@ import { StepFooter } from '../kit/step-footer';
 type NId = 'host' | 'ap1' | 'ap6' | 'dhcp';
 
 const POS: Record<NId, { x: number; y: number }> = {
-  ap1: { x: 26, y: 24 },
-  ap6: { x: 68, y: 24 },
-  host: { x: 26, y: 80 },
-  dhcp: { x: 90, y: 62 },
+  ap1: { x: 26, y: 21 },
+  ap6: { x: 68, y: 21 },
+  host: { x: 26, y: 68 },
+  dhcp: { x: 86, y: 58 },
 };
 
-interface Msg { from: NId; to: NId; text: string; color?: string; }
+interface Msg { from: NId; via?: NId; to: NId; text: string; color?: string; }
 interface AStep {
   msgs: Msg[];
   msg: string;
@@ -54,11 +55,11 @@ const PASSIVE: AStep[] = [
     msg: 'El AP responde <strong>Association Response</strong>. A partir de acá el host está <strong>asociado</strong>: el AP le va a retransmitir sus tramas hacia/desde la LAN cableada.',
   },
   {
-    msgs: [{ from: 'host', to: 'dhcp', text: 'DHCP Discover →' }], found: ['ap1', 'ap6'], chosen: 'ap1', assoc: true,
+    msgs: [{ from: 'host', via: 'ap1', to: 'dhcp', text: 'DHCP Discover' }], found: ['ap1', 'ap6'], chosen: 'ap1', assoc: true,
     msg: 'Ya asociado (capa 2), le falta <strong>capa 3</strong>: corre <strong>DHCP</strong> a través del AP para conseguir <strong>IP, máscara, gateway y DNS</strong>.',
   },
   {
-    msgs: [{ from: 'dhcp', to: 'host', text: 'DHCP Ack: IP', color: 'var(--st-ok)' }], found: ['ap1', 'ap6'], chosen: 'ap1', assoc: true, ip: true,
+    msgs: [{ from: 'dhcp', via: 'ap1', to: 'host', text: 'DHCP Ack: IP', color: 'var(--st-ok)' }], found: ['ap1', 'ap6'], chosen: 'ap1', assoc: true, ip: true,
     msg: '<strong>Listo para navegar</strong>: asociado en capa 2 + IP en capa 3. Secuencia completa: <strong>scanning → (autenticación) → asociación → DHCP</strong>.',
   },
 ];
@@ -107,7 +108,6 @@ const ES = {
   pickNote: 'Elige por <b>potencia de señal</b>; el criterio lo define el SO, no el estándar.',
   terms: 'Términos',
   termDefs: ['nombre de la red', 'el AP + sus hosts asociados', 'anuncio periódico del AP', '1/6/11 no se solapan en 2.4 GHz'],
-  words: {} as Record<string, string>,
   passiveSteps: PASSIVE.map((s) => s.msg),
   activeSteps: ACTIVE.map((s) => s.msg),
   passiveDone: '<strong>Pasivo</strong>: el host solo escucha beacons, no gasta transmisión, pero <strong>tarda más</strong> (hay que esperar el beacon de cada canal). Probá el <strong>Activo</strong> para ver la diferencia.',
@@ -132,7 +132,6 @@ const EN: typeof ES = {
   pickNote: 'It picks by <b>signal strength</b>; the criterion is set by the OS, not the standard.',
   terms: 'Terms',
   termDefs: ['the network name', 'the AP + its associated hosts', 'the AP’s periodic announcement', '1/6/11 don’t overlap in 2.4 GHz'],
-  words: { 'DHCP Discover →': 'DHCP Discover →' },
   passiveSteps: [
     '<strong>Infrastructure</strong> mode: hosts connect to an <strong>AP</strong> (the AP + its hosts = a <strong>BSS</strong>). Each AP has an <strong>SSID</strong> (the network name) and operates on a <strong>channel</strong>. Here there are two APs, on channels <strong>1</strong> and <strong>6</strong> (they don’t overlap).',
     '<strong>PASSIVE scanning</strong>: the APs periodically send <strong>beacons</strong> on their channel, announcing their SSID and their MAC. The host <strong>only listens</strong>, without transmitting anything.',
@@ -159,7 +158,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-assoc-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -176,7 +175,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pos.host.x" [attr.y1]="pos.host.y" [attr.x2]="pos.ap1.x" [attr.y2]="pos.ap1.y"
@@ -201,7 +200,7 @@ const EN: typeof ES = {
           </div>
 
           @for (m of msgs(); track $index) {
-            <div class="qcard" [style.left.%]="m.x" [style.top.%]="m.y" [style.border-color]="m.color">{{ m.text }}</div>
+            <div appKeepInside class="qcard" [style.left.%]="m.x" [style.top.%]="m.y" [style.border-color]="m.color">{{ m.text }}</div>
           }
         </div>
 
@@ -237,18 +236,19 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 290px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wire.dash { stroke-dasharray: 3 2; opacity: 0.6; }
-    .wire.lan { stroke: var(--st-idle-line); }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wire.dash { stroke-dasharray: 4 3; opacity: 0.6; }
+    .wire.lan { stroke: var(--st-link); }
     /* the association just made: the link is up */
-    .wire.assoc { stroke: var(--st-ok); stroke-width: 1.8; }
+    .wire.assoc { stroke: var(--st-ok); stroke-width: 2.4; }
 
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; min-width: 84px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: border-color 0.3s, box-shadow 0.3s; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; width: max-content; min-width: 84px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: border-color 0.3s, box-shadow 0.3s; }
     .node strong { font-size: 0.76rem; color: var(--text); } .node small { font-size: 0.56rem; color: var(--st-idle); }
     .node.chosen { border-color: var(--st-act); background: var(--st-act-bg); }
     .node .chip { margin-top: 3px; font-size: 0.54rem; padding: 1px 7px; }
 
-    .qcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 9px; font-family: Consolas, monospace; font-size: 0.64rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+    /* it travels below the line, so it doesn't cover the node it reaches */
+    .qcard { position: absolute; transform: translate(-50%,-50%); margin-top: 52px; z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 4px 9px; font-family: Consolas, monospace; font-size: 0.64rem; font-weight: 700; color: var(--text); white-space: nowrap; }
 
     .side { width: 250px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
     .panel { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
@@ -259,8 +259,6 @@ const EN: typeof ES = {
     .empty { color: var(--st-idle); font-style: italic; font-size: 0.7rem; padding: 4px; }
     .pnote { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--w-line); font-size: 0.6rem; color: var(--text-dim); line-height: 1.4; } .pnote ::ng-deep b { color: var(--text); }
     .tline { font-size: 0.64rem; color: var(--text-dim); line-height: 1.6; } .tline b { color: var(--text); font-family: Consolas, monospace; }
-
-    @media (max-width: 760px) { .board { flex-direction: column; } .side { width: 100%; } }
   `,
 })
 export class AssocDetail extends SteppedAnim implements OnDestroy {
@@ -273,7 +271,8 @@ export class AssocDetail extends SteppedAnim implements OnDestroy {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].static ? 500 : 1300;
+    const st = this.steps()[i];
+    return st.static ? 500 : st.msgs.some((m) => m.via) ? 2200 : 1300;
   }
   protected override stepDwell(): number {
     return 3800;
@@ -286,31 +285,24 @@ export class AssocDetail extends SteppedAnim implements OnDestroy {
   }
 
   private at(): AStep | null {
-    const i = this.index();
-    if (i < 0) return null;
-    const list = this.steps();
-    return list[Math.min(i, list.length - 1)];
+    return this.steps()[this.index()] ?? null;
   }
-  private last(): AStep {
-    const list = this.steps();
-    return list[list.length - 1];
+  /** the last step whose message already arrived: what the host knows comes from it */
+  private arrived(): AStep | null {
+    return this.steps()[this.progress() >= 1 ? this.index() : this.index() - 1] ?? null;
   }
 
   found(): NId[] {
-    if (this.finished()) return this.last().found ?? [];
-    return this.at()?.found ?? [];
+    return this.arrived()?.found ?? [];
   }
   chosen(): NId | null {
-    if (this.finished()) return this.last().chosen ?? null;
     return this.at()?.chosen ?? null;
   }
   assocOn(): boolean {
-    if (this.finished()) return !!this.last().assoc;
-    return !!this.at()?.assoc;
+    return !!this.arrived()?.assoc;
   }
   ipOn(): boolean {
-    if (this.finished()) return !!this.last().ip;
-    return !!this.at()?.ip;
+    return !!this.arrived()?.ip;
   }
 
   readonly msgs = computed(() => {
@@ -318,12 +310,15 @@ export class AssocDetail extends SteppedAnim implements OnDestroy {
     if (i < 0 || this.finished()) return [] as { x: number; y: number; text: string; color: string }[];
     const st = this.steps()[i];
     const p = this.ease(this.progress());
-    return st.msgs.map((m) => ({
-      text: this.t().words[m.text] ?? m.text,
-      color: m.color ?? 'var(--st-act)',
-      x: POS[m.from].x + (POS[m.to].x - POS[m.from].x) * p,
-      y: POS[m.from].y + (POS[m.to].y - POS[m.from].y) * p,
-    }));
+    return st.msgs.map((m) => {
+      const [a, b, t] = !m.via ? [m.from, m.to, p] : p < 0.5 ? [m.from, m.via, p * 2] : [m.via, m.to, p * 2 - 1];
+      return {
+        text: m.text,
+        color: m.color ?? 'var(--st-act)',
+        x: POS[a].x + (POS[b].x - POS[a].x) * t,
+        y: POS[a].y + (POS[b].y - POS[a].y) * t,
+      };
+    });
   });
 
   readonly statusMsg = computed(() => {

@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -25,7 +26,7 @@ interface DhcpStep {
   cfg?: 'none' | 'offered' | 'confirmed'; // estado del panel de config
 }
 
-const CLI: Pos = { x: 13, y: 50 };
+const CLI: Pos = { x: 16, y: 50 };
 const SRV: Pos = { x: 74, y: 22 };
 const OTRO: Pos = { x: 74, y: 78 };
 
@@ -47,8 +48,12 @@ const STEPS: DhcpStep[] = [
     msg: 'El otro host lo recibe (era broadcast), ve que no es servidor DHCP y lo <strong>descarta</strong>. El servidor, en cambio, prepara una oferta…',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'OFFER · 192.168.1.10 · lease 24 h', color: 'var(--st-wait)' }], cfg: 'offered',
-    msg: '2. <strong>OFFER</strong>: una IP con su <strong>lease</strong> (préstamo por tiempo limitado) + máscara + gateway + DNS. Mirá el panel: son valores <strong>ofrecidos</strong>, todavía no confirmados. Podría haber VARIOS servidores ofertando.',
+    cards: [
+      { from: SRV, to: CLI, text: 'OFFER · 192.168.1.10 · lease 24 h', color: 'var(--st-wait)' },
+      { from: SRV, to: OTRO, text: 'OFFER (broadcast)', color: 'var(--st-idle-line)' },
+    ],
+    cfg: 'offered',
+    msg: '2. <strong>OFFER</strong>, a 255.255.255.255 porque el cliente todavía no tiene IP: una dirección con su <strong>lease</strong> (préstamo por tiempo limitado) + máscara + gateway + DNS. Mirá el panel: son valores <strong>ofrecidos</strong>, todavía no confirmados. Podría haber VARIOS servidores ofertando.',
   },
   {
     cards: [
@@ -59,8 +64,12 @@ const STEPS: DhcpStep[] = [
     msg: '3. <strong>REQUEST</strong>, también en broadcast: el cliente elige UNA oferta y la pide formalmente, y de paso los otros servidores DHCP se enteran de que no fueron elegidos y liberan sus ofertas.',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'ACK: configuración confirmada', color: 'var(--st-ok)' }], cfg: 'confirmed',
-    msg: '4. <strong>ACK</strong>: ¡confirmado! El panel se completa: <strong>IP + máscara + gateway + DNS local</strong>, todo lo necesario para empezar a hablar. DORA terminado, sin tocar un solo cable.',
+    cards: [
+      { from: SRV, to: CLI, text: 'ACK: configuración confirmada', color: 'var(--st-ok)' },
+      { from: SRV, to: OTRO, text: 'ACK (broadcast)', color: 'var(--st-idle-line)' },
+    ],
+    cfg: 'confirmed',
+    msg: '4. <strong>ACK</strong>, otra vez en broadcast: ¡confirmado! El panel se completa: <strong>IP + máscara + gateway + DNS local</strong>, todo lo necesario para empezar a hablar. DORA terminado, sin tocar un solo cable.',
   },
 ];
 
@@ -94,7 +103,7 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. Todo sobre UDP 67/68 y casi todo en broadcast (el cliente no tiene IP hasta el final). La contra de la dinámica: tu IP puede cambiar entre sesiones. Por eso los servers usan IP fija o DNS dinámico.',
-  idle: 'Presioná Reproducir y mirá el panel de la derecha: el cliente arranca sin NADA y termina con la configuración completa.',
+  idle: 'Presioná Reproducir y mirá el panel del cliente: arranca sin NADA y termina con la configuración completa.',
 };
 
 const EN: typeof ES = {
@@ -123,18 +132,18 @@ const EN: typeof ES = {
     'The client just connected: <strong>it has no IP</strong> (look at its panel: all empty). It can only speak in <strong>broadcast</strong>, and that is what it does.',
     '1. <strong>DISCOVER</strong>: UDP 68→67, source IP 0.0.0.0, destination 255.255.255.255, MAC FF:FF:FF:FF:FF:FF + a <strong>transaction ID</strong> to match replies. It reaches EVERYONE on the LAN.',
     'The other host receives it (it was a broadcast), sees it is not a DHCP server and <strong>drops</strong> it. The server, on the other hand, prepares an offer…',
-    '2. <strong>OFFER</strong>: an IP with its <strong>lease</strong> (a loan for a limited time) + mask + gateway + DNS. Look at the panel: these are <strong>offered</strong> values, not confirmed yet. There could be SEVERAL servers making offers.',
+    '2. <strong>OFFER</strong>, sent to 255.255.255.255 because the client has no IP yet: an address with its <strong>lease</strong> (a loan for a limited time) + mask + gateway + DNS. Look at the panel: these are <strong>offered</strong> values, not confirmed yet. There could be SEVERAL servers making offers.',
     '3. <strong>REQUEST</strong>, also in broadcast: the client picks ONE offer and formally requests it, and along the way the other DHCP servers learn they were not chosen and release their offers.',
-    '4. <strong>ACK</strong>: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
+    '4. <strong>ACK</strong>, broadcast again: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
   ],
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. All over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions. That is why servers use a fixed IP or dynamic DNS.',
-  idle: 'Press Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
+  idle: 'Press Play and watch the client’s panel: it starts with NOTHING and ends with the full configuration.',
 };
 
 @Component({
   selector: 'app-dhcp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -147,11 +156,12 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="cli.x" [attr.y1]="cli.y" [attr.x2]="srv.x" [attr.y2]="srv.y" />
             <line [attr.x1]="cli.x" [attr.y1]="cli.y" [attr.x2]="otro.x" [attr.y2]="otro.y" />
+            <line [attr.x1]="srv.x" [attr.y1]="srv.y" [attr.x2]="otro.x" [attr.y2]="otro.y" />
           </svg>
 
           <div class="node clin" [class.active]="active(cli)" [style.left.%]="cli.x" [style.top.%]="cli.y">
@@ -165,7 +175,7 @@ const EN: typeof ES = {
           </div>
 
           @for (c of cards(); track $index) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ t().words[c.text] ?? c.text }}
             </div>
@@ -195,12 +205,12 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 8px 12px; min-width: 110px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
+      border-radius: 10px; padding: 8px 12px; width: max-content; min-width: 110px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.8rem; color: var(--text); }
@@ -208,24 +218,24 @@ const EN: typeof ES = {
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 45px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
     }
 
-    .table { width: 258px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
+    .table { width: 314px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
     .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
-    .trow { display: grid; grid-template-columns: 0.8fr 1.4fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 4px; align-items: center; }
+    .trow { display: grid; grid-template-columns: 62px 1fr; gap: 8px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 4px; align-items: center; }
     .trow .k { color: var(--st-idle); font-weight: 700; }
     .trow .v { color: var(--text); }
     .trow.offered .v { color: var(--st-wait-fg); font-style: italic; }
     .trow.flash { border-color: var(--st-ok); background: var(--st-ok-bg); }
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; font-style: italic; padding-top: 8px; }
 
-    @media (max-width: 720px) {
-      .board { flex-direction: column; }
-      .table { width: 100%; }
+    @media (max-width: 640px) {
+      .node { min-width: 92px; padding: 7px 8px; }
+      .qcard { margin-top: 38px; }
     }
   `,
 })

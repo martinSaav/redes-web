@@ -120,7 +120,7 @@ const FWD = [
 const ES = {
   ...COMMON_ES,
   title: 'Dijkstra (Link-State): el árbol de caminos mínimos desde u',
-  caption: 'Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer →',
+  caption: 'Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer.',
   table: 'Tabla de Dijkstra · D(·),p(·)',
   step: 'Paso',
   fwdHead: 'Forwarding table en u (próximo salto)',
@@ -128,13 +128,13 @@ const ES = {
   legend: ['origen u', 'recién agregado', 'en N′ (definitivo)', 'arista del árbol'],
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Dijkstra terminó.</strong> El árbol verde son los caminos mínimos desde u; siguiendo los p(·) hacia atrás se arma la <strong>forwarding table</strong> (solo importa el PRÓXIMO salto). Complejidad O(n²), o O(n·log n) con heap. Es <strong>link-state</strong>: cada nodo conoce el mapa COMPLETO (por flooding) y calcula solo.',
-  idle: 'Presioná Reproducir: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla de la derecha.',
+  idle: 'Presioná Reproducir: arrancamos en el origen u y en cada paso incorporamos el nodo más cercano, actualizando la tabla.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Dijkstra (link-state): the shortest-path tree from u',
-  caption: 'Each iteration adds the node with the smallest D to N′ and relaxes its neighbors. Watch the table grow →',
+  caption: 'Each iteration adds the node with the smallest D to N′ and relaxes its neighbors. Watch the table grow.',
   table: 'Dijkstra table · D(·),p(·)',
   step: 'Step',
   fwdHead: 'Forwarding table at u (next hop)',
@@ -149,7 +149,7 @@ const EN: typeof ES = {
     'Last one: <strong>z (D=4)</strong> joins. N′ now contains <strong>all</strong> the nodes → the algorithm ends. The D(·) values are the final least-cost path costs.',
   ],
   done: '<strong>Dijkstra is done.</strong> The green tree is the set of shortest paths from u; following the p(·) pointers backwards builds the <strong>forwarding table</strong> (only the NEXT hop matters). Complexity O(n²), or O(n·log n) with a heap. It is <strong>link-state</strong>: every node knows the COMPLETE map (via flooding) and computes on its own.',
-  idle: 'Press Play: we start at source u and at each step add the closest node, updating the table on the right.',
+  idle: 'Press Play: we start at source u and at each step add the closest node, updating the table.',
 };
 
 @Component({
@@ -168,7 +168,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             @for (e of edges; track e.a + e.b) {
@@ -248,8 +248,8 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wires line.tree { stroke: var(--st-ok); stroke-width: 1.6; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line.tree { stroke: var(--st-ok); stroke-width: 2.4; }
     .wlabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       font-size: 0.66rem; font-weight: 700; color: var(--text-dim);
@@ -295,14 +295,9 @@ const EN: typeof ES = {
     .fh { color: var(--text); font-weight: 700; text-align: center; }
     .fc { color: var(--text-dim); text-align: center; }
 
-    .legend { padding: 4px 2px; }
+    .legend { padding: 4px 2px; align-content: flex-start; }
     .chip.src { border-width: 2px; }
     .sw.tree { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--st-ok); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class DijkstraDetail extends SteppedAnim implements OnDestroy {

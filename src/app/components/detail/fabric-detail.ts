@@ -28,6 +28,21 @@ const OUT_Y = [26, 50, 74];
 const OUT_X = [38, 55, 72];   // columnas del crossbar
 const X_IN = 16;
 const X_OUT = 86;
+const XBAR_OUT_Y = 90;        // en el crossbar, las salidas están al pie de cada columna
+
+const BUS_X0 = 30; // the shared bus
+const BUS_X1 = 72;
+const MEM_X = 51; // the system bus, up to the memory
+const PORT_GAP = 23; // px between a port's centre and a packet next to it
+
+/** the point at a fraction t of a path of straight stretches, each one taking the same time */
+function along(path: [number, number][], t: number): { x: number; y: number } {
+  const n = path.length - 1;
+  const k = Math.min(Math.floor(t * n), n - 1);
+  const u = t * n - k;
+  const [a, b] = [path[k], path[k + 1]];
+  return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u };
+}
 
 const MEM: FStep[] = [
   {
@@ -231,22 +246,22 @@ const EN: typeof ES = {
           @if (mode() === 'xbar') {
             <!-- buses horizontales (entradas) y verticales (salidas) -->
             @for (y of inY; track $index) {
-              <line [attr.x1]="xIn" [attr.y1]="y" [attr.x2]="82" [attr.y2]="y" class="wire grid" />
+              <line [attr.x1]="xIn" [attr.y1]="y" [attr.x2]="outX[2]" [attr.y2]="y" class="wire grid" />
             }
             @for (x of outX; track $index) {
-              <line [attr.x1]="x" [attr.y1]="14" [attr.x2]="x" [attr.y2]="92" class="wire grid" />
+              <line [attr.x1]="x" [attr.y1]="inY[0]" [attr.x2]="x" [attr.y2]="xbarOutY" class="wire grid" />
             }
             <!-- puntos de cruce -->
             @for (y of inY; track 'r' + $index; let i = $index) {
               @for (x of outX; track 'c' + $index; let j = $index) {
-                <circle [attr.cx]="x" [attr.cy]="y" r="1.6" class="xp" [class.on]="crosspointOn(i, j)" />
+                <path [attr.d]="'M' + x + ',' + y + 'h0'" class="xp" [class.on]="crosspointOn(i, j)" />
               }
             }
           } @else if (mode() === 'bus') {
-            <line x1="30" y1="50" x2="72" y2="50" class="wire bus" />
+            <line [attr.x1]="busX0" y1="50" [attr.x2]="busX1" y2="50" class="wire bus" />
             @for (y of inY; track $index) {
-              <line [attr.x1]="xIn" [attr.y1]="y" [attr.x2]="30" [attr.y2]="50" class="wire feed" />
-              <line x1="72" y1="50" [attr.x2]="xOut" [attr.y2]="y" class="wire feed" />
+              <line [attr.x1]="xIn" [attr.y1]="y" [attr.x2]="busX0" y2="50" class="wire feed" />
+              <line [attr.x1]="busX1" y1="50" [attr.x2]="xOut" [attr.y2]="y" class="wire feed" />
             }
           } @else {
             <!-- memoria: todo pasa por el bus del sistema hacia arriba -->
@@ -259,11 +274,11 @@ const EN: typeof ES = {
         </svg>
 
         @if (mode() === 'mem') {
-          <div class="box cpu" [class.hi]="isHi('cpu')">{{ t().cpu }}<small>{{ t().cpuSub }}</small></div>
+          <div class="box cpu" [class.hi]="isHi('cpu') || isHi('mem')">{{ t().cpu }}<small>{{ t().cpuSub }}</small></div>
           <div class="buslbl" [class.hi]="isHi('bus1')" [innerHTML]="t().sysBus"></div>
         }
         @if (mode() === 'bus') {
-          <div class="buslbl bus2" [class.hi]="isHi('bus2')" [innerHTML]="t().sharedBus"></div>
+          <div class="buslbl" [class.hi]="isHi('bus2')" [innerHTML]="t().sharedBus"></div>
         }
         @if (mode() === 'xbar') {
           <div class="xlbl" [innerHTML]="t().grid"></div>
@@ -273,11 +288,11 @@ const EN: typeof ES = {
           <div class="port in" [style.top.%]="y" [style.left.%]="xIn">{{ t().inPort }}{{ i + 1 }}</div>
         }
         @for (y of outY; track 'o' + $index; let i = $index) {
-          <div class="port out" [style.top.%]="y" [style.left.%]="xOut">{{ t().outPort }}{{ i + 1 }}</div>
+          <div class="port out" [style.top.%]="mode() === 'xbar' ? xbarOutY : y" [style.left.%]="mode() === 'xbar' ? outX[i] : xOut">{{ t().outPort }}{{ i + 1 }}</div>
         }
 
         @for (p of moving(); track p.id) {
-          <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y">{{ p.id.slice(1) }}</div>
+          <div class="pkt" [style.left]="'calc(' + p.x + '% + ' + p.dx + 'px)'" [style.top.%]="p.y">{{ p.id.slice(1) }}</div>
         }
 
         @for (w of waiting(); track w.id; let k = $index) {
@@ -310,12 +325,13 @@ const EN: typeof ES = {
     .canvas.conflict { border-color: var(--st-dead); }
     .canvas.parallel { border-color: var(--st-ok); }
     .canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; }
-    .wire.grid { stroke: var(--st-idle-line); stroke-width: 0.7; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .wire.grid { stroke: var(--st-link); stroke-width: 1.5; }
     .wire.bus { stroke: var(--text-dim); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
-    .wire.feed { stroke: var(--w-line); stroke-dasharray: 2 2; }
-    .xp { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 0.4; transition: fill 0.25s, r 0.25s; }
-    .xp.on { fill: var(--st-act); stroke: var(--st-act); r: 2.6; }
+    .wire.feed { stroke: var(--st-link); stroke-dasharray: 4 3; }
+    /* the svg stretches with its box: a line of length 0 with round ends stays a circle */
+    .xp { stroke: var(--st-idle); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: stroke 0.25s, stroke-width 0.25s; }
+    .xp.on { stroke: var(--st-act); stroke-width: 15; }
 
     .port { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: 26px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-size: 0.62rem; font-weight: 800; color: var(--text); background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 5px; }
 
@@ -323,11 +339,10 @@ const EN: typeof ES = {
     .box small { font-size: 0.54rem; font-weight: 400; color: var(--st-idle); }
     .box.hi { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .buslbl { position: absolute; left: 53%; top: 38%; z-index: 2; font-size: 0.58rem; color: var(--text-dim); line-height: 1.3; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 6px; padding: 3px 7px; transition: border-color 0.3s, box-shadow 0.3s; }
+    .buslbl { position: absolute; left: 51%; top: 59%; transform: translateX(-50%); text-align: center; white-space: nowrap; z-index: 2; font-size: 0.58rem; color: var(--text-dim); line-height: 1.3; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 6px; padding: 3px 7px; transition: border-color 0.3s, box-shadow 0.3s; }
     .buslbl ::ng-deep b { color: var(--text); }
-    .buslbl.bus2 { left: 50%; top: 58%; transform: translateX(-50%); text-align: center; }
     .buslbl.hi { border-color: var(--st-act); background: var(--st-act-bg); }
-    .xlbl { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; }
+    .xlbl { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); z-index: 2; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; }
     .xlbl ::ng-deep b { color: var(--text); }
 
     /* a packet crossing the fabric is active; one stuck at its input port is waiting */
@@ -365,12 +380,16 @@ export class FabricDetail extends SteppedAnim implements OnDestroy {
   readonly outX = OUT_X;
   readonly xIn = X_IN;
   readonly xOut = X_OUT;
+  readonly xbarOutY = XBAR_OUT_Y;
+  readonly busX0 = BUS_X0;
+  readonly busX1 = BUS_X1;
 
   protected stepCount(): number {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].pkts?.length ? 1300 : 500;
+    if (!this.steps()[i].pkts?.length) return 500;
+    return this.mode() === 'xbar' ? 2000 : 1300;
   }
   protected override stepDwell(): number {
     return 4200;
@@ -411,10 +430,10 @@ export class FabricDetail extends SteppedAnim implements OnDestroy {
     return st.pkts.some((p) => p.inp === i && p.out === j);
   }
 
-  /** posición de cada paquete en movimiento, según el fabric */
+  /** posición de cada paquete en movimiento, según el fabric; dx (px) lo separa del puerto en cada punta */
   readonly moving = computed(() => {
     const i = this.index();
-    if (i < 0 || this.finished()) return [] as { id: string; x: number; y: number }[];
+    if (i < 0 || this.finished()) return [] as { id: string; x: number; y: number; dx: number }[];
     const st = this.steps()[i];
     if (!st.pkts?.length) return [];
     const t = this.ease(this.progress());
@@ -422,32 +441,26 @@ export class FabricDetail extends SteppedAnim implements OnDestroy {
 
     return st.pkts.map((p) => {
       if (m === 'xbar') {
-        // tramo 1: por el bus horizontal hasta la columna; tramo 2: baja por el vertical
+        // por el bus horizontal hasta la columna, y baja por el vertical hasta la salida
         const y0 = IN_Y[p.inp];
         const cx = OUT_X[p.out];
-        if (p.seg === 0) {
-          return { id: p.id, x: X_IN + (cx - X_IN) * t, y: y0 };
-        }
-        return { id: p.id, x: cx, y: y0 + (OUT_Y[p.out] - y0) * t };
+        if (t < 0.5) return { id: p.id, x: X_IN + (cx - X_IN) * t * 2, y: y0, dx: PORT_GAP * (1 - t * 2) };
+        return { id: p.id, x: cx, y: y0 + (XBAR_OUT_Y - 7 - y0) * (t - 0.5) * 2, dx: 0 };
       }
       if (m === 'bus') {
         // entrada → bus → salida, en un solo trayecto
         const y0 = IN_Y[p.inp];
         const y1 = OUT_Y[p.out];
-        if (t < 0.5) {
-          const u = t * 2;
-          return { id: p.id, x: X_IN + (50 - X_IN) * u, y: y0 + (50 - y0) * u };
-        }
-        const u = (t - 0.5) * 2;
-        return { id: p.id, x: 50 + (X_OUT - 50) * u, y: 50 + (y1 - 50) * u };
+        const at = along([[X_IN, y0], [BUS_X0, 50], [BUS_X1, 50], [X_OUT, y1]], t);
+        return { id: p.id, ...at, dx: PORT_GAP * (1 - 2 * t) };
       }
       // memoria: seg 0 = entrada→memoria (sube), seg 1 = memoria→salida (baja)
       const y0 = IN_Y[p.inp];
       const y1 = OUT_Y[p.out];
-      if (p.seg === 0) {
-        return { id: p.id, x: X_IN + (51 - X_IN) * t, y: y0 + (24 - y0) * t };
-      }
-      return { id: p.id, x: 51 + (X_OUT - 51) * t, y: 24 + (y1 - 24) * t };
+      const bus: [number, number] = [MEM_X, 52];
+      const ram: [number, number] = [MEM_X, 26];
+      if (p.seg === 0) return { id: p.id, ...along([[X_IN, y0], bus, ram], t), dx: PORT_GAP * (1 - t) };
+      return { id: p.id, ...along([ram, bus, [X_OUT, y1]], t), dx: -PORT_GAP * t };
     });
   });
 

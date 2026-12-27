@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { injectNarrow } from '../kit/narrow';
 
 /**
  * Physics of the scenario, in units where the propagation time along the whole bus is 1.
@@ -23,8 +24,9 @@ const DA = SB + 1; // B's signal reaches A: A detects
 const EA = DA + JAM;
 const WAKE_A = EA + SLOT;
 const SB2 = EA + 1; // A's jam tail passes B: B hears the channel idle
-const EB2 = SB2 + 1;
-const T_MAX = 4;
+const EB2 = SB2 + SLOT; // the shortest frame Ethernet allows lasts a slot
+const IN2 = EB2 + 1; // its end reaches A
+const T_MAX = 5.8;
 
 /** the time span each step plays: the animation moves the clock from the first to the second */
 const SEG: [number, number][] = [
@@ -32,22 +34,21 @@ const SEG: [number, number][] = [
   [0, SB],
   [SB, 0.6],
   [0.6, 0.95],
-  [0.95, 1.6],
-  [1.6, SB2],
+  [0.95, (DA + EA) / 2], // up to A's jam
+  [(DA + EA) / 2, SB2],
   [SB2, T_MAX],
 ];
 
 /* SVG geometry: the bus on top (A left, B right) and, under it, the space-time diagram with
-   the same x axis (position on the cable) and time growing downward */
-const W = 600;
-const XA = 124;
-const XB = 464;
+   the same x axis (position on the cable) and time growing downward. On a phone, the labels
+   of the events go on the inner side of the stations' lines */
+const WIDE = { w: 600, xa: 124, xb: 464, axis: 24 };
+const SLIM = { w: 340, xa: 40, xb: 300, axis: 10 };
 const BUS_Y = 46;
 const NR = 18;
 const Y0 = 112;
-const Y1 = 362;
-const H = 378;
-const px = (pos: number) => XA + pos * (XB - XA);
+const Y1 = 392;
+const H = 408;
 const ty = (t: number) => Y0 + (t / T_MAX) * (Y1 - Y0);
 
 type Pt = [number, number]; // (position on the bus, time)
@@ -71,7 +72,6 @@ function clipTime(poly: Pt[], T: number): Pt[] {
 /** what a station sends between s and e, in space-time: a band slanted by the propagation */
 const bandA = (s: number, e: number): Pt[] => [[0, s], [1, 1 + s], [1, 1 + e], [0, e]];
 const bandB = (s: number, e: number): Pt[] => [[1, s], [0, 1 + s], [0, 1 + e], [1, e]];
-const pts = (poly: Pt[]) => poly.map(([p, t]) => `${px(p).toFixed(1)},${ty(t).toFixed(1)}`).join(' ');
 
 /** the stretch of cable [from, to] carrying a signal sent between s and e, at time T */
 function segA(s: number, e: number, T: number): [number, number] | null {
@@ -124,9 +124,13 @@ const ES = {
   time: 'tiempo',
   st: {
     a: { idle: 'tiene trama', act: 'transmite', dead: 'colisión: jam', wait: 'backoff K=1', ok: '' },
-    b: { idle: 'en espera', act: 'transmite', dead: 'colisión: jam', wait: 'K=0: espera libre', ok: 'entregada' },
+    b: { idle: 'tiene trama', act: 'transmite', dead: 'colisión: jam', wait: 'K=0: espera libre', ok: 'entregada' },
   } as Record<'a' | 'b', Record<St, string>>,
+  /** it stopped transmitting, and the draw is still to come */
+  quit: 'abortó',
   aBusy: 'escucha ocupado',
+  aNext: 'libre: le toca',
+  bSent: 'ya envió todo',
   ev: {
     aTx: 'A transmite',
     bTx: 'B oye libre: transmite',
@@ -139,6 +143,7 @@ const ES = {
   lgFrame: 'trama en el cable',
   lgColl: 'colisión / jam',
   lgWait: 'backoff',
+  lgHold: 'espera canal libre',
   lgOk: 'entregada',
   rollHead: 'Sorteo de backoff',
   collisionNo: 'Colisión n.º',
@@ -162,9 +167,12 @@ const EN: typeof ES = {
   time: 'time',
   st: {
     a: { idle: 'has a frame', act: 'transmitting', dead: 'collision: jam', wait: 'backoff K=1', ok: '' },
-    b: { idle: 'idle', act: 'transmitting', dead: 'collision: jam', wait: 'K=0: waits for idle', ok: 'delivered' },
+    b: { idle: 'has a frame', act: 'transmitting', dead: 'collision: jam', wait: 'K=0: waits for idle', ok: 'delivered' },
   },
+  quit: 'aborted',
   aBusy: 'hears it busy',
+  aNext: 'idle: its turn',
+  bSent: 'all sent',
   ev: {
     aTx: 'A transmits',
     bTx: 'B hears idle: sends',
@@ -177,6 +185,7 @@ const EN: typeof ES = {
   lgFrame: 'frame on the cable',
   lgColl: 'collision / jam',
   lgWait: 'backoff',
+  lgHold: 'waits for an idle channel',
   lgOk: 'delivered',
   rollHead: 'Backoff draw',
   collisionNo: 'Collision no.',
@@ -232,9 +241,9 @@ const MARKS: Mark[] = [
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="stage">
-          <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
+          <svg [class.slim]="narrow()" [attr.viewBox]="'0 0 ' + geo().w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
             <defs>
               <clipPath [attr.id]="clipId"><polygon [attr.points]="bands().a" /></clipPath>
             </defs>
@@ -252,12 +261,12 @@ const MARKS: Mark[] = [
               <g class="stn" [attr.data-st]="s.st">
                 <circle class="node" [attr.cx]="s.x" [attr.cy]="busY" [attr.r]="nr" />
                 <text class="s-name" [attr.x]="s.x" [attr.y]="busY + 5">{{ s.id }}</text>
-                <text class="s-st" [attr.x]="s.x" [attr.y]="busY + nr + 15">{{ s.label }}</text>
+                <text class="s-st" [class.end]="s.id === 'B'" [attr.x]="narrow() ? s.x + (s.id === 'A' ? -nr : nr) : s.x" [attr.y]="busY + nr + 15">{{ s.label }}</text>
               </g>
             }
 
             <!-- space-time: each station's line going down, the transmissions as slanted bands -->
-            <text class="axis" [attr.x]="24" [attr.y]="(y0 + y1) / 2" [attr.transform]="'rotate(90 24 ' + (y0 + y1) / 2 + ')'">
+            <text class="axis" [attr.x]="geo().axis" [attr.y]="(y0 + y1) / 2" [attr.transform]="'rotate(90 ' + geo().axis + ' ' + (y0 + y1) / 2 + ')'">
               {{ t().time }} →
             </text>
             <line class="tline" [attr.x1]="px(0)" [attr.y1]="y0" [attr.x2]="px(0)" [attr.y2]="y1" />
@@ -269,25 +278,30 @@ const MARKS: Mark[] = [
               <polygon class="band" data-st="dead" [attr.points]="bands().b" [attr.clip-path]="'url(#' + clipId + ')'" />
               <polygon class="band" data-st="dead" [attr.points]="bands().aJam" />
               <polygon class="band" data-st="dead" [attr.points]="bands().bJam" />
-              <polygon class="band" [attr.data-st]="finished() ? 'ok' : 'act'" [attr.points]="bands().b2" />
+              <polygon class="band" [attr.data-st]="now() >= in2 ? 'ok' : 'act'" [attr.points]="bands().b2" />
 
-              <!-- backoff: A waits a slot after its jam; B (K=0) waits only for the channel to clear -->
+              <!-- A backs off for a slot after its jam; B (K=0) only waits for the channel to clear, and so does A when it wakes up -->
               @if (now() > ea) {
                 <line class="wait" [attr.x1]="px(0)" [attr.y1]="ty(ea)" [attr.x2]="px(0)" [attr.y2]="ty(minT(wakeA))" />
-                <text class="w-l" [attr.x]="px(0) + 7" [attr.y]="ty((ea + minT(wakeA)) / 2) + 3">K=1</text>
+                <text class="w-l" [attr.x]="px(0) + 7" [attr.y]="ty((ea + minT(wakeA)) / 2) + 3">K={{ kA }}</text>
+              }
+              @if (now() > wakeA) {
+                <line class="hold" [attr.x1]="px(0)" [attr.y1]="ty(wakeA)" [attr.x2]="px(0)" [attr.y2]="ty(minT(in2))" />
               }
               @if (now() > eb) {
-                <line class="wait" [attr.x1]="px(1)" [attr.y1]="ty(eb)" [attr.x2]="px(1)" [attr.y2]="ty(minT(sb2))" />
-                <text class="w-l end" [attr.x]="px(1) - 7" [attr.y]="ty((eb + minT(sb2)) / 2) + 3">K=0</text>
+                <line class="hold" [attr.x1]="px(1)" [attr.y1]="ty(eb)" [attr.x2]="px(1)" [attr.y2]="ty(minT(sb2))" />
+                @if (rolling()) {
+                  <text class="w-l end" [attr.x]="px(1) - 7" [attr.y]="ty((eb + minT(sb2)) / 2) + 3">K={{ kB }}</text>
+                }
               }
 
               @for (m of marks(); track m.key) {
                 <g class="mark" [attr.data-st]="m.st">
                   <circle [attr.cx]="px(m.pos)" [attr.cy]="ty(m.t)" r="4" />
                   <text
-                    [attr.x]="m.pos === 0 ? px(0) - 9 : m.pos === 1 ? px(1) + 9 : px(m.pos) + 9"
+                    [attr.x]="px(m.pos) + (atLeft(m.pos) ? -9 : 9)"
                     [attr.y]="ty(m.t) + 4"
-                    [class.end]="m.pos === 0"
+                    [class.end]="atLeft(m.pos)"
                   >{{ t().ev[m.key] }}</text>
                 </g>
               }
@@ -300,6 +314,7 @@ const MARKS: Mark[] = [
             <span><i class="sw act"></i>{{ t().lgFrame }}</span>
             <span><i class="sw dead"></i>{{ t().lgColl }}</span>
             <span><i class="sw wait"></i>{{ t().lgWait }}</span>
+            <span><i class="sw hold"></i>{{ t().lgHold }}</span>
             <span><i class="sw ok"></i>{{ t().lgOk }}</span>
           </div>
         </div>
@@ -341,7 +356,7 @@ const MARKS: Mark[] = [
     .board > .stage { flex: 1; min-width: 0; }
     svg { display: block; width: 100%; height: auto; }
 
-    .bus { stroke: var(--st-idle-line); stroke-width: 6; stroke-linecap: round; }
+    .bus { stroke: var(--st-link); stroke-width: 6; stroke-linecap: round; }
     .sig { stroke-width: 10; stroke-linecap: butt; }
     .sig[data-st='act'] { stroke: var(--st-act); }
     .sig[data-st='dead'] { stroke: var(--st-dead); }
@@ -368,6 +383,7 @@ const MARKS: Mark[] = [
     .band[data-st='dead'] { fill: var(--st-dead); fill-opacity: 0.45; stroke: var(--st-dead); }
     .band[data-st='ok'] { fill: var(--st-ok); fill-opacity: 0.22; stroke: var(--st-ok); }
     .wait { stroke: var(--st-wait); stroke-width: 5; stroke-linecap: round; }
+    .hold { stroke: var(--st-wait); stroke-width: 3; stroke-dasharray: 4 4; }
     .w-l { fill: var(--st-wait-fg); font: 700 10px Consolas, monospace; }
     .w-l.end { text-anchor: end; }
     .mark circle { fill: var(--w-stage); stroke-width: 2; }
@@ -385,6 +401,7 @@ const MARKS: Mark[] = [
     .sw.act { border-color: var(--st-act); background: var(--st-act-bg); }
     .sw.dead { border-color: var(--st-dead); background: var(--st-dead-bg); }
     .sw.wait { border-color: var(--st-wait); background: var(--st-wait-bg); }
+    .sw.hold { border-color: var(--st-wait); border-style: dashed; }
     .sw.ok { border-color: var(--st-ok); background: var(--st-ok-bg); }
 
     .side { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -408,19 +425,17 @@ const MARKS: Mark[] = [
     .tfoot ::ng-deep b { color: var(--text); } .tfoot ::ng-deep sup { font-size: 0.8em; }
 
     @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
       .mark text, .s-st { font-size: 11.5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .jam { animation: none; }
       .node { transition: none; }
     }
-    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
-    @media (max-width: 720px) {
-      .board > .stage { overflow-x: auto; }
-      svg { min-width: 560px; }
-    }
+    .slim .s-st { text-anchor: start; }
+    .slim .s-st.end { text-anchor: end; }
+    .slim .s-st, .slim .mark text, .slim .w-l, .slim .axis { font-size: 12px; }
+    /* on top of the bands, they need an edge to be read */
+    .mark text, .w-l { paint-order: stroke; stroke: var(--w-stage); stroke-width: 3px; stroke-linejoin: round; }
   `,
 })
 export class CsmacdDetail extends SteppedAnim implements OnDestroy {
@@ -430,7 +445,8 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
   readonly kA = 1;
   readonly kB = 0;
 
-  readonly w = W;
+  readonly narrow = injectNarrow();
+  readonly geo = computed(() => (this.narrow() ? SLIM : WIDE));
   readonly h = H;
   readonly nr = NR;
   readonly busY = BUS_Y;
@@ -440,7 +456,7 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
   readonly eb = EB;
   readonly sb2 = SB2;
   readonly wakeA = WAKE_A;
-  readonly px = px;
+  readonly in2 = IN2;
   readonly ty = ty;
   /** the clip path needs a document-wide id */
   readonly clipId = 'cd-clip-' + Math.random().toString(36).slice(2, 8);
@@ -451,7 +467,7 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
   /** the clock moves at the same pace in every step: longer spans take longer */
   protected override stepTravel(i: number): number {
     const [a, b] = SEG[i];
-    return Math.max(900, (b - a) * 1500);
+    return (b - a) * 1500 || 500;
   }
   protected override stepDwell(): number {
     return 3000;
@@ -467,13 +483,26 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
     return a + (b - a) * this.progress();
   });
 
+  /** where a position of the cable (0 = A, 1 = B) goes in the drawing */
+  px(pos: number): number {
+    const { xa, xb } = this.geo();
+    return xa + pos * (xb - xa);
+  }
+  private pts(poly: Pt[]): string {
+    return poly.map(([p, t]) => `${this.px(p).toFixed(1)},${ty(t).toFixed(1)}`).join(' ');
+  }
+  /** the side of its point where an event's label goes */
+  atLeft(pos: number): boolean {
+    return pos === (this.narrow() ? 1 : 0);
+  }
+
   minT(t: number): number {
     return Math.min(t, this.now());
   }
 
   readonly bands = computed(() => {
     const T = this.now();
-    const cut = (poly: Pt[]) => pts(clipTime(poly, T));
+    const cut = (poly: Pt[]) => this.pts(clipTime(poly, T));
     return {
       a: cut(bandA(SA, EA)),
       b: cut(bandB(SB, EB)),
@@ -496,7 +525,7 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
     add(segA(DA, EA, T), 'dead');
     add(segB(DB, EB, T), 'dead');
     if (a && b && a[1] > b[0] && b[1] > a[0]) add([Math.max(a[0], b[0]), Math.min(a[1], b[1])], 'dead');
-    add(segB(SB2, EB2, T), this.finished() ? 'ok' : 'act');
+    add(segB(SB2, EB2, T), 'act');
     return out;
   });
 
@@ -511,17 +540,18 @@ export class CsmacdDetail extends SteppedAnim implements OnDestroy {
     const t = this.t();
     const go = this.started();
     const a: St = !go || T <= SA ? 'idle' : T < DA ? 'act' : T < EA ? 'dead' : 'wait';
-    const b: St = !go || T <= SB ? 'idle' : T < DB ? 'act' : T < EB ? 'dead' : T <= SB2 ? 'wait' : T < EB2 ? 'act' : 'ok';
-    const aLabel = a === 'wait' && T >= WAKE_A ? t.aBusy : t.st.a[a];
+    const b: St = !go || T <= SB ? 'idle' : T < DB ? 'act' : T < EB ? 'dead' : T <= SB2 ? 'wait' : T < IN2 ? 'act' : 'ok';
+    const aLabel = a !== 'wait' || T < WAKE_A ? t.st.a[a] : T < IN2 ? t.aBusy : t.aNext;
+    const bLabel = b === 'wait' && !this.rolling() ? t.quit : b === 'act' && T >= EB2 ? t.bSent : t.st.b[b];
     return [
-      { id: 'A', x: px(0), st: a, label: aLabel },
-      { id: 'B', x: px(1), st: b, label: t.st.b[b] },
+      { id: 'A', x: this.px(0), st: a, label: aLabel },
+      { id: 'B', x: this.px(1), st: b, label: bLabel },
     ];
   });
 
   jamming(): boolean {
     const T = this.now();
-    return this.started() && T > DB && T < EA + 0.4;
+    return this.started() && T > DB && T < EA;
   }
   rolling(): boolean {
     const i = this.index();

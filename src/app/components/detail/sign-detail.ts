@@ -19,6 +19,7 @@ interface SStep {
   verdictText?: string;
   attack?: string;            // qué hace Trudy
   note?: string;              // nota destacada
+  mac?: boolean;              // el diagrama pasa del hash solo al HMAC
 }
 
 const HASH_STAGES: Stage[] = [
@@ -27,6 +28,13 @@ const HASH_STAGES: Stage[] = [
   { id: 'd', label: 'huella', sub: 'tamaño fijo' },
   { id: 'send', label: 'se envía', sub: 'm + huella' },
   { id: 'ver', label: 'Bob verifica', sub: 'recalcula y compara' },
+];
+const MAC_STAGES: Stage[] = [
+  { id: 'm', label: 'mensaje + secreto', sub: 'm + s' },
+  { id: 'h', label: 'H( )', sub: 'SHA-256' },
+  { id: 'd', label: 'MAC', sub: 'H(m + s)' },
+  { id: 'send', label: 'se envía', sub: 'm + MAC (sin s)' },
+  { id: 'ver', label: 'Bob verifica', sub: 'recalcula con su s' },
 ];
 const SIGN_STAGES: Stage[] = [
   { id: 'm', label: 'mensaje', sub: 'm' },
@@ -59,12 +67,12 @@ const HASH: SStep[] = [
   },
   {
     msg: '<strong>La solución: MAC / HMAC.</strong> Se mezcla el mensaje con un <strong>secreto compartido s</strong> antes de hashear: <span class="f">HMAC = H(m + s)</span>. Trudy <strong>no tiene s</strong> → no puede generar una huella válida.',
-    active: ['m', 'h', 'd', 'send', 'ver'], verdict: 'ok', verdictText: 'integridad + origen',
+    active: ['m', 'h', 'd', 'send', 'ver'], verdict: 'ok', verdictText: 'integridad + origen', mac: true,
     note: 'MAC = Message Authentication Code. ¡OJO! no es la dirección MAC de capa 2.',
   },
   {
     msg: 'Le queda <strong>un límite importante</strong>: como Alice y Bob <strong>comparten el mismo secreto</strong>, <strong>los dos pueden generar el MAC</strong>. Entonces Bob podría fabricar un mensaje y decir que lo mandó Alice. <strong>No hay NO REPUDIO.</strong>',
-    active: ['m', 'h', 'd', 'send', 'ver'], verdict: 'bad', verdictText: 'sin no repudio',
+    active: ['m', 'h', 'd', 'send', 'ver'], verdict: 'bad', verdictText: 'sin no repudio', mac: true,
     note: 'Para no repudio hace falta algo que SOLO el emisor pueda hacer → firma digital.',
   },
 ];
@@ -175,6 +183,9 @@ const EN: typeof ES = {
     'm + huella': 'm + digest',
     'Bob verifica': 'Bob verifies',
     'recalcula y compara': 'recomputes and compares',
+    'mensaje + secreto': 'message + secret',
+    'm + MAC (sin s)': 'm + MAC (without s)',
+    'recalcula con su s': 'recomputes with his s',
     'hash del mensaje': 'hash of the message',
     'cifrar con PRIVADA': 'encrypt with PRIVATE key',
     'de Alice = firmar': 'Alice’s = signing',
@@ -332,7 +343,7 @@ export class SignDetail extends SteppedAnim implements OnDestroy {
     this.mode() === 'hash' ? HASH : this.mode() === 'firma' ? FIRMA : PKI,
   );
   readonly stages = computed<Stage[]>(() =>
-    this.mode() === 'hash' ? HASH_STAGES : this.mode() === 'firma' ? SIGN_STAGES : PKI_STAGES,
+    this.mode() === 'hash' ? (this.at()?.mac ? MAC_STAGES : HASH_STAGES) : this.mode() === 'firma' ? SIGN_STAGES : PKI_STAGES,
   );
 
   protected stepCount(): number {

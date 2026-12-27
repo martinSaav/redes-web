@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -26,12 +27,12 @@ interface BStep {
 }
 
 const P: Record<string, Pos> = {
-  src: { x: 7, y: 50 },
+  src: { x: 8, y: 50 },
   r1a: { x: 22, y: 27 },
   r1b: { x: 22, y: 73 },
   as2: { x: 54, y: 17 },
   as3: { x: 54, y: 83 },
-  as4: { x: 89, y: 50 },
+  as4: { x: 87.5, y: 50 },
 };
 
 interface Link {
@@ -67,7 +68,7 @@ const STEPS: BStep[] = [
       { from: 'as4', to: 'as2', text: '138.16/16', color: 'var(--st-ok)' },
       { from: 'as4', to: 'as3', text: '138.16/16', color: 'var(--st-ok)' },
     ],
-    msg: 'AS4 <strong>anuncia su prefijo a sus proveedores</strong> AS2 y AS3. Regla base: siempre le contás a tu proveedor las redes que sabés alcanzar (empezando por las tuyas).',
+    msg: 'AS4 <strong>anuncia su prefijo a sus proveedores</strong> AS2 y AS3. Regla base: a tu proveedor le anunciás <strong>tus redes y las de tus clientes</strong>, nunca las que aprendiste de otro proveedor o de un peer.',
   },
   {
     hops: [{ from: 'as2', to: 'r1a', text: 'AS-PATH: AS2 AS4' }],
@@ -164,7 +165,7 @@ const EN: typeof ES = {
   ],
   steps: [
     'Scenario: <strong>AS4</strong> owns the prefix <strong>138.16.0.0/16</strong>. Business relationships: AS4 is a <strong>customer</strong> ($) of AS2 and of AS3; AS1–AS2, AS1–AS3 and AS2–AS3 are <strong>peers</strong> (=). The question: which way does AS1 send a packet to 138.16.x.x?',
-    'AS4 <strong>advertises its prefix to its providers</strong> AS2 and AS3. Base rule: you always tell your provider the networks you can reach (starting with your own).',
+    'AS4 <strong>advertises its prefix to its providers</strong> AS2 and AS3. Base rule: you advertise <strong>your networks and your customers’</strong> to your provider, never the ones you learned from another provider or a peer.',
     'AS2 learned the route from a <strong>CUSTOMER</strong> (AS4). Gao-Rexford golden rule: customer routes are advertised to <strong>EVERYONE</strong> (peers and providers). Sending traffic towards a customer <strong>makes money</strong>. So AS2 advertises it to its peer AS1 (it enters through router 1a). AS-PATH = <code>AS2 AS4</code>.',
     'AS3 does the same: it advertises its customer AS4’s route to its peer AS1 (it enters through 1b). Now <strong>AS1 has TWO routes</strong> to the same prefix: via AS2 (through 1a) and via AS3 (through 1b). AS-PATH = <code>AS3 AS4</code>.',
     'The business “hole”: AS2 does <strong>NOT</strong> re-advertise to AS1 the routes it learns from its <strong>peer</strong> AS3 (nor the other way round). Peer/provider routes are advertised <strong>to customers only</strong>. That’s why the physical path AS1→AS2→AS3→AS4 <strong>exists but not commercially</strong>: nobody provides free transit for a peer.',
@@ -178,7 +179,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-bgp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -191,7 +192,7 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="canvas">
           <div class="as1box"><span>AS1 · {{ t().ourAs }}</span></div>
 
@@ -233,7 +234,7 @@ const EN: typeof ES = {
           </div>
 
           @for (c of cards(); track $index) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y" [style.margin-top.px]="c.dy"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -284,14 +285,14 @@ const EN: typeof ES = {
       position: absolute; left: 1.5%; top: 11%; width: 29%; height: 78%;
       border: 1.5px dashed var(--st-idle-line); border-radius: 14px; background: none;
     }
-    .as1box span { position: absolute; top: 4px; left: 8px; font-size: 0.6rem; color: var(--text-dim); font-weight: 700; }
+    .as1box span { position: absolute; top: -17px; left: 2px; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); font-weight: 700; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wires line.peer { stroke: var(--st-idle-line); stroke-dasharray: 2 1.5; }
+    .wires line { stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wires line.peer { stroke: var(--st-link); stroke-dasharray: 4 3; }
     .wires line.cust { stroke: var(--st-idle); }
-    .wires line.igp { stroke: var(--st-idle-line); }
-    .wires line.hot { stroke: var(--st-act); stroke-width: 1.8; stroke-dasharray: none; }
+    .wires line.igp { stroke: var(--st-link); }
+    .wires line.hot { stroke: var(--st-act); stroke-width: 2.4; stroke-dasharray: none; }
 
     .llabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
@@ -343,11 +344,6 @@ const EN: typeof ES = {
     .rline { font-size: 0.68rem; color: var(--text); line-height: 1.5; margin-bottom: 3px; }
     .rline.dim { color: var(--text-dim); margin-top: 5px; border-top: 1px solid var(--w-line); padding-top: 5px; }
     .rline ::ng-deep b.g, .rline ::ng-deep b.o { color: var(--text); }
-
-    @media (max-width: 760px) {
-      .board { flex-direction: column; }
-      .side { width: 100%; }
-    }
   `,
 })
 export class BgpDetail extends SteppedAnim implements OnDestroy {
@@ -402,13 +398,15 @@ export class BgpDetail extends SteppedAnim implements OnDestroy {
 
   readonly cards = computed(() => {
     const i = this.index();
-    if (i < 0 || this.finished()) return [] as { x: number; y: number; text: string; color: string }[];
+    if (i < 0 || this.finished()) return [] as { x: number; y: number; dy: number; text: string; color: string }[];
     const p = this.ease(this.progress());
     return STEPS[i].hops.map((h) => ({
       text: h.text,
       color: h.color ?? 'var(--st-act)',
       x: P[h.from].x + (P[h.to].x - P[h.from].x) * p,
       y: P[h.from].y + (P[h.to].y - P[h.from].y) * p,
+      // clear of the node it reaches: above it in the upper half, below it in the lower one
+      dy: P[h.to].y < 50 ? -44 : 44,
     }));
   });
 

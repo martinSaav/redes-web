@@ -118,7 +118,7 @@ const PREMATURE: Step[] = [
       { y0: 150, y1: 194, label: 'timeout ×2', tone: 'stop' },
     ],
     marks: [{ side: 'A', y: 194, text: 'SendBase = 120', tone: 'good' }],
-    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '1,5 s' },
+    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: 'vuelve a EstimatedRTT + 4·DevRTT' },
     msg: 'Llegan <strong>ACK=100</strong> y enseguida <strong>ACK=120</strong> → <strong>SendBase = 120</strong>. Como el ACK=120 llegó <strong>antes del nuevo timeout</strong>, el <strong>segmento 100 NO se retransmite</strong> (es justo el título de la figura).',
   },
   {
@@ -128,7 +128,7 @@ const PREMATURE: Step[] = [
       { y0: 36, y1: 150, label: 'timeout seq 92', tone: 'fired' },
       { y0: 150, y1: 194, label: 'timeout ×2', tone: 'stop' },
     ],
-    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '1,5 s' },
+    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: 'vuelve a EstimatedRTT + 4·DevRTT' },
     msg: 'A B le llega el 92 duplicado: lo descarta y contesta con el <strong>ACK acumulativo que ya tenía, ACK=120</strong>. A lo ignora: no avanza nada. Costo total del timeout prematuro: <strong>8 bytes retransmitidos de gusto</strong>, no toda la ventana.',
   },
 ];
@@ -165,6 +165,9 @@ const CUMULATIVE: Step[] = [
   },
 ];
 
+/** the ACK of seq 92 stops its timer, and the one of the next segment starts */
+const T92: Bracket = { y0: 30, y1: 152, label: 'timeout seq 92', tone: 'stop' };
+
 const FAST: Step[] = [
   {
     state: { sendBase: '92', nextSeq: '92', timer: 'apagado', timeout: '0,75 s', dup: 0 },
@@ -172,49 +175,49 @@ const FAST: Step[] = [
   },
   {
     add: [
-      { from: 'A', y0: 30, y1: 78, label: 'seq=92, 8 B', kind: 'data' },
-      { from: 'A', y0: 42, y1: 90, label: 'seq=100, 20 B', kind: 'data', lost: true },
-      { from: 'A', y0: 54, y1: 102, label: 'seq=120, 15 B', kind: 'data' },
-      { from: 'A', y0: 66, y1: 114, label: 'seq=135, 6 B', kind: 'data' },
-      { from: 'A', y0: 78, y1: 126, label: 'seq=141, 16 B', kind: 'data' },
+      { from: 'A', y0: 30, y1: 90, label: 'seq=92, 8 B', kind: 'data' },
+      { from: 'A', y0: 46, y1: 106, label: 'seq=100, 20 B', kind: 'data', lost: true },
+      { from: 'A', y0: 62, y1: 122, label: 'seq=120, 15 B', kind: 'data' },
+      { from: 'A', y0: 78, y1: 138, label: 'seq=135, 6 B', kind: 'data' },
+      { from: 'A', y0: 94, y1: 154, label: 'seq=141, 16 B', kind: 'data' },
     ],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    state: { sendBase: '92', nextSeq: '157', timer: 'corriendo', timeout: '0,75 s', dup: 0 },
+    brackets: [{ y0: 30, y1: 246, label: 'timeout seq 92', tone: 'run' }],
+    state: { sendBase: '92', nextSeq: '157', timer: 'corriendo (seq 92)', timeout: '0,75 s', dup: 0 },
     msg: 'A manda <strong>cinco segmentos seguidos</strong> (pipelining). El segundo, <strong>seq=100</strong>, <strong>se pierde</strong>.',
   },
   {
-    add: [{ from: 'B', y0: 80, y1: 132, label: 'ack=100', kind: 'ack' }],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    marks: [{ side: 'B', y: 78, text: 'recibe 92', tone: 'good' }],
+    add: [{ from: 'B', y0: 92, y1: 152, label: 'ack=100', kind: 'ack' }],
+    brackets: [T92, { y0: 152, y1: 368, label: 'timeout seq 100', tone: 'run' }],
+    marks: [{ side: 'B', y: 90, text: 'recibe 92', tone: 'good' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 0 },
     row: 0,
     msg: 'B recibe el 92 en orden → <strong>ack=100</strong>. A avanza SendBase a 100 y el timer queda para el segmento 100.',
   },
   {
     add: [
-      { from: 'B', y0: 104, y1: 156, label: 'ack=100', kind: 'ack' },
-      { from: 'B', y0: 116, y1: 168, label: 'ack=100', kind: 'ack' },
-      { from: 'B', y0: 128, y1: 180, label: 'ack=100', kind: 'ack' },
+      { from: 'B', y0: 124, y1: 184, label: 'ack=100', kind: 'ack' },
+      { from: 'B', y0: 140, y1: 200, label: 'ack=100', kind: 'ack' },
+      { from: 'B', y0: 156, y1: 216, label: 'ack=100', kind: 'ack' },
     ],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    marks: [{ side: 'B', y: 114, text: 'hueco: falta el 100', tone: 'bad' }],
+    brackets: [T92, { y0: 152, y1: 368, label: 'timeout seq 100', tone: 'run' }],
+    marks: [{ side: 'B', y: 138, text: 'hueco: falta el 100', tone: 'bad' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 3 },
     row: 2,
     msg: 'Llegan 120, 135 y 141 <strong>fuera de orden</strong>: hay un <strong>hueco</strong>. TCP no tiene NAK, así que B <strong>re-ACKea el último byte en orden</strong>: <strong>ack=100</strong> tres veces más → <strong>3 ACKs duplicados</strong> (fila 3 de la Tabla 3.2). B los guarda en el buffer, no los tira.',
   },
   {
-    add: [{ from: 'A', y0: 184, y1: 238, label: 'seq=100, 20 B', kind: 'retx' }],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    marks: [{ side: 'A', y: 184, text: 'fast retransmit', tone: 'bad' }],
+    add: [{ from: 'A', y0: 220, y1: 280, label: 'seq=100, 20 B', kind: 'retx' }],
+    brackets: [T92, { y0: 152, y1: 368, label: 'timeout seq 100', tone: 'run' }],
+    marks: [{ side: 'A', y: 220, text: 'fast retransmit', tone: 'bad' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 3 },
     msg: 'Con el <strong>tercer ACK duplicado</strong>, A <strong>retransmite seq=100 de inmediato</strong>: mirá el corchete: el timeout todavía está lejísimos. ¿Por qué 3 y no 1? Porque un duplicado suelto puede ser solo un <strong>reordenamiento</strong>.',
   },
   {
-    add: [{ from: 'B', y0: 242, y1: 294, label: 'ack=157', kind: 'ack' }],
-    brackets: [{ y0: 132, y1: 294, label: 'timeout seq 100', tone: 'stop' }],
+    add: [{ from: 'B', y0: 284, y1: 344, label: 'ack=157', kind: 'ack' }],
+    brackets: [T92, { y0: 152, y1: 344, label: 'timeout seq 100', tone: 'stop' }],
     marks: [
-      { side: 'B', y: 238, text: 'tapa el hueco', tone: 'good' },
-      { side: 'A', y: 294, text: 'SendBase = 157', tone: 'good' },
+      { side: 'B', y: 280, text: 'tapa el hueco', tone: 'good' },
+      { side: 'A', y: 344, text: 'SendBase = 157', tone: 'good' },
     ],
     state: { sendBase: '157', nextSeq: '157', timer: 'apagado', timeout: '0,75 s', dup: 0 },
     row: 3,
@@ -350,9 +353,9 @@ const EN: typeof ES = {
         </div>
       </div>
 
-      <div class="board">
+      <div class="board with-panel">
         <div class="seq">
-          <svg viewBox="0 0 460 340" preserveAspectRatio="xMidYMid meet">
+          <svg [attr.viewBox]="'20 0 425 ' + h()" preserveAspectRatio="xMidYMid meet">
             <defs>
               @for (k of kinds; track k) {
                 <marker [attr.id]="'ah-' + k + '-' + uid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -363,10 +366,10 @@ const EN: typeof ES = {
 
             <text [attr.x]="xa" y="16" class="host">Host A</text>
             <text [attr.x]="xb" y="16" class="host">Host B</text>
-            <line [attr.x1]="xa" y1="24" [attr.x2]="xa" y2="330" class="tl" />
-            <line [attr.x1]="xb" y1="24" [attr.x2]="xb" y2="330" class="tl" />
-            <text [attr.x]="xa" y="338" class="time">{{ t().time }}</text>
-            <text [attr.x]="xb" y="338" class="time">{{ t().time }}</text>
+            <line [attr.x1]="xa" y1="24" [attr.x2]="xa" [attr.y2]="h() - 10" class="tl" />
+            <line [attr.x1]="xb" y1="24" [attr.x2]="xb" [attr.y2]="h() - 10" class="tl" />
+            <text [attr.x]="xa" [attr.y]="h() - 2" class="time">{{ t().time }}</text>
+            <text [attr.x]="xb" [attr.y]="h() - 2" class="time">{{ t().time }}</text>
 
             @for (b of brackets(); track $index) {
               <g [attr.class]="'br ' + b.tone">
@@ -378,7 +381,7 @@ const EN: typeof ES = {
             }
 
             @for (l of lines(); track $index) {
-              <g [attr.class]="'msg ' + l.kind" [class.lostm]="l.lost">
+              <g [class]="'msg ' + l.kind" [class.lostm]="l.lost && l.done">
                 <line [attr.x1]="l.x0" [attr.y1]="l.y0" [attr.x2]="l.ex" [attr.y2]="l.ey"
                       [attr.marker-end]="l.lost || !l.done ? null : 'url(#ah-' + l.kind + '-' + uid + ')'" />
                 @if (l.showLabel) {
@@ -386,7 +389,8 @@ const EN: typeof ES = {
                 }
                 @if (l.lost && l.done) {
                   <path [attr.d]="cross(l.ex, l.ey)" class="x" />
-                  <text [attr.x]="l.ex" [attr.y]="l.ey + 15" class="xl">{{ t().loss }}</text>
+                  <text class="xl" [attr.transform]="'translate(' + l.ex + ',' + l.ey + ') rotate(' + l.ang + ')'"
+                        [attr.x]="l.ex > l.x0 ? 9 : -9" y="3" [style.text-anchor]="l.ex > l.x0 ? 'start' : 'end'">{{ t().loss }}</text>
                 }
               </g>
             }
@@ -427,7 +431,7 @@ const EN: typeof ES = {
   styles: `
     .board { display: flex; gap: 12px; align-items: flex-start; }
     .seq { flex: 1; min-width: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; }
-    .seq svg { width: 100%; height: auto; display: block; }
+    .seq svg { width: 100%; height: auto; max-height: 600px; display: block; }
 
     .host { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; }
     .time { fill: var(--st-idle); font-size: 9px; text-anchor: middle; }
@@ -438,10 +442,10 @@ const EN: typeof ES = {
     /* segments in flight are active (a retransmission too); ACKs report back (ok); a lost one is red */
     .msg.data line, .msg.retx line { stroke: var(--st-act); } .msg.data text, .msg.retx text { fill: var(--st-act-fg); }
     .msg.ack line { stroke: var(--st-ok); } .msg.ack text { fill: var(--st-ok-fg); }
-    .msg.lostm line { stroke: var(--st-dead); stroke-dasharray: 4 3; }
+    .msg.lostm line { stroke: var(--st-dead); stroke-dasharray: 4 3; } .msg.lostm text { fill: var(--st-dead-fg); }
     .ah.data, .ah.retx { fill: var(--st-act); } .ah.ack { fill: var(--st-ok); }
     .x { stroke: var(--st-dead); stroke-width: 2.5; stroke-linecap: round; }
-    .xl { fill: var(--st-dead-fg); font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
+    .msg .xl { font-size: 8.5px; }
 
     .br line { stroke-width: 1.4; }
     .br text { font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
@@ -462,7 +466,12 @@ const EN: typeof ES = {
     .tr.on { opacity: 1; border-color: var(--st-act); background: var(--st-act-bg); }
     .ev { color: var(--text); } .ac { color: var(--text-dim); }
 
-    @media (max-width: 820px) { .board { flex-direction: column; } .side { width: 100%; } }
+    @media (max-width: 640px) {
+      .seq { padding: 4px 0; }
+      .host { font-size: 14px; } .time { font-size: 11px; }
+      .msg text { font-size: 11px; }
+      .br text, .mk, .msg .xl { font-size: 10.5px; }
+    }
   `,
 })
 export class TcpscenDetail extends SteppedAnim implements OnDestroy {
@@ -487,6 +496,8 @@ export class TcpscenDetail extends SteppedAnim implements OnDestroy {
   readonly kinds: Kind[] = ['data', 'ack', 'retx'];
   readonly xa = XA;
   readonly xb = XB;
+  /** height of the drawing: the fast retransmit has more lines */
+  readonly h = computed(() => (this.mode() === 'fast' ? 390 : 340));
   /** ids de markers únicos por instancia */
   readonly uid = Math.random().toString(36).slice(2, 8);
 
@@ -549,7 +560,8 @@ export class TcpscenDetail extends SteppedAnim implements OnDestroy {
         let ang = (Math.atan2(m.y1 - m.y0, x1 - x0) * 180) / Math.PI;
         if (ang > 90) ang -= 180;
         if (ang < -90) ang += 180;
-        const at = m.lost ? 0.3 : 0.42;
+        // where the label goes; with this many lines, next to A, where they don't cross
+        const at = this.mode() === 'fast' ? (m.from === 'A' ? 0.27 : 0.73) : m.lost ? 0.3 : 0.42;
         out.push({
           kind: m.kind,
           lost: !!m.lost,
@@ -559,7 +571,7 @@ export class TcpscenDetail extends SteppedAnim implements OnDestroy {
           ang,
           lx: x0 + (x1 - x0) * at,
           ly: m.y0 + (m.y1 - m.y0) * at,
-          showLabel: t > at * frac,
+          showLabel: t > at / frac,
         });
       }
     }

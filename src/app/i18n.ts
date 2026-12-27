@@ -14,14 +14,16 @@ function storedLang(): Lang {
 }
 
 /**
- * Site language (Spanish or English). It is stored in localStorage and mirrored on
- * <html lang>. The English content lives in its own chunk, downloaded only when it is
- * needed: Spanish readers never pay for it.
+ * Site language (Spanish or English). The choice is stored in localStorage and the language
+ * is mirrored on <html lang>. The English content lives in its own chunk, downloaded only
+ * when it is needed: Spanish readers never pay for it.
  */
 @Injectable({ providedIn: 'root' })
 export class I18n {
   readonly lang = signal<Lang>(storedLang());
   private readonly en = signal<Section[] | null>(null);
+  /** English was chosen but its content could not be downloaded: the site went back to Spanish */
+  readonly enFailed = signal(false);
 
   /**
    * the sections in the selected language; in English, anything untranslated stays in Spanish.
@@ -42,24 +44,41 @@ export class I18n {
     effect(() => {
       const l = this.lang();
       document.documentElement.lang = l;
-      try {
-        localStorage.setItem(KEY, l);
-      } catch {
-        /* private mode without storage: the choice lasts as long as the tab */
-      }
       if (l === 'en') void this.loadEn();
     });
   }
 
+  /**
+   * The reader's choice. Only this is stored: going back to Spanish because the download
+   * failed doesn't overwrite it, so the next visit tries English again.
+   */
   set(l: Lang): void {
+    this.enFailed.set(false);
     this.lang.set(l);
+    try {
+      localStorage.setItem(KEY, l);
+    } catch {
+      /* private mode without storage: the choice lasts as long as the tab */
+    }
   }
 
-  /** downloads the English content (only once) */
+  /** downloads the English content (only once); it never rejects: if it fails, back to Spanish */
   async loadEn(): Promise<void> {
     if (this.en()) return;
-    const m = await import('./data/content.en');
-    this.en.set(m.SECTIONS_EN);
+    try {
+      const m = await import('./data/content.en');
+      this.en.set(m.SECTIONS_EN);
+    } catch {
+      this.failEn();
+    }
+  }
+
+  /** some English chunk could not be downloaded: back to Spanish, with a notice to try again */
+  failEn(): void {
+    // the reader may have gone back to Spanish while it was downloading
+    if (this.lang() !== 'en') return;
+    this.lang.set('es');
+    this.enFailed.set(true);
   }
 }
 

@@ -12,7 +12,7 @@ import { COMMON_EN, COMMON_ES } from './text';
   selector: 'app-step-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="status step" [class.done]="anim().finished() && !bad()" [class.bad]="bad()" [class.idle]="anim().index() < 0" aria-live="polite">
+    <div class="status step" [class.done]="anim().finished() && !bad()" [class.bad]="anim().finished() && bad()" [class.idle]="anim().index() < 0" aria-live="polite">
       @if (anim().index() >= 0 && !anim().finished()) {
         <span class="stepno">{{ anim().index() + 1 }}/{{ total() }}</span>
       }
@@ -35,7 +35,7 @@ export class StepFooter {
   readonly anim = input.required<SteppedAnim>();
   readonly total = input.required<number>();
   readonly msg = input.required<string>();
-  /** the scenario ended badly (for example, the attack got through): the footer turns red */
+  /** the scenario ends badly (for example, the attack gets through): at the end, the footer turns red */
   readonly bad = input(false);
   readonly t = injectText(COMMON_ES, COMMON_EN);
 

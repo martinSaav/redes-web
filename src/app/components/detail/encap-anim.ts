@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 type Wrapper = 'eth' | 'ip' | 'tcp';
 
@@ -22,11 +23,12 @@ interface EncapStep {
   deliver?: boolean; // el mensaje llega a la app (pulso final)
 }
 
-const XA = 13;
-const XSW = 29;
-const XRA = 45;
-const XRB = 62;
-const XB = 84;
+/* evenly spread, so the five fit side by side on a phone */
+const XA = 10;
+const XSW = 30;
+const XRA = 50;
+const XRB = 70;
+const XB = 90;
 
 const IP_SRC = '192.168.1.10';
 const IP_DST = '93.184.216.34';
@@ -85,7 +87,7 @@ const STEPS: EncapStep[] = [
   {
     fromX: XRA, toX: XRA, layers: ['tcp', 'ip', 'eth'], appear: 'eth', ethText: ETH_WAN, ipText: IP2,
     highlight: { device: 'ra', layers: ['Enlace'] },
-    msg: 'Baja de nuevo a <strong>enlace</strong>, que arma una <strong>TRAMA NUEVA</strong> para el próximo salto: <strong>MACs nuevas</strong> (router A → router B) y un <strong>CRC nuevo</strong>, pero el <strong>MISMO datagrama</strong>. La MAC se reescribe en cada salto; la IP, nunca.',
+    msg: 'Baja de nuevo a <strong>enlace</strong>, que arma una <strong>TRAMA NUEVA</strong> para el próximo salto: <strong>MACs nuevas</strong> (router A → router B) y un <strong>CRC nuevo</strong>, pero el <strong>MISMO datagrama</strong>. La MAC se reescribe en cada salto; la IP no (salvo que haya NAT).',
   },
   {
     fromX: XRA, toX: XRB, layers: ['tcp', 'ip', 'eth'], ethText: ETH_WAN, ipText: IP2,
@@ -160,7 +162,7 @@ const ES = {
   e2e: 'extremo a extremo',
   names: { eth: 'trama', ip: 'datagrama', tcp: 'segmento', msg: 'mensaje' },
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian nunca), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.',
+  done: '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian, salvo que haya NAT), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.',
   idle: 'Presioná Reproducir y mirá cómo el paquete se "viste" al bajar por la pila y se "desviste" al subir, y qué capas prende cada dispositivo.',
 };
 
@@ -192,7 +194,7 @@ const EN: typeof ES = {
     'The frame travels over the medium to the <strong>switch</strong>, which <strong>only processes up to the link layer</strong>: it looks up the destination MAC in its table and forwards. It <strong>has no idea</strong> there is an IP datagram inside: to it that is opaque payload, and it <strong>does not touch the MACs</strong>.',
     "The <strong>FRAME</strong> reaches <strong>router A</strong> (the gateway of A’s network). Its <strong>link layer</strong> checks the <strong>CRC</strong> and sees that the <strong>destination MAC is its own</strong>: it strips the link header and passes the datagram up.",
     "Router A’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: it does the <strong>LPM lookup</strong> in its forwarding table, <strong>decrements the TTL (64 → 63)</strong> and recomputes the checksum. The <strong>destination IP does NOT change</strong>: the router is just one hop.",
-    'It goes back down to <strong>link</strong>, which builds a <strong>NEW FRAME</strong> for the next hop: <strong>new MACs</strong> (router A → router B) and a <strong>new CRC</strong>, but the <strong>SAME datagram</strong>. The MAC is rewritten at every hop; the IP, never.',
+    'It goes back down to <strong>link</strong>, which builds a <strong>NEW FRAME</strong> for the next hop: <strong>new MACs</strong> (router A → router B) and a <strong>new CRC</strong>, but the <strong>SAME datagram</strong>. The MAC is rewritten at every hop; the IP isn’t (unless there is NAT).',
     "The frame <strong>crosses to the other network</strong> over the link between routers and reaches <strong>router B</strong> (the gateway of B’s network). Its <strong>link layer</strong> checks the <strong>CRC</strong>: the destination MAC is its own, so it strips the header and passes the datagram up.",
     "Router B’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: another <strong>LPM lookup</strong> and it <strong>decrements the TTL again (63 → 62)</strong>. Every router it crosses lowers it by 1. The destination IP stays intact.",
     "Router B goes down to <strong>link</strong> and builds the <strong>NEW FRAME</strong> for the last leg: <strong>MACs of B’s local link</strong> (router B → B) and a <strong>new CRC</strong>. Once again, the datagram is not touched.",
@@ -201,14 +203,14 @@ const EN: typeof ES = {
     "B’s <strong>transport</strong> layer: it receives the <strong>SEGMENT</strong>, checks the checksum and looks at <strong>destination port 80</strong> → it knows which process (the web server) to deliver it to.",
     "B’s <strong>application</strong> layer: the web server receives the <strong>MESSAGE</strong> (GET /index.html) on its socket. <strong>Fully decapsulated</strong>: each layer removed exactly what its peer had added.",
   ],
-  done: "<strong>The golden rule</strong>: hosts implement the <strong>4 layers of the TCP/IP model</strong>; routers process up to the <strong>network layer</strong> (they need the IP to route); switches up to the <strong>link layer</strong> (they only look at MACs). And look at the panel: <strong>the IP and the ports are end to end</strong> (they never change), but <strong>the MAC is rewritten at every hop</strong>. The names get asked on exams: <strong>message → segment → datagram → frame</strong>.",
+  done: "<strong>The golden rule</strong>: hosts implement the <strong>4 layers of the TCP/IP model</strong>; routers process up to the <strong>network layer</strong> (they need the IP to route); switches up to the <strong>link layer</strong> (they only look at MACs). And look at the panel: <strong>the IP and the ports are end to end</strong> (they don’t change unless there is NAT), but <strong>the MAC is rewritten at every hop</strong>. The names get asked on exams: <strong>message → segment → datagram → frame</strong>.",
   idle: 'Press Play and watch the packet "get dressed" going down the stack and "undressed" going up, and which layers each device lights up.',
 };
 
 @Component({
   selector: 'app-encap-anim',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -224,7 +226,7 @@ const EN: typeof ES = {
       <div class="canvas">
         <!-- paquete anidado -->
         @if (index() >= 0 && !finished()) {
-          <div class="pkt" [style.left.%]="pktX()">
+          <div appKeepInside class="pkt" [style.left.%]="pktX()">
             <div class="wrap eth" [class.on]="wrapOn('eth')">
               <div class="whead">{{ curEthText() }}</div>
               <div class="wrap ip" [class.on]="wrapOn('ip')">
@@ -238,6 +240,8 @@ const EN: typeof ES = {
             </div>
             <div class="pkt-tag">{{ pktName() }}</div>
           </div>
+          <!-- where the packet is on the wire: on a phone the card takes the whole width and doesn't show it -->
+          <div class="at" [style.left.%]="pktX()"></div>
         }
 
         <!-- separador entre las dos redes: A + switch + router A | router B + host B -->
@@ -291,12 +295,13 @@ const EN: typeof ES = {
       padding-bottom: 8px;
     }
     .wire { position: absolute; left: 4%; right: 4%; bottom: 135px; border-top: 2px dashed var(--st-idle-line); z-index: 0; }
-    .netdiv { position: absolute; left: 53.5%; top: 24px; bottom: 44px; border-left: 2px dashed var(--st-idle-line); z-index: 1; }
+    .netdiv { position: absolute; left: 60%; top: 24px; bottom: 44px; border-left: 2px dashed var(--st-idle-line); z-index: 1; }
     .netlabel { position: absolute; top: 8px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); border-radius: 20px; padding: 3px 10px; z-index: 4; }
     .netlabel.left { left: 4%; }
     .netlabel.right { right: 4%; }
 
-    .pkt { position: absolute; top: 46px; transform: translateX(-50%); z-index: 3; width: 252px; }
+    .pkt { position: absolute; top: 46px; transform: translateX(-50%); z-index: 3; width: 304px; background: var(--w-stage); border-radius: 9px; }
+    .at { position: absolute; bottom: 130px; width: 12px; height: 12px; border-radius: 50%; transform: translateX(-50%); background: var(--st-act); border: 2px solid var(--w-stage); box-shadow: 0 0 0 1px var(--st-act); z-index: 1; }
     .pkt-tag { text-align: center; margin-top: 6px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; color: var(--st-idle); text-transform: uppercase; }
 
     .wrap { border-radius: 9px; transition: padding 0.4s, border-color 0.4s, background 0.4s, margin 0.4s; border: 2px solid transparent; }
@@ -341,6 +346,15 @@ const EN: typeof ES = {
     .htag { font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
     .hrow.flash { border-color: var(--st-act); background: var(--st-act-bg); }
     .hrow.flash .htag { color: var(--st-act-fg); }
+    @media (max-width: 640px) {
+      .canvas > .pkt, .canvas > .device, .canvas > .at { scale: none; }
+      .pkt { width: min(304px, 100% - 12px); }
+      .wrap .whead { font-size: 0.6rem; }
+      .dstack { width: 59px; }
+      .dlayer { font-size: 0.56rem; }
+      .dname { font-size: 0.62rem; padding: 3px 5px; }
+      .netlabel { font-size: 0.58rem; padding: 3px 7px; letter-spacing: 0.02em; }
+    }
     @media (max-width: 620px) {
       .hrow { grid-template-columns: 1fr; gap: 2px; }
       .htag { white-space: normal; }

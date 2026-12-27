@@ -90,7 +90,7 @@ function computeRounds(): RoundState[] {
     rounds.push({
       D: clone(next),
       changed,
-      send: ['x', 'y', 'z'],
+      send: NODES.filter((v) => changed[v].length > 0),
       round,
       ch: chParts.join(', '),
     });
@@ -130,11 +130,11 @@ const ES = {
   unknown: 'aún no sabe',
   changed: 'cambió esta ronda',
   traveling: 'vector viajando',
-  init: 'Ronda 0: inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
-  round: (n: number, ch: string) =>
+  init: 'Ronda 0 (inicialización): cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
+  round: (n: number, ch: string, who: string) =>
     'Ronda ' + n + ': cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
-    'Cambió: <strong>' + ch + '</strong>. Vuelven a mandar sus vectores.',
+    'Cambió: <strong>' + ch + '</strong>. Solo los que cambiaron (' + who + ') vuelven a mandar su vector.',
   converged: (n: number) =>
     '¡CONVERGIÓ! Esta ronda <strong>no cambió NINGUNA celda</strong> → las tablas son estables. Cada D<sub>v</sub>(dest) es ya el <strong>costo de camino mínimo</strong>. Le tomó ' +
     n + ' ronda(s) de intercambio productiva(s).',
@@ -157,11 +157,11 @@ const EN: typeof ES = {
   unknown: 'not known yet',
   changed: 'changed this round',
   traveling: 'vector in transit',
-  init: 'Round 0: initialization: each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
-  round: (n, ch) =>
+  init: 'Round 0 (initialization): each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
+  round: (n, ch, who) =>
     'Round ' + n + ': each node applies <strong>Bellman-Ford</strong> to the vectors it received: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
-    'Changed: <strong>' + ch + '</strong>. They send their vectors again.',
+    'Changed: <strong>' + ch + '</strong>. Only the ones that changed (' + who + ') send their vector again.',
   converged: (n) =>
     'CONVERGED! This round <strong>changed NO cell at all</strong> → the tables are stable. Every D<sub>v</sub>(dest) is now the <strong>least-cost path cost</strong>. It took ' +
     n + ' productive exchange round(s).',
@@ -174,7 +174,7 @@ type Text = typeof ES;
 function roundMsg(t: Text, r: RoundState): string {
   if (r.converged) return t.converged(r.round - 1);
   if (r.round === 0) return t.init;
-  return t.round(r.round, r.ch);
+  return t.round(r.round, r.ch, (r.send ?? []).join(', '));
 }
 
 @Component({
@@ -195,7 +195,7 @@ function roundMsg(t: Text, r: RoundState): string {
 
       <div class="board">
         <div class="graph">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="pos.x.x" [attr.y1]="pos.x.y" [attr.x2]="pos.y.x" [attr.y2]="pos.y.y" class="edge" />
             <line [attr.x1]="pos.y.x" [attr.y1]="pos.y.y" [attr.x2]="pos.z.x" [attr.y2]="pos.z.y" class="edge" />
             <line [attr.x1]="pos.x.x" [attr.y1]="pos.x.y" [attr.x2]="pos.z.x" [attr.y2]="pos.z.y" class="edge" />
@@ -210,7 +210,7 @@ function roundMsg(t: Text, r: RoundState): string {
           @for (n of nodes; track n) {
             <div class="gnode" [class]="'n-' + n" [class.sending]="isSending(n)" [style.left.%]="pos[n].x" [style.top.%]="pos[n].y">{{ n }}</div>
           }
-          @for (b of beams(); track 'd' + $index) {
+          @for (b of progress() < 1 ? beams() : []; track 'd' + $index) {
             <div class="vdot" [style.left.%]="b.dx" [style.top.%]="b.dy"></div>
           }
         </div>
@@ -248,10 +248,10 @@ function roundMsg(t: Text, r: RoundState): string {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .graph { position: relative; width: 260px; flex-shrink: 0; background: var(--w-stage); border: 1px solid var(--border); border-radius: 10px; min-height: 240px; }
     .graph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .edge { stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+    .edge { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .beam { stroke: var(--st-act); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.6; }
     .elabel { position: absolute; transform: translate(-50%,-50%); font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text-dim); background: var(--w-stage); padding: 0 5px; border-radius: 5px; border: 1px solid var(--w-line); white-space: nowrap; }
-    .gnode { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', system-ui, Arial, sans-serif; font-size: 1.4rem; font-style: italic; font-weight: 800; color: var(--text); border: 2px solid var(--st-idle-line); transition: box-shadow 0.3s, border-color 0.3s; }
+    .gnode { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', system-ui, Arial, sans-serif; font-size: 1.4rem; font-style: italic; font-weight: 800; color: var(--text); background: var(--w-card); border: 2px solid var(--st-idle-line); transition: box-shadow 0.3s, border-color 0.3s; }
     .gnode.sending { border-color: var(--st-act); background: var(--st-act-bg); }
     .vdot { position: absolute; transform: translate(-50%,-50%); z-index: 4; width: 11px; height: 11px; border-radius: 50%; background: var(--st-act); border: 1.5px solid var(--w-stage); }
 
@@ -324,9 +324,9 @@ export class DvconvDetail extends SteppedAnim implements OnDestroy {
     const edges: [NodeId, NodeId][] = [['x', 'y'], ['y', 'z'], ['x', 'z']];
     const out: { x1: number; y1: number; dx: number; dy: number }[] = [];
     for (const [a, b] of edges) {
-      // vector viaja en ambos sentidos
-      out.push({ x1: POS[a].x, y1: POS[a].y, dx: POS[a].x + (POS[b].x - POS[a].x) * t, dy: POS[a].y + (POS[b].y - POS[a].y) * t });
-      out.push({ x1: POS[b].x, y1: POS[b].y, dx: POS[b].x + (POS[a].x - POS[b].x) * t, dy: POS[b].y + (POS[a].y - POS[b].y) * t });
+      // cada nodo que manda, manda por sus dos enlaces
+      if (c.send!.includes(a)) out.push({ x1: POS[a].x, y1: POS[a].y, dx: POS[a].x + (POS[b].x - POS[a].x) * t, dy: POS[a].y + (POS[b].y - POS[a].y) * t });
+      if (c.send!.includes(b)) out.push({ x1: POS[b].x, y1: POS[b].y, dx: POS[b].x + (POS[a].x - POS[b].x) * t, dy: POS[b].y + (POS[a].y - POS[b].y) * t });
     }
     return out;
   });

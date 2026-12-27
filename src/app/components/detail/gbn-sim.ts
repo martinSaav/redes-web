@@ -16,6 +16,7 @@ interface Flight {
   kind: 'data' | 'ack';
   p: number; // 0..1
   lost: boolean;
+  lostAt: number; // where it was when it got lost: it fades there
   retx: boolean;
 }
 
@@ -149,7 +150,7 @@ type Text = typeof ES;
           </button>
           <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ dec(s) }}×</button>
             }
           </div>
         </div>
@@ -163,13 +164,15 @@ type Text = typeof ES;
             <small>base={{ base() }} · nextseq={{ nextSeq() }}</small>
           </div>
           <div class="strip">
-            <div
-              class="window"
-              [style.left.%]="(base() / totalCount) * 100"
-              [style.width.%]="(windowSize() / totalCount) * 100"
-            >
-              <span class="wlabel">{{ t().window }} N={{ n }}</span>
-            </div>
+            @if (windowSize() > 0) {
+              <div
+                class="window"
+                [style.left.%]="(base() / totalCount) * 100"
+                [style.width.%]="(windowSize() / totalCount) * 100"
+              >
+                <span class="wlabel">{{ t().window }} N={{ n }}</span>
+              </div>
+            }
             @for (sq of senderSquares(); track sq.i) {
               <div class="sq" [class]="sq.cls">
                 {{ sq.i }}
@@ -190,7 +193,7 @@ type Text = typeof ES;
               [class.ack]="f.kind === 'ack'"
               [class.retx]="f.retx"
               [class.lost]="f.lost"
-              [style.left.%]="flightX(f)"
+              [style.left]="'clamp(26px, ' + flightX(f) + '%, 100% - 26px)'"
               [style.top.px]="flightY(f)"
               [style.opacity]="flightOpacity(f)"
               (click)="shoot(f.id)"
@@ -210,7 +213,7 @@ type Text = typeof ES;
             </small>
           </div>
           <div class="strip">
-            @if (mode() === 'sr') {
+            @if (mode() === 'sr' && rcvWindowSize() > 0) {
               <div
                 class="window rwin"
                 [style.left.%]="(rcvBase() / totalCount) * 100"
@@ -232,11 +235,11 @@ type Text = typeof ES;
       <div class="legend">
         <span class="chip ok">{{ t().legOk }}</span>
         <span class="chip act">{{ t().legSent }}</span>
-        <span class="chip">{{ t().legReady }}</span>
+        <span class="chip ready">{{ t().legReady }}</span>
         @if (mode() === 'sr') {
           <span class="chip want">{{ t().legBuf }}</span>
         }
-        <span class="chip want">{{ t().legTmr }}</span>
+        <span class="chip"><i class="tkey"></i>{{ t().legTmr }}</span>
       </div>
 
       <app-event-log [entries]="entries()" [done]="done()">
@@ -274,7 +277,7 @@ type Text = typeof ES;
     .wlabel { position: absolute; top: -10px; left: 8px; background: var(--w-stage); color: var(--text); font-size: 0.66rem; font-weight: 700; padding: 0 6px; border-radius: 4px; }
 
     .channel { position: relative; height: 190px; margin: 6px 0 6px 104px; border-top: 1px dashed var(--w-line); border-bottom: 1px dashed var(--w-line); }
-    .channel-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--st-idle); font-size: 0.75rem; white-space: nowrap; pointer-events: none; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+    .channel-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--st-idle); font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
     .flight {
       position: absolute; transform: translateX(-50%); z-index: 3;
       background: var(--st-act-bg); color: var(--st-act-fg); border: 1.5px solid var(--st-act); border-radius: 7px;
@@ -288,6 +291,18 @@ type Text = typeof ES;
     .flight:hover:not(.lost) { outline: 2px solid var(--text); }
 
     .legend { margin-top: 10px; }
+    .chip.ready { border-style: dashed; color: var(--text); }
+    .tkey { width: 18px; height: 4px; border-radius: 2px; background: var(--st-wait); }
+
+    /* on a phone the names go above and below the strips, so the boxes get the whole width */
+    @media (max-width: 720px) {
+      .board { padding: 10px 8px; }
+      .strip-row { flex-direction: column; align-items: stretch; gap: 6px; }
+      .channel + .strip-row { flex-direction: column-reverse; gap: 14px; }
+      .side-label { width: auto; flex-direction: row; align-items: baseline; gap: 8px; }
+      .channel { margin-left: 0; }
+      .channel-hint { white-space: normal; width: 80%; text-align: center; }
+    }
   `,
 })
 export class GbnSim implements OnDestroy {
@@ -376,18 +391,21 @@ export class GbnSim implements OnDestroy {
     return !this.done() && this.nextSeq() < this.base() + N && this.nextSeq() < TOTAL;
   }
 
+  dec(n: number): string {
+    return String(n).replace('.', this.t().decimal);
+  }
   flightX(f: Flight): number {
     const laneOffset = f.kind === 'ack' ? 2.2 : -1.2;
     return ((f.seq + 0.5) / TOTAL) * 100 + laneOffset;
   }
   flightY(f: Flight): number {
     const h = 150;
-    const p = Math.min(f.lost ? Math.min(f.p, 0.55) : f.p, 1);
+    const p = f.lost ? f.lostAt : Math.min(f.p, 1);
     return f.kind === 'data' ? 8 + p * h : 8 + (1 - p) * h;
   }
   flightOpacity(f: Flight): number {
     if (!f.lost) return 1;
-    return Math.max(0, 1 - Math.max(0, f.p - 0.55) / 0.25);
+    return Math.max(0, 1 - Math.max(0, f.p - f.lostAt - 0.15) / 0.25);
   }
 
   setMode(m: 'gbn' | 'sr'): void {
@@ -418,6 +436,7 @@ export class GbnSim implements OnDestroy {
   }
 
   toggleAuto(): void {
+    if (this.done()) this.reset(); // the transfer ended: start another one
     this.auto.update((v) => !v);
     if (this.auto()) {
       this.autoAcc = AUTO_GAP; // dispara uno ya
@@ -435,7 +454,9 @@ export class GbnSim implements OnDestroy {
     } else {
       this.srTimers.set(seq, 0);
     }
-    const inFlight = seq + 1 - this.base();
+    // en SR puede haber paquetes ya confirmados en medio de la ventana
+    let inFlight = 0;
+    for (let i = this.base(); i <= seq; i++) if (!this.acked[i]) inFlight++;
     this.logEv((t) => t.sent(seq, inFlight, N));
     this.ensureLoop();
   }
@@ -443,10 +464,10 @@ export class GbnSim implements OnDestroy {
   shoot(id: number): void {
     this.flights.update((arr) =>
       arr.map((f) => {
-        if (f.id === id && !f.lost && f.p < 0.85) {
+        if (f.id === id && !f.lost) {
           const what = (f.kind === 'data' ? 'pkt' : 'ACK') + f.seq;
           this.logEv((t) => t.lost(what));
-          return { ...f, lost: true };
+          return { ...f, lost: true, lostAt: f.p };
         }
         return f;
       }),
@@ -454,10 +475,10 @@ export class GbnSim implements OnDestroy {
   }
 
   private spawnData(seq: number, retx: boolean): void {
-    this.flights.update((arr) => [...arr, { id: this.nextId++, seq, kind: 'data', p: 0, lost: false, retx }]);
+    this.flights.update((arr) => [...arr, { id: this.nextId++, seq, kind: 'data', p: 0, lost: false, lostAt: 0, retx }]);
   }
   private spawnAck(seq: number): void {
-    this.flights.update((arr) => [...arr, { id: this.nextId++, seq, kind: 'ack', p: 0, lost: false, retx: false }]);
+    this.flights.update((arr) => [...arr, { id: this.nextId++, seq, kind: 'ack', p: 0, lost: false, lostAt: 0, retx: false }]);
   }
 
   private ensureLoop(): void {
@@ -473,7 +494,7 @@ export class GbnSim implements OnDestroy {
 
   private readonly tick = (now: number): void => {
     if (!this.loopOn) return;
-    const dt = Math.min(now - this.lastTs, 100) * this.speed();
+    const dt = Math.max(0, Math.min(now - this.lastTs, 100)) * this.speed();
     this.lastTs = now;
 
     // avanzar vuelos
@@ -484,7 +505,7 @@ export class GbnSim implements OnDestroy {
       for (const f of arr) {
         const np = f.p + dt / TRAVEL;
         if (f.lost) {
-          if (np < 0.85) next.push({ ...f, p: np });
+          if (np < f.lostAt + 0.4) next.push({ ...f, p: np });
           continue;
         }
         if (np >= 1) {
@@ -637,7 +658,7 @@ export class GbnSim implements OnDestroy {
   }
 
   private logEv(e: (t: Text) => string): void {
-    this.events.update((l) => [...l.slice(-199), e]);
+    this.events.update((l) => [...l, e]);
   }
 
   ngOnDestroy(): void {

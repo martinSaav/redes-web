@@ -10,7 +10,7 @@ interface DivRow {
   hiTo: number;
 }
 
-type ErrCode = 'noD' | 'shortG' | 'gLead' | 'shortD';
+type ErrCode = 'noD' | 'shortG' | 'gLead' | 'gTail';
 
 const ES = {
   title: 'CRC: división polinómica módulo 2 (paso a paso)',
@@ -22,7 +22,7 @@ const ES = {
     noD: 'Ingresá los bits de datos D (solo 0 y 1).',
     shortG: 'El generador G debe tener al menos 2 bits.',
     gLead: 'G debe empezar en 1 (el bit más significativo).',
-    shortD: 'D debería ser al menos tan largo como r (bits de CRC).',
+    gTail: 'G debe terminar en 1: si termina en 0, se le escapan errores de un solo bit.',
   } as Record<ErrCode, string>,
   divisionOf: 'División de',
   by: 'por',
@@ -37,12 +37,13 @@ const ES = {
   flipHint: 'Click para invertir este bit (meter un error)',
   rxHead: 'Receptor: divide lo recibido por G',
   received: 'recibido',
+  waiting: 'Todavía no hay nada para dividir: falta R.',
   rest: 'resto',
   ok: 'resto 0 → sin errores detectados',
   undetected: 'resto 0 pese al error → <b>error NO detectado</b> (raro: el error coincide con un múltiplo de G)',
   detected: 'resto ≠ 0 → <b>¡ERROR DETECTADO!</b> El CRC hizo su trabajo.',
-  clearErr: 'quitar error',
-  rxNote: 'Un CRC de r bits detecta <b>toda ráfaga de error de longitud ≤ r</b>. Ethernet usa CRC-32.',
+  clearErr: 'quitar errores',
+  rxNote: 'Un CRC de r bits detecta <b>toda ráfaga de error de longitud ≤ r</b>. Ethernet usa CRC-32. Para engañarlo, invertí justo los bits donde caerían los 1 de G.',
   tip: 'Para el oral: R es el <b>resto</b> de dividir D·2ʳ por G en módulo 2 (sumas y restas son <b>XOR</b>, sin acarreo). El receptor divide lo recibido por G: <b>resto 0 → OK</b>, resto ≠ 0 → error. Se calcula en <b>hardware</b>, por eso es el estándar de la capa de enlace.',
 };
 
@@ -56,7 +57,7 @@ const EN: typeof ES = {
     noD: 'Enter the data bits D (only 0 and 1).',
     shortG: 'The generator G must have at least 2 bits.',
     gLead: 'G must start with 1 (the most significant bit).',
-    shortD: 'D should be at least as long as r (the CRC bits).',
+    gTail: 'G must end in 1: if it ends in 0, it misses some single-bit errors.',
   },
   divisionOf: 'Dividing',
   by: 'by',
@@ -71,12 +72,13 @@ const EN: typeof ES = {
   flipHint: 'Click to flip this bit (inject an error)',
   rxHead: 'Receiver: divides what it received by G',
   received: 'received',
+  waiting: 'Nothing to divide yet: R is missing.',
   rest: 'remainder',
   ok: 'remainder 0 → no errors detected',
   undetected: 'remainder 0 despite the error → <b>error NOT detected</b> (rare: the error matches a multiple of G)',
   detected: 'remainder ≠ 0 → <b>ERROR DETECTED!</b> The CRC did its job.',
-  clearErr: 'clear error',
-  rxNote: 'An r-bit CRC detects <b>every error burst of length ≤ r</b>. Ethernet uses CRC-32.',
+  clearErr: 'clear errors',
+  rxNote: 'An r-bit CRC detects <b>every error burst of length ≤ r</b>. Ethernet uses CRC-32. To fool it, flip exactly the bits where the 1s of G would fall.',
   tip: 'For the oral exam: R is the <b>remainder</b> of dividing D·2ʳ by G in modulo 2 (additions and subtractions are <b>XOR</b>, no carries). The receiver divides what it received by G: <b>remainder 0 → OK</b>, remainder ≠ 0 → error. It is computed in <b>hardware</b>, which is why it is the link-layer standard.',
 };
 
@@ -127,13 +129,13 @@ const EN: typeof ES = {
             </div>
 
             <div class="grid" [style.--cols]="c.width">
-              @for (row of visibleRows(c); track $index) {
+              @for (row of visibleRows(c); track $index; let last = $last) {
                 <div class="drow" [class]="row.kind">
                   @for (b of row.bits; track $index; let j = $index) {
                     <span class="bit"
                           [class.empty]="b === null"
                           [class.hi]="j >= row.hiFrom && j <= row.hiTo && row.kind === 'xor'"
-                          [class.rem]="row.kind !== 'dividend' && $index >= c.width - r() && lastVisibleRem(c)">
+                          [class.rem]="last && j >= c.width - r() && lastVisibleRem(c)">
                       {{ b === null ? '' : b }}
                     </span>
                   }
@@ -153,17 +155,19 @@ const EN: typeof ES = {
                 <span class="rv">
                   @for (b of txWord(); track $index; let j = $index) {
                     <button type="button" class="txbit" [class.d]="j < dLen()" [class.crc]="j >= dLen()"
-                            [class.flip]="j === errorBit()" (click)="flip(j)"
-                            [title]="t().flipHint">{{ b }}</button>
+                            [class.flip]="errors().includes(j)" (click)="flip(j)" [disabled]="!lastVisibleRem(c)"
+                            [title]="t().flipHint">{{ j < dLen() || lastVisibleRem(c) ? b : '?' }}</button>
                   }
                 </span>
               </div>
             </div>
           </div>
 
-          <div class="rxpanel" [class.ok]="rxOk()" [class.bad]="!rxOk()">
+          <div class="rxpanel" [class.ok]="lastVisibleRem(c) && rxOk()" [class.bad]="lastVisibleRem(c) && !rxOk()">
             <div class="rxhead">{{ t().rxHead }}</div>
-            @if (errorBit() === null) {
+            @if (!lastVisibleRem(c)) {
+              <div class="rxword">{{ t().waiting }}</div>
+            } @else if (errors().length === 0) {
               <div class="rxword">{{ t().received }} = {{ txStr() }}</div>
               <div class="rxrem">{{ t().rest }} = <b>{{ rxRem() }}</b></div>
               <div class="rxverdict ok">{{ t().ok }}</div>
@@ -176,7 +180,7 @@ const EN: typeof ES = {
                 <div class="rxverdict bad" [innerHTML]="t().detected"></div>
               }
             }
-            <button type="button" class="btn small clearerr" (click)="clearError()" [disabled]="errorBit() === null"><app-icon name="reset" /> {{ t().clearErr }}</button>
+            <button type="button" class="btn small clearerr" (click)="clearError()" [disabled]="errors().length === 0"><app-icon name="reset" /> {{ t().clearErr }}</button>
             <div class="rxnote" [innerHTML]="t().rxNote"></div>
           </div>
         </div>
@@ -222,7 +226,8 @@ const EN: typeof ES = {
     .rv.crc { color: var(--st-ok-fg); }
     .txbit { background: transparent; border: none; font-family: Consolas, monospace; font-size: 1rem; font-weight: 800; cursor: pointer; padding: 2px 3px; border-radius: 4px; }
     .txbit.d { color: var(--text); } .txbit.crc { color: var(--st-ok-fg); }
-    .txbit:hover { background: var(--w-line); }
+    .txbit:enabled:hover { background: var(--w-line); }
+    .txbit:disabled { cursor: default; }
     .txbit.flip { background: var(--st-dead); color: #0b1220; }
 
     .rxpanel { width: 300px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -259,26 +264,35 @@ export class CrcDetail {
   readonly dInput = signal('101110');
   readonly gInput = signal('1001');
   readonly revealed = signal(99); // por defecto: todo revelado
-  readonly errorBit = signal<number | null>(null);
+  /** the positions of the bits flipped on the way */
+  readonly errors = signal<number[]>([]);
 
   onD(ev: Event): void {
-    this.dInput.set(this.clean((ev.target as HTMLInputElement).value));
+    this.dInput.set(this.clean(ev));
     this.revealed.set(99);
-    this.errorBit.set(null);
+    this.errors.set([]);
   }
   onG(ev: Event): void {
-    this.gInput.set(this.clean((ev.target as HTMLInputElement).value));
+    this.gInput.set(this.clean(ev));
     this.revealed.set(99);
-    this.errorBit.set(null);
+    this.errors.set([]);
   }
   setPreset(p: { d: string; g: string }): void {
     this.dInput.set(p.d);
     this.gInput.set(p.g);
     this.revealed.set(99);
-    this.errorBit.set(null);
+    this.errors.set([]);
   }
-  private clean(s: string): string {
-    return s.replace(/[^01]/g, '');
+  /** what the field has, without anything that isn't a bit: it is taken out of the field too */
+  private clean(ev: Event): string {
+    const el = ev.target as HTMLInputElement;
+    const bits = el.value.replace(/[^01]/g, '');
+    if (bits !== el.value) {
+      const at = Math.max(0, (el.selectionStart ?? bits.length) - (el.value.length - bits.length));
+      el.value = bits;
+      el.setSelectionRange(at, at);
+    }
+    return bits;
   }
 
   readonly dBits = computed(() => this.dInput().split('').map((c) => (c === '1' ? 1 : 0) as 0 | 1));
@@ -293,7 +307,7 @@ export class CrcDetail {
     if (this.dBits().length < 1) return 'noD';
     if (this.gBits().length < 2) return 'shortG';
     if (this.gBits()[0] !== 1) return 'gLead';
-    if (this.dBits().length < this.r()) return 'shortD';
+    if (this.gBits()[this.r()] !== 1) return 'gTail';
     return null;
   });
 
@@ -351,18 +365,15 @@ export class CrcDetail {
   readonly txStr = computed(() => this.txWord().join(''));
 
   flip(j: number): void {
-    this.errorBit.update((e) => (e === j ? null : j));
+    this.errors.update((l) => (l.includes(j) ? l.filter((k) => k !== j) : [...l, j]));
   }
   clearError(): void {
-    this.errorBit.set(null);
+    this.errors.set([]);
   }
 
-  /** palabra recibida (con posible bit invertido) */
+  /** palabra recibida (con los bits invertidos en el camino) */
   private readonly rxWord = computed<(0 | 1)[]>(() => {
-    const w = [...this.txWord()];
-    const e = this.errorBit();
-    if (e !== null && e >= 0 && e < w.length) w[e] = (w[e] ^ 1) as 0 | 1;
-    return w;
+    return this.txWord().map((b, j) => (this.errors().includes(j) ? b ^ 1 : b) as 0 | 1);
   });
 
   /** resto de dividir lo recibido por G */
@@ -380,10 +391,8 @@ export class CrcDetail {
   readonly rxOk = computed(() => /^0*$/.test(this.rxRem()));
 
   txHtmlWithError(): string {
-    const w = this.txWord();
-    const e = this.errorBit();
-    return w
-      .map((b, j) => (j === e ? '<b class="errbit">' + (b ^ 1) + '</b>' : String(b)))
+    return this.rxWord()
+      .map((b, j) => (this.errors().includes(j) ? '<b class="errbit">' + b + '</b>' : String(b)))
       .join('');
   }
 }

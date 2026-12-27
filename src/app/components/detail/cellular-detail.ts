@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Redes celulares 4G/LTE: arquitectura all-IP (eNodeB, MME, S-GW, PDN-GW, HSS)
    con separación control/datos; y handover entre estaciones base sin cortar. */
@@ -14,13 +15,13 @@ interface CStep { pkts: Pkt[]; msg: string; static?: boolean; hi?: NId[]; plane?
 
 /* --- Vista arquitectura --- */
 const APOS: Record<NId, { x: number; y: number }> = {
-  ue: { x: 12, y: 62 },
-  enb: { x: 34, y: 62 },
-  mme: { x: 56, y: 25 },
-  hss: { x: 80, y: 25 },
-  sgw: { x: 56, y: 78 },
-  pgw: { x: 78, y: 78 },
-  net: { x: 94, y: 62 },
+  ue: { x: 12, y: 55 },
+  enb: { x: 34, y: 55 },
+  mme: { x: 56, y: 22 },
+  hss: { x: 80, y: 22 },
+  sgw: { x: 56, y: 71 },
+  pgw: { x: 78, y: 71 },
+  net: { x: 91, y: 49 },
 };
 const ALINKS: [NId, NId][] = [
   ['ue', 'enb'], ['enb', 'mme'], ['mme', 'hss'], ['enb', 'sgw'], ['sgw', 'pgw'], ['pgw', 'net'],
@@ -48,10 +49,11 @@ const ARCH: CStep[] = [
 
 /* --- Vista handover --- */
 interface XY { x: number; y: number; }
-const HPOS: { enbA: XY; enbB: XY; sgw: XY; ueStart: XY } = {
+const HPOS: { enbA: XY; enbB: XY; sgw: XY; mme: XY; ueStart: XY } = {
   enbA: { x: 26, y: 40 },
   enbB: { x: 74, y: 40 },
   sgw: { x: 50, y: 12 },
+  mme: { x: 86, y: 12 },
   ueStart: { x: 26, y: 78 },
 };
 const HANDOVER: CStep[] = [
@@ -68,12 +70,16 @@ const HANDOVER: CStep[] = [
     msg: '<strong>eNodeB-A decide el handover</strong> y coordina con <strong>eNodeB-B</strong> (le pasa el contexto del UE). Se prepara la nueva celda ANTES de soltar la vieja → sin corte.',
   },
   {
-    pkts: [{ from: 'sgw', to: 'enbB', text: 'path switch' }], hi: ['sgw', 'enbB'],
-    msg: 'El <strong>S-GW reengancha el camino de datos</strong> hacia eNodeB-B (por eso es el "ancla": no cambia aunque cambie la estación base). El UE ya está en la <strong>celda B</strong>.',
+    pkts: [{ from: 'enbB', to: 'mme', text: 'path switch' }], hi: ['enbB', 'mme'],
+    msg: 'El UE ya está en la <strong>celda B</strong>. <strong>eNodeB-B le avisa a la MME</strong> que ahora lo atiende ella. Mientras tanto, eNodeB-A le reenvía a B los datos que todavía le llegan.',
+  },
+  {
+    pkts: [{ from: 'mme', to: 'sgw', text: 'nuevo túnel → eNodeB-B' }], hi: ['mme', 'sgw'],
+    msg: 'La MME le pide al S-GW que mueva el túnel, y el <strong>S-GW reengancha el camino de datos</strong> hacia eNodeB-B (por eso es el "ancla": no cambia aunque cambie la estación base).',
   },
   {
     pkts: [{ from: 'enbB', to: 'ue', text: 'datos (sin cortar)', color: 'var(--st-ok)' }], hi: ['enbB'],
-    msg: '<strong>Handover completo</strong>: la sesión sigue viva, el usuario ni se enteró. Esta continuidad es lo que distingue a la red celular del WiFi (donde re-asociarte a otro AP suele cortar).',
+    msg: '<strong>Handover completo</strong>: la sesión sigue viva, el usuario ni se enteró. Esta continuidad es lo que distingue a la red celular del WiFi (donde pasar a un AP de otra subred te cambia la IP y corta las conexiones).',
   },
 ];
 
@@ -110,6 +116,7 @@ const EN: typeof ES = {
     verifica: 'verifies',
     'datos': 'data',
     'datos (sin cortar)': 'data (no drop)',
+    'nuevo túnel → eNodeB-B': 'new tunnel → eNodeB-B',
   },
   archSteps: [
     'The <strong>UE</strong> (your phone) connects over the radio to the <strong>eNodeB</strong>: the LTE base station. It is the only wireless stretch; from there on it is a wired IP network.',
@@ -121,8 +128,9 @@ const EN: typeof ES = {
     'The <strong>UE</strong> is in <strong>cell A</strong>, connected to <strong>eNodeB-A</strong>, receiving data. And it is <strong>moving</strong> towards cell B (a car, the subway…).',
     'As it moves on, <strong>A’s signal weakens</strong> and <strong>B’s gets stronger</strong>. The UE <strong>measures</strong> both and reports to eNodeB-A: "I’m seeing B better".',
     '<strong>eNodeB-A decides on the handover</strong> and coordinates with <strong>eNodeB-B</strong> (it hands over the UE’s context). The new cell is prepared BEFORE letting go of the old one → no drop.',
-    'The <strong>S-GW switches the data path</strong> over to eNodeB-B (that’s why it is the "anchor": it doesn’t change even when the base station does). The UE is now in <strong>cell B</strong>.',
-    '<strong>Handover complete</strong>: the session stays alive, the user didn’t even notice. This continuity is what sets the cellular network apart from WiFi (where re-associating with another AP usually drops the connection).',
+    'The UE is now in <strong>cell B</strong>. <strong>eNodeB-B tells the MME</strong> that it serves the UE from now on. Meanwhile, eNodeB-A forwards to B the data that still reaches it.',
+    'The MME asks the S-GW to move the tunnel, and the <strong>S-GW switches the data path</strong> over to eNodeB-B (that’s why it is the "anchor": it doesn’t change even when the base station does).',
+    '<strong>Handover complete</strong>: the session stays alive, the user didn’t even notice. This continuity is what sets the cellular network apart from WiFi (where moving to an AP in another subnet changes your IP and drops the connections).',
   ],
   archDone: '<strong>The LTE core (EPC)</strong>: eNodeB (radio) + MME/HSS (control) + S-GW/PDN-GW (data) → all IP. Separating control from data is what lets it scale and evolve into 5G. Try the <strong>Handover</strong> view.',
   hoDone: '<strong>Seamless handover</strong>: the key is preparing the target cell BEFORE letting go of the source one, and having the S-GW (the anchor) switch the data path. That’s why you can watch a video on the subway while switching antennas without it cutting out.',
@@ -132,7 +140,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-cellular-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -164,22 +172,25 @@ const EN: typeof ES = {
             </div>
           }
           @for (p of pkts(); track $index) {
-            <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
+            <div appKeepInside class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
           }
         } @else {
           <div class="cell ca" [class.dim]="hoIndex() >= 3"></div>
           <div class="cell cb" [class.on]="hoIndex() >= 3"></div>
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbA.x" [attr.y2]="hpos.enbA.y" class="wire" />
-            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="hoIndex() >= 3" />
-            <line [attr.x1]="hpos.enbA.x" [attr.y1]="hpos.enbA.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
+            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbA.x" [attr.y2]="hpos.enbA.y" class="wire" [class.hot]="hoIndex() >= 0 && !switched()" />
+            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="switched()" />
+            <line [attr.x1]="hpos.mme.x" [attr.y1]="hpos.mme.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
+            <line [attr.x1]="hpos.mme.x" [attr.y1]="hpos.mme.y" [attr.x2]="hpos.sgw.x" [attr.y2]="hpos.sgw.y" class="wire dash" />
+            <line [attr.x1]="hpos.enbA.x" [attr.y1]="hpos.enbA.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" [class.hot]="hoIndex() >= 3 && !switched()" />
           </svg>
           <div class="node a-sgw" [class.hi]="isHi('sgw')" [style.left.%]="hpos.sgw.x" [style.top.%]="hpos.sgw.y"><strong>S-GW</strong><small>{{ t().anchor }}</small></div>
+          <div class="node a-mme" [class.hi]="isHi('mme')" [style.left.%]="hpos.mme.x" [style.top.%]="hpos.mme.y"><strong>MME</strong><small>{{ sub('mme') }}</small></div>
           <div class="node a-enb" [class.hi]="isHi('enbA')" [style.left.%]="hpos.enbA.x" [style.top.%]="hpos.enbA.y"><strong>eNodeB-A</strong><small>{{ t().cell }} A</small></div>
           <div class="node a-enb" [class.hi]="isHi('enbB')" [style.left.%]="hpos.enbB.x" [style.top.%]="hpos.enbB.y"><strong>eNodeB-B</strong><small>{{ t().cell }} B</small></div>
           <div class="node a-ue" [style.left.%]="ueX()" [style.top.%]="hpos.ueStart.y"><strong>UE</strong></div>
           @for (p of pkts(); track $index) {
-            <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
+            <div appKeepInside class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
           }
         }
       </div>
@@ -190,25 +201,26 @@ const EN: typeof ES = {
   styles: `
     .canvas { position: relative; min-height: 320px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wire.dash { stroke-dasharray: 3 2; } .wire.hot { stroke: var(--st-act); stroke-width: 1.6; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wire.dash { stroke-dasharray: 4 3; } .wire.hot { stroke: var(--st-act); stroke-width: 2.4; }
 
     .planelbl { position: absolute; z-index: 1; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
     .planelbl.ctrl { right: 4%; top: 5%; }
-    .planelbl.data { right: 4%; bottom: 30%; }
+    .planelbl.data { right: 4%; bottom: 2.5%; }
 
     .cell { position: absolute; z-index: 0; border-radius: 50%; border: 1.5px dashed; transition: opacity 0.4s, border-color 0.4s; }
     /* the cell that serves the UE is active; the other one is idle until the handover */
-    .cell.ca { left: 6%; top: 22%; width: 40%; height: 66%; border-color: var(--st-act); background: var(--st-act-bg); }
-    .cell.cb { right: 6%; top: 22%; width: 40%; height: 66%; border-color: var(--st-idle-line); }
+    .cell.ca { left: 1%; top: 14%; width: 58%; height: 84%; border-color: var(--st-act); background: var(--st-act-bg); }
+    .cell.cb { right: 1%; top: 14%; width: 58%; height: 84%; border-color: var(--st-idle-line); }
     .cell.ca.dim { opacity: 0.35; }
     .cell.cb.on { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 10px; padding: 6px 10px; min-width: 60px; transition: left 0.2s linear, border-color 0.3s, box-shadow 0.3s; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 10px; padding: 6px 10px; width: max-content; min-width: 60px; transition: left 0.2s linear, border-color 0.3s, box-shadow 0.3s; }
     .node strong { font-size: 0.72rem; color: var(--text); } .node small { font-size: 0.55rem; color: var(--st-idle); }
     .node.hi { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.64rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+    /* it travels below the line, so it doesn't cover the node it reaches */
+    .pkt { position: absolute; transform: translate(-50%,-50%); margin-top: 40px; z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.64rem; font-weight: 700; color: var(--text); white-space: nowrap; }
 
   `,
 })
@@ -247,6 +259,11 @@ export class CellularDetail extends SteppedAnim implements OnDestroy {
   hoIndex(): number {
     if (this.mode() !== 'ho') return -1;
     return this.finished() ? HANDOVER.length - 1 : this.index();
+  }
+
+  /** the S-GW moves the tunnel to B when the MME's request reaches it */
+  switched(): boolean {
+    return this.hoIndex() > 4 || (this.hoIndex() === 4 && this.progress() >= 1);
   }
 
   ueX(): number {

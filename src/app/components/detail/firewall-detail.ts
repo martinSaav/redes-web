@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Firewalls (Kurose cap. 8): filtro stateless vs stateful (tabla de conexiones),
    application gateway/proxy, arquitectura DMZ e IDS vs IPS. */
@@ -17,6 +18,7 @@ interface Pkt {
   verdict: 'allow' | 'drop';
   evil?: boolean;
   rule?: number;              // regla que aplicó
+  still?: boolean;            // ya llegó en el paso anterior: se muestra quieto
 }
 
 interface FStep {
@@ -32,6 +34,7 @@ const RULES = [
   { act: 'allow', src: 'interna', dst: 'afuera', proto: 'TCP', sp: '>1023', dp: '80', flag: '-' },
   { act: 'allow', src: 'afuera', dst: 'interna', proto: 'TCP', sp: '80', dp: '>1023', flag: 'ACK' },
   { act: 'allow', src: 'interna', dst: 'afuera', proto: 'UDP', sp: '>1023', dp: '53', flag: '-' },
+  { act: 'allow', src: 'afuera', dst: 'interna', proto: 'UDP', sp: '53', dp: '>1023', flag: '-' },
   { act: 'deny', src: 'todo', dst: 'todo', proto: 'todo', sp: 'todo', dp: 'todo', flag: '-' },
 ];
 
@@ -56,7 +59,7 @@ const STATELESS: FStep[] = [
   },
   {
     msg: '<strong>PASA</strong>. El firewall no puede distinguirlo porque <strong>no recuerda</strong> si alguien de adentro pidió algo. Ventaja del stateless: es <strong>rapidísimo</strong> y no guarda estado. Desventaja: <strong>ciego al contexto</strong>.',
-    pkt: { text: 'entró a la red interna', detail: 'el firewall lo dejó pasar', dir: 'in', verdict: 'allow', evil: true },
+    pkt: { text: 'entró a la red interna', detail: 'el firewall lo dejó pasar', dir: 'in', verdict: 'allow', evil: true, still: true },
     danger: true,
   },
 ];
@@ -69,7 +72,7 @@ const STATEFUL: FStep[] = [
   {
     msg: 'El host interno abre una conexión (<strong>SYN</strong>) hacia el servidor web. El firewall la deja salir <strong>y anota la conexión en su tabla</strong>.',
     pkt: { text: 'SYN → web:80', detail: 'se registra la conexión', dir: 'out', verdict: 'allow' },
-    conns: ['interno:4512 ↔ web:80 · establecida'],
+    conns: ['interno:4512 ↔ web:80 · SYN enviado'],
   },
   {
     msg: 'Vuelve la respuesta. El firewall <strong>la busca en la tabla</strong>: hay una entrada que coincide → es tráfico legítimo de una conexión que <strong>nosotros</strong> iniciamos → <strong>ALLOW</strong>.',
@@ -83,7 +86,7 @@ const STATEFUL: FStep[] = [
   },
   {
     msg: '<strong>DROP</strong>. El firewall busca esa conexión en la tabla y <strong>no la encuentra</strong>: nadie de adentro habló nunca con esa IP. El ataque que colaba en el stateless <strong>acá muere</strong>.',
-    pkt: { text: 'DESCARTADO', detail: 'no hay entrada en la tabla', dir: 'in', verdict: 'drop', evil: true },
+    pkt: { text: 'DESCARTADO', detail: 'no hay entrada en la tabla', dir: 'in', verdict: 'drop', evil: true, still: true },
     conns: ['interno:4512 ↔ web:80 · establecida'],
   },
   {
@@ -99,7 +102,7 @@ const ARQ: FStep[] = [
   },
   {
     msg: 'Los <strong>servidores públicos</strong> (web, mail, DNS) no se ponen ni afuera ni en la red interna: van en una <strong>DMZ</strong> (zona desmilitarizada), <strong>entre dos firewalls</strong>.',
-    hiZone: ['dmz'],
+    hiZone: ['fwe', 'dmz', 'fwi'],
   },
   {
     msg: '<strong>La razón de la DMZ</strong>: son las máquinas <strong>más expuestas</strong> (tienen que aceptar conexiones de cualquiera). Si comprometen el servidor web, el atacante queda <strong>atrapado en la DMZ</strong>: todavía tiene el <strong>firewall interno</strong> adelante y no llega a la red privada.',
@@ -197,6 +200,7 @@ const EN: typeof ES = {
     'el firewall lo dejó pasar': 'the firewall let it through',
     'se registra la conexión': 'the connection is recorded',
     'interno:4512 ↔ web:80 · establecida': 'internal:4512 ↔ web:80 · established',
+    'interno:4512 ↔ web:80 · SYN enviado': 'internal:4512 ↔ web:80 · SYN sent',
     'coincide con la tabla': 'matches the table',
     'origen atacante:80 · ACK': 'source attacker:80 · ACK',
     'DESCARTADO': 'DROPPED',
@@ -233,7 +237,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-firewall-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -252,19 +256,21 @@ const EN: typeof ES = {
       </div>
 
       @if (mode() !== 'arq') {
-        <div class="board">
+        <div class="board with-panel">
           <div class="canvas" [class.danger]="dangerOn()">
+            <div class="path">
             <div class="zone out"><span>Internet</span><small>{{ t().untrusted }}</small></div>
-            <div class="fw" [class.block]="pkt()?.verdict === 'drop'">
+            <div class="fw" [class.block]="pkt()?.verdict === 'drop' && judged()">
               <span class="fwl">{{ mode() === 'stateless' ? t().fwStateless : t().fwStateful }}</span>
             </div>
             <div class="zone in"><span>{{ t().inner }}</span><small>{{ t().trusted }}</small></div>
+            </div>
 
             @if (pkt(); as p) {
-              <div class="pkt" [class.evil]="p.evil" [class.dropped]="p.verdict === 'drop' && progress() >= 0.99" [style.left.%]="pktX()">
+              <div appKeepInside class="pkt" [class.evil]="p.evil" [style.left.%]="pktX()">
                 <span class="pt">{{ word(p.text) }}</span>
                 <span class="pd">{{ word(p.detail) }}</span>
-                <span class="pv" [class.bad]="p.verdict === 'drop'">
+                <span class="pv" [class.bad]="p.verdict === 'drop'" [style.visibility]="judged() ? null : 'hidden'">
                   {{ p.verdict === 'drop' ? 'DROP' : 'ALLOW' }}{{ p.rule !== undefined ? t().rule + (p.rule + 1) : '' }}
                 </span>
               </div>
@@ -309,11 +315,14 @@ const EN: typeof ES = {
           </div>
           <div class="acol dmzcol" [class.hi]="hiZone('dmz')">
             <div class="dmzlbl">DMZ</div>
-            <div class="anode srv" [class.hi]="hiZone('proxy')">Web / Mail / DNS</div>
+            <div class="anode srv" [class.hi]="hiZone('dmz')">Web / Mail / DNS</div>
             <div class="anode srv small" [class.hi]="hiZone('proxy')">{{ t().proxy }}</div>
           </div>
           <div class="acol">
             <div class="anode fwx" [class.hi]="hiZone('fwi')">{{ t().fwInner }}</div>
+          </div>
+          <div class="acol">
+            <div class="anode" [class.hi]="hiZone('ips')">IPS</div>
           </div>
           <div class="acol">
             <div class="anode inner">{{ t().inner }}</div>
@@ -332,13 +341,16 @@ const EN: typeof ES = {
         }
       </div>
 
-      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" [bad]="mode() === 'stateless'" />
     </div>
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas { position: relative; flex: 1; min-width: 0; min-height: 210px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; transition: border-color 0.3s; }
+    .canvas { position: relative; flex: 1; min-width: 0; min-height: 210px; display: flex; flex-direction: column; justify-content: center; padding: 92px 14px 22px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; transition: border-color 0.3s; }
     .canvas.danger { border-color: var(--st-dead); }
+    .path { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .path::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px solid var(--st-link); }
+    .path > div { position: relative; }
     /* untrusted vs trusted is written in each zone; the outside one is dashed */
     .zone { display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 10px; padding: 12px 10px; min-width: 92px; text-align: center; background: var(--w-card); border: 1px solid var(--st-idle-line); }
     .zone span { font-size: 0.76rem; font-weight: 700; color: var(--text); } .zone small { font-size: 0.56rem; color: var(--st-idle); }
@@ -347,9 +359,8 @@ const EN: typeof ES = {
     .fw.block { border-color: var(--st-dead); background: var(--st-dead-bg); }
     .fwl { font-size: 0.6rem; font-weight: 700; color: var(--text); white-space: nowrap; }
 
-    .pkt { position: absolute; top: 14%; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 10px; white-space: nowrap; transition: opacity 0.3s; }
+    .pkt { position: absolute; top: 14px; transform: translateX(-50%); z-index: 4; width: max-content; max-width: calc(100% - 12px); box-sizing: border-box; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 10px; white-space: nowrap; transition: opacity 0.3s; }
     .pkt.evil { border-color: var(--st-dead); }
-    .pkt.dropped { opacity: 0.35; }
     .pt { font-size: 0.7rem; font-weight: 800; color: var(--text); }
     .pd { font-family: Consolas, monospace; font-size: 0.56rem; color: var(--text-dim); }
     .pv { font-size: 0.58rem; font-weight: 800; letter-spacing: 0.05em; color: var(--st-ok-fg); margin-top: 2px; } .pv.bad { color: var(--st-dead-fg); }
@@ -357,8 +368,8 @@ const EN: typeof ES = {
     .side { width: 300px; flex-shrink: 0; }
     .panel { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; height: 100%; }
     .phead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); margin-bottom: 8px; }
-    .rrow { display: grid; grid-template-columns: 0.75fr 0.8fr 0.8fr 0.7fr 0.7fr 0.6fr; gap: 3px; font-family: Consolas, monospace; font-size: 0.55rem; padding: 4px 5px; border-radius: 5px; align-items: center; color: var(--text); }
-    .rrow.rh { font-size: 0.48rem; text-transform: uppercase; color: var(--st-idle); font-weight: 700; }
+    .rrow { display: grid; grid-template-columns: 5.5fr 7.5fr 7.5fr 6fr 6fr 4fr; gap: 3px; font-family: Consolas, monospace; font-size: 0.62rem; padding: 4px 5px; border-radius: 5px; align-items: center; color: var(--text); }
+    .rrow.rh { font-size: 0.52rem; text-transform: uppercase; color: var(--st-idle); font-weight: 700; }
     .rrow:not(.rh) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
     .rrow.hi { border-color: var(--st-act); background: var(--st-act-bg); }
     .rrow.deny { opacity: 0.75; }
@@ -384,9 +395,14 @@ const EN: typeof ES = {
     .goals { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 10px; padding: 9px 11px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; font-size: 0.68rem; color: var(--text-dim); }
     .goals > b { color: var(--text); } .goals ::ng-deep b { color: var(--text); }
 
-    @media (max-width: 800px) {
-      .board { flex-direction: column; } .side { width: 100%; }
-      .rrow { grid-template-columns: 0.8fr 1fr 1fr; } .rrow span:nth-child(n+4) { display: none; }
+    @media (max-width: 400px) {
+      .canvas { padding-inline: 8px; }
+      .zone { min-width: 0; padding-inline: 6px; }
+      .fw { padding-inline: 8px; } .fwl { white-space: normal; text-align: center; }
+      .pd { white-space: normal; }
+    }
+    @media (max-width: 360px) {
+      .rrow { font-size: 0.56rem; }
     }
   `,
 })
@@ -402,7 +418,8 @@ export class FirewallDetail extends SteppedAnim implements OnDestroy {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].pkt ? 1400 : 500;
+    const { pkt } = this.steps()[i];
+    return pkt && !pkt.still ? 1600 : 500;
   }
   protected override stepDwell(): number {
     return 4300;
@@ -428,25 +445,31 @@ export class FirewallDetail extends SteppedAnim implements OnDestroy {
     return this.steps()[i].pkt ?? null;
   }
 
+  /** el paquete ya llegó al firewall, que es donde se lo juzga */
+  judged(): boolean {
+    const p = this.pkt();
+    return !p || !!p.still || this.progress() >= (p.verdict === 'drop' ? 1 : 0.5);
+  }
+
   /** el paquete entra desde su lado y se frena en el firewall si lo dropean */
   pktX(): number {
     const p = this.pkt();
     if (!p) return 50;
-    const t = this.ease(this.progress());
-    const from = p.dir === 'out' ? 82 : 18;
-    const to = p.verdict === 'drop' ? 50 : p.dir === 'out' ? 18 : 82;
+    const t = p.still ? 1 : this.ease(this.progress());
+    const from = p.dir === 'out' ? 92 : 8;
+    const to = p.verdict === 'drop' ? 50 : p.dir === 'out' ? 8 : 92;
     return from + (to - from) * t;
   }
 
   conns(): string[] {
-    return this.at()?.conns ?? [];
+    const st = this.judged() ? this.at() : this.steps()[this.index() - 1];
+    return st?.conns ?? [];
   }
   hiRule(): number {
-    const r = this.at()?.hiRule;
-    return r === undefined ? -1 : r;
+    return (this.judged() ? this.at()?.hiRule : undefined) ?? -1;
   }
   dangerOn(): boolean {
-    return !!this.at()?.danger;
+    return !!this.at()?.danger && this.judged();
   }
   hiZone(z: string): boolean {
     return (this.at()?.hiZone ?? []).includes(z);

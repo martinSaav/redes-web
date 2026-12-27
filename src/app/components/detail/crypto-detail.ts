@@ -89,7 +89,7 @@ const HIB: CStep[] = [
     alice: ['Ks'], bob: ['Ks'], wire: { text: 'AES-Ks(datos)', kind: 'cipher', dir: 'ab' }, bulk: true,
   },
   {
-    msg: '<strong>Esto es exactamente lo que hace TLS/HTTPS</strong> cada vez que entrás a una web. Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong>. Sin eso, MITM.',
+    msg: '<strong>Es el esquema de TLS/HTTPS</strong> cada vez que entrás a una web (TLS 1.3 acuerda Ks con Diffie-Hellman en vez de mandarla cifrada). Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong>. Sin eso, MITM.',
     alice: ['Ks'], bob: ['Ks'], bulk: true,
   },
 ];
@@ -172,7 +172,7 @@ const EN: typeof ES = {
     '2. She encrypts <strong>that small key</strong> with <strong>Bob’s public key</strong> and sends it to him. Since Ks is short, the cost of asymmetric crypto <strong>is paid only ONCE</strong>.',
     '3. Bob opens it with his <strong>private key</strong> and recovers Ks. <strong>Now both share a symmetric key</strong>, and Trudy, who saw everything go by, <strong>doesn’t have it</strong>.',
     '4. From here on, <strong>all the traffic goes with AES using Ks</strong>: fast and secure. The data flows back and forth at full speed.',
-    '<strong>This is exactly what TLS/HTTPS does</strong> every time you open a website. And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong>. Without it, MITM.',
+    '<strong>This is the scheme of TLS/HTTPS</strong> every time you open a website (TLS 1.3 agrees on Ks with Diffie-Hellman instead of sending it encrypted). And since Ks is different for each session, if someone broke one, the others stay safe. The <strong>authenticity</strong> of Bob’s public key is guaranteed by his <strong>certificate</strong>. Without it, MITM.',
   ],
   simDone: '<strong>Symmetric</strong>: fast and perfect for the bulk, but it runs into <strong>how to distribute the key</strong> and doesn’t scale to many users. Look at <strong>Asymmetric</strong> to see how that gets solved.',
   asimDone: '<strong>Asymmetric</strong>: it solves key distribution (nobody shares secrets), but it is <strong>too slow</strong> to encrypt everything. Now look at <strong>Hybrid</strong>: the combination that is actually used.',

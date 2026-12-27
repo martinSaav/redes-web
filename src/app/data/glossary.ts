@@ -263,7 +263,7 @@ export const GLOSSARY = {
       def: 'The largest amount of application data that fits in one TCP segment, headers not included. It is agreed in the handshake and comes from the link MTU: 1500 − 20 (IP) − 20 (TCP) = 1460 bytes on Ethernet. cwnd is usually measured in MSS.',
     },
     topic: { slug: 'transporte', title: 'TCP: conexión, header' },
-    kr: '3.5.2',
+    kr: '3.5.1',
   },
   'three-way-handshake': {
     es: {
@@ -734,12 +734,12 @@ export const GLOSSARY = {
     es: {
       term: 'CSMA/CA',
       match: ['CSMA/CA'],
-      def: 'Acceso aleatorio de 802.11: como en el aire no se pueden detectar colisiones, se las <strong>evita</strong>. Con el canal libre se espera DIFS y un backoff aleatorio que se congela si alguien transmite; cada trama se confirma con un ACK tras SIFS.',
+      def: 'Acceso aleatorio de 802.11: como en el aire no se pueden detectar colisiones, se las <strong>evita</strong>. Con el canal libre se transmite tras un DIFS; si estaba ocupado, se suma un backoff aleatorio que se congela mientras alguien transmite; cada trama se confirma con un ACK tras SIFS.',
     },
     en: {
       term: 'CSMA/CA',
       match: ['CSMA/CA'],
-      def: 'Random access of 802.11: since collisions can’t be detected over the air, they are <strong>avoided</strong>. With the channel idle the station waits DIFS plus a random backoff that freezes while someone transmits; each frame is confirmed by an ACK after SIFS.',
+      def: 'Random access of 802.11: since collisions can’t be detected over the air, they are <strong>avoided</strong>. With the channel idle the station transmits after a DIFS; if it was busy, it adds a random backoff that freezes while someone transmits; each frame is confirmed by an ACK after SIFS.',
     },
     topic: { slug: 'wireless', title: 'CSMA/CA en el tiempo' },
     kr: '7.3.2',
@@ -748,12 +748,12 @@ export const GLOSSARY = {
     es: {
       term: 'Backoff exponencial binario',
       match: ['backoff exponencial binario', 'backoff exponencial', 'backoff'],
-      def: 'Después de la n-ésima colisión, esperar un tiempo aleatorio elegido entre 0 y 2<sup>n</sup>−1 unidades. Con pocas colisiones se reintenta rápido; con mucha carga la espera promedio crece y las estaciones se desparraman. TCP aplica la misma idea cuando duplica el timeout en cada retransmisión.',
+      def: 'Después de la n-ésima colisión, esperar un tiempo aleatorio elegido entre 0 y 2<sup>n</sup>−1 unidades (en Ethernet, con n hasta 10). Con pocas colisiones se reintenta rápido; con mucha carga la espera promedio crece y las estaciones se desparraman. TCP aplica la misma idea cuando duplica el timeout en cada retransmisión.',
     },
     en: {
       term: 'Binary exponential backoff',
       match: ['binary exponential backoff', 'exponential backoff', 'backoff'],
-      def: 'After the n-th collision, wait a random time chosen between 0 and 2<sup>n</sup>−1 units. With few collisions stations retry quickly; under heavy load the average wait grows and the stations spread out. TCP applies the same idea when it doubles the timeout on every retransmission.',
+      def: 'After the n-th collision, wait a random time chosen between 0 and 2<sup>n</sup>−1 units (in Ethernet, with n up to 10). With few collisions stations retry quickly; under heavy load the average wait grows and the stations spread out. TCP applies the same idea when it doubles the timeout on every retransmission.',
     },
     topic: { slug: 'enlace', title: 'CSMA/CD' },
     kr: '6.3.2',

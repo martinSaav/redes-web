@@ -124,7 +124,7 @@ export const REFS = {
     scenarios: [kr(['3.5.4'], 'Connection-Oriented Transport: TCP'), rfc(5681, 'TCP Congestion Control')],
     flow: [kr(['3.5.5'], 'Connection-Oriented Transport: TCP')],
     congestionCauses: [kr(['3.6'], 'Principles of Congestion Control')],
-    congestion: [kr(['3.7.1', '3.7.2'], 'TCP Congestion Control'), rfc(5681, 'TCP Congestion Control'), rfc(3168, 'The Addition of Explicit Congestion Notification (ECN) to IP')],
+    congestion: [kr(['3.7.1', '3.7.2', '3.7.3'], 'TCP Congestion Control'), rfc(5681, 'TCP Congestion Control'), rfc(3168, 'The Addition of Explicit Congestion Notification (ECN) to IP')],
     cubic: [kr(['3.7.1', '3.7.2'], 'TCP Congestion Control'), rfc(9438, 'CUBIC for Fast and Long-Distance Networks')],
     quic: [kr(['3.8'], 'Evolution of Transport-Layer Functionality'), rfc(9000, 'QUIC: A UDP-Based Multiplexed and Secure Transport')],
   },
@@ -173,7 +173,7 @@ export const REFS = {
     advanced: [kr(['7.3.4', '7.3.5'], 'WiFi: 802.11 Wireless LANs')],
     bluetooth: [kr(['7.3.6'], 'WiFi: 802.11 Wireless LANs')],
     mobility: [kr(['7.5'], 'Mobility Management: Principles'), kr(['7.6'], 'Mobility Management in Practice')],
-    cellular: [kr(['7.4'], 'Cellular Networks: 4G and 5G')],
+    cellular: [kr(['7.4'], 'Cellular Networks: 4G and 5G'), kr(['7.6.1'], 'Mobility Management in Practice')],
     tcp: [kr(['7.7'], 'Wireless and Mobility: Impact on Higher-Layer Protocols')],
   },
   seguridad: {

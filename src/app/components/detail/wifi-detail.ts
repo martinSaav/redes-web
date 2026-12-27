@@ -87,7 +87,7 @@ const ES = {
   navOn: 'NAV activo: en silencio',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>CSMA/CA completo</strong>: escuchar (DIFS) + backoff aleatorio + ACK explícito + RTS/CTS opcional contra el terminal oculto. Y el detalle de la trama 802.11: lleva <strong>4 direcciones MAC</strong>. Necesita identificar también al AP para el relay hacia la LAN cableada.',
+  done: '<strong>CSMA/CA completo</strong>: escuchar (DIFS) + backoff aleatorio + ACK explícito + RTS/CTS opcional contra el terminal oculto. Y el detalle de la trama 802.11: usa <strong>3 direcciones MAC</strong> (la 4.ª es solo para el modo ad hoc). Necesita identificar también al AP para el relay hacia la LAN cableada.',
   idle: 'Presioná Reproducir. Primero vas a ver la colisión que nadie detecta; después, cómo RTS/CTS la evita.',
 };
 
@@ -121,7 +121,7 @@ const EN: typeof ES = {
     'A transmits calmly. C has its <strong>NAV</strong> (Network Allocation Vector) on: "channel busy until such time" → it <strong>keeps quiet</strong> even though its carrier sense says "idle".',
     'Frame received correctly → <strong>explicit ACK</strong>. A full cycle with no collision. The cost of RTS/CTS is overhead: that’s why it is <strong>optional</strong> and used for large frames.',
   ],
-  done: '<strong>The full CSMA/CA</strong>: listen (DIFS) + random backoff + explicit ACK + optional RTS/CTS against the hidden terminal. And the detail of the 802.11 frame: it carries <strong>4 MAC addresses</strong>. It also needs to identify the AP for the relay to the wired LAN.',
+  done: '<strong>The full CSMA/CA</strong>: listen (DIFS) + random backoff + explicit ACK + optional RTS/CTS against the hidden terminal. And the detail of the 802.11 frame: it uses <strong>3 MAC addresses</strong> (the 4th is only for ad hoc mode). It also needs to identify the AP for the relay to the wired LAN.',
   idle: 'Press Play. First you’ll see the collision nobody detects; then, how RTS/CTS avoids it.',
 };
 

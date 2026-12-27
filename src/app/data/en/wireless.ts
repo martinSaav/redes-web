@@ -84,10 +84,10 @@ export const WIRELESS: Section = {
       html: `
 <p>The full protocol, with the timings that are asked:</p>
 <ol>
-<li><strong>Carrier sense</strong>: if the channel is <strong>busy</strong>, wait (don't interrupt).</li>
+<li><strong>Carrier sense</strong>: if the channel is <strong>idle</strong>, wait a <strong>DIFS</strong> and transmit straight away (step 4). If it is <strong>busy</strong>, wait (don't interrupt).</li>
 <li>When it frees up, wait a <strong>DIFS</strong> with the channel idle.</li>
-<li>Pick a <strong>random backoff</strong> and count it down one slot at a time. <strong>Even if the channel is free, you still wait</strong>: that randomness is what <em>prevents</em> two stations that were both waiting from starting together.</li>
-<li>On reaching <strong>0</strong>, transmit the <strong>whole</strong> frame (it can't abort: it doesn't detect collisions).</li>
+<li>Pick a <strong>random backoff</strong> and count it down one slot at a time. <strong>Even if the channel is free by now, you still wait</strong>: that randomness makes it <em>unlikely</em> that two stations that were both waiting start together.</li>
+<li>On reaching <strong>0</strong>, transmit the <strong>whole</strong> frame (it can't abort: it doesn't detect collisions). If the ACK doesn't arrive, it goes back to the backoff with a larger window.</li>
 <li>The receiver waits a <strong>SIFS</strong> and sends the <strong>ACK</strong>.</li>
 </ol>
 <span class="warn">👉 <strong>The two most-asked details.</strong><br>

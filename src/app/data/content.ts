@@ -1397,7 +1397,7 @@ export const SECTIONS: Section[] = [
 <p>En un canal <strong>broadcast/compartido</strong>, dos transmisiones simultáneas = <strong>colisión</strong>. El protocolo de acceso se coordina por el propio canal. Ideal: con M activos, R/M para cada uno, descentralizado.</p>
 <ul>
 <li><strong>Particionado</strong>: TDMA (slots) / FDMA (bandas). Justo a carga alta, <strong>desperdicia</strong> a carga baja.</li>
-<li><strong>Aleatorio</strong>: <strong>slotted ALOHA</strong> (eficiencia máx <strong>1/e ≈ 37%</strong>; puro ≈ 18%) · <strong>CSMA</strong> (escuchar antes de hablar, pero el d_prop igual causa colisiones) · <strong>CSMA/CD</strong> (Ethernet clásica: escuchar MIENTRAS se habla, abortar al detectar colisión, <strong>backoff exponencial binario</strong>: K ∈ {0…2ⁿ−1} × 512 tiempos de bit. Eficiencia <span class="formula">1/(1 + 5·d_prop/d_trans)</span>) · <strong>CSMA/CA</strong> (WiFi: evitar, no detectar).</li>
+<li><strong>Aleatorio</strong>: <strong>slotted ALOHA</strong> (eficiencia máx <strong>1/e ≈ 37%</strong>; puro ≈ 18%) · <strong>CSMA</strong> (escuchar antes de hablar, pero el d_prop igual causa colisiones) · <strong>CSMA/CD</strong> (Ethernet clásica: escuchar MIENTRAS se habla, abortar al detectar colisión, <strong>backoff exponencial binario</strong>: K ∈ {0…2ⁿ−1}, con n hasta 10, × 512 tiempos de bit. Eficiencia <span class="formula">1/(1 + 5·d_prop/d_trans)</span>) · <strong>CSMA/CA</strong> (WiFi: evitar, no detectar).</li>
 <li><strong>Por turnos</strong>: polling (maestro que invita, overhead y punto único de falla) / token passing (testigo que circula).</li>
 </ul>
 <p><strong>DOCSIS</strong> (cable) mezcla las tres: FDM bajada/subida + minislots asignados por el CMTS (reserva) + pedidos en ventanas de contención (aleatorio).</p>`,
@@ -1669,10 +1669,10 @@ export const SECTIONS: Section[] = [
         html: `
 <p>El protocolo completo, con los tiempos que se preguntan:</p>
 <ol>
-<li><strong>Carrier sense</strong>: si el canal está <strong>ocupado</strong>, esperar (no interrumpir).</li>
+<li><strong>Carrier sense</strong>: si el canal está <strong>libre</strong>, esperar un <strong>DIFS</strong> y transmitir directo (paso 4). Si está <strong>ocupado</strong>, esperar (no interrumpir).</li>
 <li>Cuando se libera, esperar un <strong>DIFS</strong> con el canal libre.</li>
-<li>Elegir un <strong>backoff aleatorio</strong> y decrementarlo de a un slot. <strong>Aunque el canal esté libre igual se espera</strong>: ese random es lo que <em>evita</em> que dos estaciones que venían esperando arranquen juntas.</li>
-<li>Al llegar a <strong>0</strong>, transmitir la trama <strong>entera</strong> (no puede abortar: no detecta colisiones).</li>
+<li>Elegir un <strong>backoff aleatorio</strong> y decrementarlo de a un slot. <strong>Aunque el canal ya esté libre, igual se espera</strong>: ese random hace <em>poco probable</em> que dos estaciones que venían esperando arranquen juntas.</li>
+<li>Al llegar a <strong>0</strong>, transmitir la trama <strong>entera</strong> (no puede abortar: no detecta colisiones). Si el ACK no llega, vuelve al backoff con una ventana más grande.</li>
 <li>El receptor espera un <strong>SIFS</strong> y manda el <strong>ACK</strong>.</li>
 </ol>
 <span class="warn">👉 <strong>Los dos detalles que más se preguntan.</strong><br>
@@ -1962,11 +1962,12 @@ export const SECTIONS: Section[] = [
 <h4>Las tres fases</h4>
 <ol>
 <li><strong>Handshake</strong>: el cliente y el servidor se ponen de acuerdo. El servidor manda su <strong>certificado</strong> (con su clave pública firmada por una CA); el cliente lo <strong>valida contra su trust store</strong>. Recién ahí sabe que está hablando con quien cree.</li>
-<li><strong>Derivación de claves</strong>: se acuerda un secreto compartido y de él sale el <strong>Master Secret</strong>.</li>
+<li><strong>Derivación de claves</strong>: se acuerda un secreto compartido (<strong>PMS</strong>, <em>Pre-Master Secret</em>) y de él sale el <strong>Master Secret</strong> (MS).</li>
 <li><strong>Transferencia</strong>: todo el tráfico va cifrado con criptografía <strong>simétrica</strong> (rápida), en <em>records</em> con su MAC.</li>
 </ol>
 <h4>Por qué salen 4 claves y no 1</h4>
 <p>Del Master Secret se derivan <strong>cuatro</strong> claves distintas: <strong>una de cifrado y una de MAC, para CADA sentido</strong> de la comunicación. La razón: usar claves separadas para cifrar y para autenticar, y separadas por dirección, <strong>aísla los riesgos</strong>. Si una se ve comprometida no cae todo, y se evitan ataques que mezclan mensajes de un sentido con el otro (reflexión).</p>
+<p>Es el TLS simplificado del libro, parecido a TLS 1.2. En <strong>TLS 1.3</strong> el cifrado ya incluye la integridad (AEAD), así que no hay claves de MAC aparte.</p>
 <h4>Las tres defensas que se preguntan</h4>
 <ul>
 <li><strong>Nonces</strong>: cliente y servidor aportan cada uno un número aleatorio al handshake, así que <strong>el Master Secret es distinto en cada sesión</strong>. Eso impide el <strong>replay de una sesión entera</strong>: grabar el handshake de ayer no sirve hoy.</li>
@@ -2000,7 +2001,7 @@ export const SECTIONS: Section[] = [
 </ul>
 <h4>Los dos protocolos</h4>
 <ul>
-<li><strong>AH</strong> (Authentication Header): da <strong>integridad y autenticación de origen</strong>, pero <strong>NO confidencialidad</strong>: los datos viajan <strong>en claro</strong>, solo firmados. Casi no se usa.</li>
+<li><strong>AH</strong> (Authentication Header): da <strong>integridad y autenticación de origen</strong>, pero <strong>NO confidencialidad</strong>: los datos viajan <strong>en claro</strong>, solo autenticados. Casi no se usa.</li>
 <li><strong>ESP</strong> (Encapsulating Security Payload): agrega <strong>confidencialidad</strong> a lo anterior. Es <strong>el que se usa prácticamente siempre</strong>: si vas a montar todo el aparato criptográfico, no tiene mucho sentido dejar los datos legibles.</li>
 </ul>
 <h4>IKE</h4>
@@ -2037,13 +2038,13 @@ export const SECTIONS: Section[] = [
 <span class="tip">Los dos puntos finos del four-way handshake: <strong>(1)</strong> las claves de sesión son <strong>por cliente y por sesión</strong>, así que saber la contraseña no alcanza para leer el tráfico de otro. Pero en WPA2-Personal, quien la sabe <strong>y además captura el handshake de ese cliente</strong> puede derivar su PTK y descifrarlo: la PTK sale de la contraseña más nonces y MACs que viajan en claro. Lo evitan <strong>WPA2-Enterprise</strong> (cada usuario tiene su clave maestra) y <strong>WPA3-SAE</strong>; <strong>(2)</strong> la clave maestra <strong>nunca viaja</strong> por el aire: lo que viajan son nonces, y las claves se <em>derivan</em> a los dos lados. Es la misma idea de los nonces de ap4.0.</span>
 <h4>KRACK y WPA3</h4>
 <p><strong>KRACK</strong> (2017) atacó justamente el <em>four-way handshake</em>: forzando la <strong>retransmisión</strong> de uno de los mensajes, lograba que el cliente <strong>reinstalara una clave ya usada</strong> y <strong>reiniciara su contador de nonces</strong> → volvía a aparecer el reuso de keystream, el mismo pecado de WEP. Lo grave es que era una falla del <strong>protocolo</strong>, no de una implementación.</p>
-<p><strong>WPA3</strong> (2018) responde con:</p>
+<p><strong>WPA3</strong> (2018) sigue usando el four-way handshake, pero <strong>no deja reinstalar una clave que ya está en uso</strong>. Además agrega:</p>
 <ul>
-<li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) en lugar del handshake PSK clásico: un intercambio tipo Diffie-Hellman que <strong>elimina el problema de reinstalación</strong> y, sobre todo, hace <strong>inviables los ataques de diccionario offline</strong>. Con WPA2, capturando el handshake se podía probar contraseñas sin límite en una máquina propia; con SAE cada intento requiere <strong>interactuar con la red</strong>.</li>
+<li><strong>SAE</strong> (<em>Simultaneous Authentication of Equals</em>) antes del four-way handshake: un intercambio tipo Diffie-Hellman del que sale la clave maestra, y que hace <strong>inviables los ataques de diccionario offline</strong>. Con WPA2, capturando el handshake se podía probar contraseñas sin límite en una máquina propia; con SAE cada intento requiere <strong>interactuar con la red</strong>.</li>
 <li><strong>Forward secrecy</strong>: si alguien descubre la contraseña del WiFi mañana, <strong>no puede descifrar el tráfico que grabó ayer</strong>.</li>
 <li><strong>Claves más largas</strong> y cifrado (aunque sin autenticar) en <strong>redes abiertas</strong>, para que en un WiFi público el de al lado no lea tu tráfico en claro.</li>
 </ul>
-<span class="warn">Ojo con el alcance, que se pregunta: WPA/WPA2/WPA3 protegen <strong>solamente el enlace inalámbrico</strong>, entre tu dispositivo y el AP. <strong>De ahí en adelante el tráfico va como siempre</strong>. Por eso <strong>WPA no reemplaza a TLS</strong>: para protección punta a punta hace falta HTTPS igual, y por eso conectarte a un WiFi abierto es riesgoso aunque tenga contraseña.</span>`,
+<span class="warn">Ojo con el alcance, que se pregunta: WPA/WPA2/WPA3 protegen <strong>solamente el enlace inalámbrico</strong>, entre tu dispositivo y el AP. <strong>De ahí en adelante el tráfico va como siempre</strong>. Por eso <strong>WPA no reemplaza a TLS</strong>: para protección punta a punta hace falta HTTPS igual, y por eso conectarte a un WiFi público es riesgoso aunque tenga contraseña.</span>`,
       },
       {
         title: 'Seguridad en 4G/5G: autenticación y acuerdo de claves (AKA, §8.8.2)',
@@ -2206,7 +2207,7 @@ export const SECTIONS: Section[] = [
         html: `
 <ul>
 <li>Errores: paridad 1D/2D, CRC (división polinómica). FEC corrige.</li>
-<li>Slotted ALOHA ≈ <strong>37%</strong> (1/e); puro ≈ 18%. CSMA/CD: <span class="formula">1/(1 + 5·d_prop/d_trans)</span>; backoff K ∈ {0…2ⁿ−1}·512 bits.</li>
+<li>Slotted ALOHA ≈ <strong>37%</strong> (1/e); puro ≈ 18%. CSMA/CD: <span class="formula">1/(1 + 5·d_prop/d_trans)</span>; backoff K ∈ {0…2ⁿ−1}·512 bits (n hasta 10).</li>
 <li>DOCSIS mezcla FDM + reserva + contención.</li>
 <li>MAC 48 bits, plana. <strong>IP = postal / MAC = DNI</strong>.</li>
 <li>ARP: IP→MAC en la MISMA subred; para salir → MAC del <strong>gateway</strong>.</li>
@@ -2221,7 +2222,7 @@ export const SECTIONS: Section[] = [
         html: `
 <ul>
 <li>No hay CSMA/CD por <strong>2 razones</strong>: tu señal tapa la ajena, y la colisión pasa <strong>en el receptor</strong> (terminal oculto). Por eso: CSMA/<strong>CA</strong> + <strong>ACK explícito</strong> (su ausencia = única señal de falla) + RTS/CTS opcional.</li>
-<li>Ciclo CSMA/CA: escuchar → <strong>DIFS</strong> → <strong>backoff aleatorio que se CONGELA</strong> si el canal se ocupa (≠ Ethernet, donde la espera sigue corriendo) → transmitir → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> a propósito: el ACK tiene prioridad.</li>
+<li>Ciclo CSMA/CA: escuchar → <strong>DIFS</strong> → (si estaba ocupado) <strong>backoff aleatorio que se CONGELA</strong> si el canal se ocupa (≠ Ethernet, donde la espera sigue corriendo) → transmitir → <strong>SIFS</strong> → ACK. <strong>SIFS &lt; DIFS</strong> a propósito: el ACK tiene prioridad.</li>
 <li><strong>NAV</strong> = <em>virtual carrier sensing</em>, se alimenta del campo Duration. Terminal <strong>oculto</strong> (colisiona sin saber) vs <strong>expuesto</strong> (se calla de más).</li>
 <li>Trama 802.11: el formato prevé 4 direcciones pero en <strong>infraestructura van 3</strong>. addr1 receptor por radio, addr2 transmisor (para el ACK), addr3 <strong>la otra punta</strong> (el puente aire↔cable). Addr4 solo ad hoc.</li>
 <li>Asociación: scanning <strong>pasivo</strong> (escuchar beacons) vs <strong>activo</strong> (probe request). Secuencia: scanning → (auth) → asociación → <strong>DHCP</strong>. Canales no solapados en 2.4 GHz: <strong>1, 6, 11</strong>.</li>
@@ -2244,7 +2245,7 @@ export const SECTIONS: Section[] = [
 <li>Capas: PGP (app) · TLS (transporte) · IPsec (red) · WPA2/3 (enlace).</li>
 <li>TLS: PMS → MS → 4 claves; nonces (entre sesiones) + secuencia (dentro); close-notify. 1.3 = 1-RTT + forward secrecy.</li>
 <li>IPsec: SA unidireccional (SPI); transporte vs túnel (VPN); AH vs ESP; IKE.</li>
-<li>WEP roto por <strong>IV de 24 bits</strong> (se repite) + CRC-32 como "integridad" (lineal, ajustable). WPA2/802.11i: 4 fases, <strong>four-way handshake</strong> (nonces → clave par-a-par + de grupo), AES-CCMP. <strong>WPA3</strong> corrige <strong>KRACK</strong> con <strong>SAE</strong> (mata el diccionario offline) + forward secrecy. Ojo: WPA protege <strong>solo hasta el AP</strong>, no reemplaza TLS.</li>
+<li>WEP roto por <strong>IV de 24 bits</strong> (se repite) + CRC-32 como "integridad" (lineal, ajustable). WPA2/802.11i: 4 fases, <strong>four-way handshake</strong> (nonces → clave par-a-par + de grupo), AES-CCMP. <strong>WPA3</strong> corrige <strong>KRACK</strong> (no deja reinstalar una clave) y suma <strong>SAE</strong> (mata el diccionario offline) + forward secrecy. Ojo: WPA protege <strong>solo hasta el AP</strong>, no reemplaza TLS.</li>
 <li>Firewall: 3 objetivos; <strong>stateless</strong> (sin memoria → un paquete forjado con puerto origen 80 + ACK <strong>pasa</strong>) vs <strong>stateful</strong> (tabla de conexiones → lo <strong>descarta</strong>) vs proxy. <strong>DMZ</strong> entre dos firewalls: si cae el web server queda <em>atrapado</em> ahí. IDS avisa (pasivo) / IPS bloquea (en línea): Snort; firma vs anomalía.</li>
 </ul>`,
       },

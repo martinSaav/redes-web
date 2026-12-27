@@ -94,7 +94,7 @@ const ES = {
   serverSub: 'con certificado X.509 · :443',
   keysHead: 'Material criptográfico (ambos lados)',
   empty: '(nada todavía, el canal es texto plano)',
-  foot: 'TLS 1.3: handshake en 1-RTT (0-RTT al reconectar) + forward secrecy por defecto',
+  foot: 'Versión simplificada, con RSA como en TLS 1.2. TLS 1.3 acuerda el secreto con Diffie-Hellman: 1-RTT (0-RTT al reconectar) y forward secrecy',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Canal seguro completo</strong>: autenticación (certificado + CA), confidencialidad (cifrado simétrico con claves de sesión) e integridad (MAC + secuencia). <strong>QUIC</strong> integra este handshake con el de transporte: conexión + claves en 1 solo RTT. Y PGP hace el mismo combo para mail: firmar y cifrar.',
@@ -113,7 +113,7 @@ const EN: typeof ES = {
   serverSub: 'with an X.509 certificate · :443',
   keysHead: 'Cryptographic material (both sides)',
   empty: '(nothing yet, the channel is plain text)',
-  foot: 'TLS 1.3: 1-RTT handshake (0-RTT when reconnecting) + forward secrecy by default',
+  foot: 'Simplified version, with RSA as in TLS 1.2. TLS 1.3 agrees on the secret with Diffie-Hellman: 1-RTT (0-RTT when reconnecting) and forward secrecy',
   words: {
     'quiero HTTPS con el server': 'I want HTTPS with the server',
     'ClientHello · versiones + suites + nonce_C': 'ClientHello · versions + suites + nonce_C',

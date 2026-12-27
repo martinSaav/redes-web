@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* La trama 802.11 y sus direcciones (Kurose cap. 7): por qué necesita 3 direcciones
    (4 en ad hoc) mientras que Ethernet solo usa 2. Escenario H1 ↔ AP ↔ R1. */
@@ -158,7 +159,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-frame80211-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -201,7 +202,7 @@ const EN: typeof ES = {
         <div class="node r1" [class.at]="atNode('r1')"><strong>R1</strong><small>router (LAN)</small></div>
 
         @if (frame(); as fr) {
-          <div class="frame" [class.eth]="fr.kind === 'eth'" [style.left.%]="fr.x">
+          <div appKeepInside class="frame" [class.eth]="fr.kind === 'eth'" [style.left.%]="fr.x">
             <div class="ftag">{{ fr.kind === 'eth' ? 'Ethernet' : '802.11' }}</div>
             @if (fr.kind === 'eth') {
               <div class="fa"><span>dst</span><b>{{ fr.dst }}</b></div>
@@ -246,9 +247,9 @@ const EN: typeof ES = {
     .wire { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     /* air is dashed, cable is solid: the medium is in the line style and the label, not the colour */
     .wire.air { stroke: var(--st-link); stroke-dasharray: 4 3; } .wire.cable { stroke: var(--st-link); }
-    .medlbl { position: absolute; top: 12%; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 7px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
-    .medlbl.air { left: 20%; border-style: dashed; }
-    .medlbl.cable { left: 60%; }
+    .medlbl { position: absolute; top: 12%; translate: -50%; white-space: nowrap; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 7px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
+    .medlbl.air { left: 30%; border-style: dashed; }
+    .medlbl.cable { left: 69%; }
 
     .node { position: absolute; top: 55%; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 6px 10px; min-width: 62px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: border-color 0.3s, box-shadow 0.3s; }
     .node strong { font-size: 0.74rem; color: var(--text); } .node small { font-size: 0.54rem; color: var(--st-idle); }

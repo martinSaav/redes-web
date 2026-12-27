@@ -208,12 +208,12 @@ const EN: typeof ES = {
           <div class="wlabel" [style.left.%]="50" [style.top.%]="86">c(x,z) = 50</div>
 
           @if (loopOn()) {
-            <div class="loopbadge" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 13">
+            <div class="loopbadge" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 16">
               {{ t().loop }}
             </div>
           }
           @if (poisonOn()) {
-            <div class="poison" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 13">
+            <div class="poison" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 16">
               {{ t().poison }}
             </div>
           }
@@ -292,6 +292,8 @@ const EN: typeof ES = {
       position: absolute; transform: translate(-50%, -50%); z-index: 5;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 4px 8px; font-family: Consolas, monospace; font-size: 0.64rem; color: var(--text); white-space: nowrap;
+      /* above the line, so it doesn't cover the node it reaches */
+      margin-top: -50px;
     }
 
     .side { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }

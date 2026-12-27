@@ -27,12 +27,12 @@ interface BStep {
 }
 
 const P: Record<string, Pos> = {
-  src: { x: 7, y: 50 },
+  src: { x: 8, y: 50 },
   r1a: { x: 22, y: 27 },
   r1b: { x: 22, y: 73 },
   as2: { x: 54, y: 17 },
   as3: { x: 54, y: 83 },
-  as4: { x: 89, y: 50 },
+  as4: { x: 87.5, y: 50 },
 };
 
 interface Link {
@@ -234,7 +234,7 @@ const EN: typeof ES = {
           </div>
 
           @for (c of cards(); track $index) {
-            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y" [style.margin-top.px]="c.dy"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -285,7 +285,7 @@ const EN: typeof ES = {
       position: absolute; left: 1.5%; top: 11%; width: 29%; height: 78%;
       border: 1.5px dashed var(--st-idle-line); border-radius: 14px; background: none;
     }
-    .as1box span { position: absolute; top: 4px; left: 8px; font-size: 0.6rem; color: var(--text-dim); font-weight: 700; }
+    .as1box span { position: absolute; top: -17px; left: 2px; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); font-weight: 700; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
     .wires line { stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
@@ -398,13 +398,15 @@ export class BgpDetail extends SteppedAnim implements OnDestroy {
 
   readonly cards = computed(() => {
     const i = this.index();
-    if (i < 0 || this.finished()) return [] as { x: number; y: number; text: string; color: string }[];
+    if (i < 0 || this.finished()) return [] as { x: number; y: number; dy: number; text: string; color: string }[];
     const p = this.ease(this.progress());
     return STEPS[i].hops.map((h) => ({
       text: h.text,
       color: h.color ?? 'var(--st-act)',
       x: P[h.from].x + (P[h.to].x - P[h.from].x) * p,
       y: P[h.from].y + (P[h.to].y - P[h.from].y) * p,
+      // clear of the node it reaches: above it in the upper half, below it in the lower one
+      dy: P[h.to].y < 50 ? -44 : 44,
     }));
   });
 

@@ -131,13 +131,13 @@ const EN: typeof ES = {
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line x1="18" y1="30" x2="18" y2="72" class="wire" />
-            <line x1="18" y1="72" x2="60" y2="72" class="wire" />
-            <line x1="60" y1="72" x2="60" y2="30" class="wire" />
+            <line x1="18" y1="72" x2="80" y2="72" class="wire" />
+            <line x1="80" y1="72" x2="80" y2="30" class="wire" />
           </svg>
           <div class="rt a" [class.sending]="sending()" style="left:18%; top:30%"><strong>A</strong><small>{{ t().neighbor }}</small></div>
-          <div class="rt b" style="left:60%; top:30%"><strong>B</strong><small>{{ t().neighbor }}</small></div>
+          <div class="rt b" style="left:80%; top:30%"><strong>B</strong><small>{{ t().neighbor }}</small></div>
           <div class="rt d" style="left:18%; top:72%"><strong>D</strong><small>{{ t().ourRouter }}</small></div>
-          <div class="net" style="left:60%; top:72%">{{ t().subnets }}<br>w · x · y · z</div>
+          <div class="net" style="left:80%; top:72%">{{ t().subnets }}<br>w · x · y · z</div>
 
           @if (adv(); as a) {
             <div class="advcard" [style.left.%]="a.x" [style.top.%]="a.y">
@@ -176,9 +176,10 @@ const EN: typeof ES = {
     .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; background: var(--w-card); border: 2px solid var(--st-idle-line); border-radius: 10px; padding: 7px 12px; transition: background 0.3s, border-color 0.3s; }
     .rt strong { font-size: 0.9rem; color: var(--text); } .rt small { font-size: 0.58rem; color: var(--st-idle); }
     .rt.sending { border-color: var(--st-act); background: var(--st-act-bg); }
-    .net { position: absolute; transform: translate(-50%,-50%); z-index: 3; text-align: center; font-size: 0.66rem; color: var(--text-dim); background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 10px; padding: 8px 12px; }
+    .net { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: max-content; text-align: center; font-size: 0.66rem; color: var(--text-dim); background: var(--w-card); border: 1px dashed var(--st-idle-line); border-radius: 10px; padding: 8px 12px; }
 
-    .advcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 8px; min-width: 96px; }
+    /* beside the line, so it doesn't cover the router it reaches */
+    .advcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; margin-left: 114px; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 8px; min-width: 96px; }
     .ah { font-size: 0.58rem; color: var(--text-dim); font-weight: 700; margin-bottom: 3px; text-align: center; }
     .ar { display: flex; justify-content: space-between; gap: 10px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--st-act-fg); }
     .ah2 { color: var(--text); }
@@ -193,6 +194,8 @@ const EN: typeof ES = {
     .dst { color: var(--text); font-weight: 700; } .next { color: var(--text); } .hops { color: var(--text); text-align: center; font-weight: 800; }
     .tfoot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.62rem; color: var(--text-dim); line-height: 1.55; }
     .tfoot ::ng-deep b { color: var(--text); }
+
+    @media (max-width: 640px) { .advcard { margin-left: 92px; } }
   `,
 })
 export class RipDetail extends SteppedAnim implements OnDestroy {

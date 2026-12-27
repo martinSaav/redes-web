@@ -23,10 +23,10 @@ interface TrStep {
   line?: number; // línea de terminal que aparece al completar el paso
 }
 
-const PC: Pos = { x: 10, y: 50 };
-const R1: Pos = { x: 36, y: 50 };
+const PC: Pos = { x: 12, y: 50 };
+const R1: Pos = { x: 37, y: 50 };
 const R2: Pos = { x: 62, y: 50 };
-const DST: Pos = { x: 88, y: 50 };
+const DST: Pos = { x: 87, y: 50 };
 
 const STEPS: TrStep[] = [
   {
@@ -225,6 +225,8 @@ const EN: typeof ES = {
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
+      /* below the line, so it doesn't cover the node it reaches */
+      margin-top: 54px;
     }
 
     .term { width: 300px; flex-shrink: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
@@ -240,6 +242,8 @@ const EN: typeof ES = {
     .rtt { color: var(--st-idle); }
     .cursor { color: var(--text-dim); animation: blink 1s step-end infinite; }
     @keyframes blink { 50% { opacity: 0; } }
+
+    @media (max-width: 640px) { .node { min-width: 0; padding: 7px 8px; } }
   `,
 })
 export class TracerouteDetail extends SteppedAnim implements OnDestroy {

@@ -21,12 +21,14 @@ interface CdnStep {
   choose?: boolean; // a partir de acá, el cluster cercano queda "elegido"
 }
 
-const PC: Pos = { x: 10, y: 72 };
+const PC: Pos = { x: 11, y: 80 };
 const LOCAL: Pos = { x: 32, y: 34 };
 const AUTH: Pos = { x: 66, y: 12 };
-const KING: Pos = { x: 66, y: 48 };
+const KING: Pos = { x: 66, y: 56 };
 const NEAR: Pos = { x: 44, y: 86 };
-const FAR: Pos = { x: 88, y: 82 };
+const FAR: Pos = { x: 85, y: 82 };
+/** where a message stops, in px from the centre of a node, so as not to cover it */
+const spot = (p: Pos) => (p === AUTH ? 46 : p === NEAR ? -58 : -46);
 
 const STEPS: CdnStep[] = [
   {
@@ -66,7 +68,7 @@ const STEPS: CdnStep[] = [
     msg: 'Conexión TCP directa con el cluster cercano y pedido del <strong>manifest</strong>: el archivo que describe en qué <strong>tasas de bits</strong> está codificado el video y dónde está cada chunk.',
   },
   {
-    from: NEAR, to: PC, text: 'chunks DASH (calidad adaptativa)', color: 'var(--st-ok)',
+    from: NEAR, to: PC, text: 'chunks DASH', color: 'var(--st-ok)',
     msg: '<strong>DASH</strong>: el CLIENTE mide su ancho de banda y pide, <strong>chunk a chunk</strong>, la versión que puede bancar en ese momento. La inteligencia está en el cliente → alcanza con servidores HTTP comunes y atraviesa NATs sin drama.',
   },
 ];
@@ -115,7 +117,7 @@ const EN: typeof ES = {
     'A: 190.2.14.25 (nearby cluster)',
     'A: 190.2.14.25',
     'TCP + GET manifest',
-    'DASH chunks (adaptive quality)',
+    'DASH chunks',
   ],
   steps: [
     'You want to watch a <strong>NetCinema</strong> video. But NetCinema does not serve the videos itself: <strong>it hired KingCDN</strong>, which has replicated clusters all over the world. How do you reach the right cluster? With DNS.',
@@ -185,7 +187,7 @@ const EN: typeof ES = {
         </div>
 
         @if (card(); as c) {
-          <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+          <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y" [style.margin-top.px]="c.dy"
                [style.border-color]="c.color">
             {{ c.text }}
           </div>
@@ -225,6 +227,10 @@ const EN: typeof ES = {
       white-space: nowrap;
     }
 
+    @media (max-width: 640px) {
+      .node { min-width: 0; }
+      .node.farn { width: max-content; max-width: 106px; }
+    }
   `,
 })
 export class CdnDetail extends SteppedAnim implements OnDestroy {
@@ -257,6 +263,7 @@ export class CdnDetail extends SteppedAnim implements OnDestroy {
       color: s.color ?? 'var(--st-act)',
       x: s.from.x + (s.to.x - s.from.x) * p,
       y: s.from.y + (s.to.y - s.from.y) * p,
+      dy: spot(s.from) + (spot(s.to) - spot(s.from)) * p,
     };
   });
 

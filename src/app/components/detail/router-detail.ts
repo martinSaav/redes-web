@@ -28,14 +28,17 @@ interface RStep {
 const CY1 = 62;
 const CY2 = 106;
 
-// waypoints del paquete: entrada 1 → fabric → salida 1
+// waypoints del paquete: entrada 1 → fabric → salida 1. Va por el borde de abajo del puerto,
+// para no tapar el nombre de la etapa en la que está
+const LANE = CY1 + 11;
 const WP: { x: number; y: number }[] = [
   { x: -1, y: CY1 }, // 0 entra
-  { x: 41, y: CY1 }, // 1 term + enlace
-  { x: 67, y: CY1 }, // 2 lookup
-  { x: 103, y: 82 }, // 3 fabric (centro)
-  { x: 138, y: CY1 }, // 4 cola de salida
-  { x: 201, y: CY1 }, // 5 afuera
+  { x: 41, y: LANE }, // 1 term + enlace
+  { x: 67, y: LANE }, // 2 lookup
+  { x: 103, y: 102 }, // 3 fabric
+  { x: 144.5, y: CY1 + 3 }, // 4 cola de salida
+  { x: 144.5, y: LANE }, // 5 sale de la cola
+  { x: 201, y: CY1 }, // 6 afuera
 ];
 
 const STEPS: RStep[] = [
@@ -72,7 +75,7 @@ const STEPS: RStep[] = [
     msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail)</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="f">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
   },
   {
-    seg: [4, 5], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
+    seg: [5, 6], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
     msg: '<strong>Scheduling</strong>: ¿quién sale primero? <strong>FIFO</strong> · <strong>prioridad</strong> (riesgo: inanición) · <strong>round robin</strong> · <strong>WFQ</strong> (garantiza a la clase i una fracción w<sub>i</sub>/Σw<sub>j</sub> del enlace, la base del QoS). El paquete pasa por <strong>enlace (encapsula)</strong> y <strong>terminación de línea</strong>, y afuera.',
   },
 ];

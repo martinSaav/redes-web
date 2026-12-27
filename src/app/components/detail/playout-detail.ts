@@ -158,11 +158,11 @@ const EN: typeof ES = {
   `,
   styles: `
     .ctlbar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
-    .sld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 240px; }
+    .sld { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: min(240px, 100%); }
     .sld > span { font-size: 0.78rem; color: var(--text-dim); }
     .sld b { color: var(--text); font-family: Consolas, monospace; }
     .sld input { width: 100%; accent-color: var(--st-act); }
-    .stats { min-width: 260px; }
+    .stats { min-width: min(260px, 100%); }
     .stat.good { border-color: var(--st-ok); } .stat.good .s-v { color: var(--st-ok-fg); }
     .stat.bad { border-color: var(--st-dead); } .stat.bad .s-v { color: var(--st-dead-fg); }
     .stat.warn { border-color: var(--st-wait); } .stat.warn .s-v { color: var(--st-wait-fg); }

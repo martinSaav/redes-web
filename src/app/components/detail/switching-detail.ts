@@ -217,7 +217,7 @@ const PKT_PITCH = 40; // a packet on the belt
             <text class="p-l" [attr.x]="(pipeX0 + pipeX1) / 2" [attr.y]="pipeY - pipeH / 2 - 9">{{ t().link }} · 1 Mbps</text>
             <rect class="pipe" [attr.x]="pipeX0" [attr.y]="pipeY - pipeH / 2" [attr.width]="pipeX1 - pipeX0" [attr.height]="pipeH" rx="8" />
             <g [attr.clip-path]="'url(#' + clipId + ')'">
-              <g class="belt" [class.run]="playing()" [style.--period]="belt().period + 'px'">
+              <g class="belt" [class.run]="playing()" [style.--period]="belt().period + 'px'" [style.animation-duration.s]="2.6 / speed()">
                 @for (c of belt().cells; track $index) {
                   <g class="cellp" [attr.data-k]="c.u === null ? 'empty' : 'full'">
                     <rect [attr.x]="c.x" [attr.y]="pipeY - cellH / 2" [attr.width]="c.w" [attr.height]="cellH" rx="4" />
@@ -286,7 +286,9 @@ const PKT_PITCH = 40; // a packet on the belt
     .pipe { fill: var(--w-stage); stroke: var(--st-idle-line); stroke-width: 1.5; }
     .p-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; text-anchor: middle; letter-spacing: 0.06em; text-transform: uppercase; }
     .p-sub { fill: var(--st-idle); font-size: 10px; text-anchor: middle; }
-    .belt.run { animation: sw-belt 2.6s linear infinite; }
+    /* paused, it stays where it was instead of going back to the start */
+    .belt { animation: sw-belt 2.6s linear infinite paused; }
+    .belt.run { animation-play-state: running; }
     @keyframes sw-belt { from { transform: translateX(0); } to { transform: translateX(var(--period)); } }
     .cellp rect { stroke-width: 1.5; }
     .cellp[data-k='full'] rect { fill: var(--st-act-bg); stroke: var(--st-act); }
@@ -297,7 +299,7 @@ const PKT_PITCH = 40; // a packet on the belt
     .cellp text { font: 800 11px Consolas, monospace; text-anchor: middle; }
 
     @media (prefers-reduced-motion: reduce) {
-      .belt.run { animation: none; }
+      .belt { animation: none; }
       .wire, .node { transition: none; }
     }
 

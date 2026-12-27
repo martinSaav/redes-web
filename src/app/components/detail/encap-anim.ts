@@ -23,11 +23,12 @@ interface EncapStep {
   deliver?: boolean; // el mensaje llega a la app (pulso final)
 }
 
-const XA = 13;
-const XSW = 29;
-const XRA = 45;
-const XRB = 62;
-const XB = 84;
+/* evenly spread, so the five fit side by side on a phone */
+const XA = 10;
+const XSW = 30;
+const XRA = 50;
+const XRB = 70;
+const XB = 90;
 
 const IP_SRC = '192.168.1.10';
 const IP_DST = '93.184.216.34';
@@ -239,6 +240,8 @@ const EN: typeof ES = {
             </div>
             <div class="pkt-tag">{{ pktName() }}</div>
           </div>
+          <!-- where the packet is on the wire: on a phone the card takes the whole width and doesn't show it -->
+          <div class="at" [style.left.%]="pktX()"></div>
         }
 
         <!-- separador entre las dos redes: A + switch + router A | router B + host B -->
@@ -292,12 +295,13 @@ const EN: typeof ES = {
       padding-bottom: 8px;
     }
     .wire { position: absolute; left: 4%; right: 4%; bottom: 135px; border-top: 2px dashed var(--st-idle-line); z-index: 0; }
-    .netdiv { position: absolute; left: 53.5%; top: 24px; bottom: 44px; border-left: 2px dashed var(--st-idle-line); z-index: 1; }
+    .netdiv { position: absolute; left: 60%; top: 24px; bottom: 44px; border-left: 2px dashed var(--st-idle-line); z-index: 1; }
     .netlabel { position: absolute; top: 8px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); border-radius: 20px; padding: 3px 10px; z-index: 4; }
     .netlabel.left { left: 4%; }
     .netlabel.right { right: 4%; }
 
-    .pkt { position: absolute; top: 46px; transform: translateX(-50%); z-index: 3; width: 252px; }
+    .pkt { position: absolute; top: 46px; transform: translateX(-50%); z-index: 3; width: 304px; background: var(--w-stage); border-radius: 9px; }
+    .at { position: absolute; bottom: 130px; width: 12px; height: 12px; border-radius: 50%; transform: translateX(-50%); background: var(--st-act); border: 2px solid var(--w-stage); box-shadow: 0 0 0 1px var(--st-act); z-index: 1; }
     .pkt-tag { text-align: center; margin-top: 6px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.1em; color: var(--st-idle); text-transform: uppercase; }
 
     .wrap { border-radius: 9px; transition: padding 0.4s, border-color 0.4s, background 0.4s, margin 0.4s; border: 2px solid transparent; }
@@ -342,6 +346,15 @@ const EN: typeof ES = {
     .htag { font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
     .hrow.flash { border-color: var(--st-act); background: var(--st-act-bg); }
     .hrow.flash .htag { color: var(--st-act-fg); }
+    @media (max-width: 640px) {
+      .canvas > .pkt, .canvas > .device, .canvas > .at { scale: none; }
+      .pkt { width: min(304px, 100% - 12px); }
+      .wrap .whead { font-size: 0.6rem; }
+      .dstack { width: 59px; }
+      .dlayer { font-size: 0.56rem; }
+      .dname { font-size: 0.62rem; padding: 3px 5px; }
+      .netlabel { font-size: 0.58rem; padding: 3px 7px; letter-spacing: 0.02em; }
+    }
     @media (max-width: 620px) {
       .hrow { grid-template-columns: 1fr; gap: 2px; }
       .htag { white-space: normal; }

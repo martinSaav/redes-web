@@ -71,7 +71,7 @@ const BAD_ROWS: Row[] = [
   { ev: 'y→z', dy: '6', dyVia: 'z', dz: '7', dzVia: 'y', loop: true },
   { ev: 'z→y', dy: '8', dyVia: 'z', dz: '7', dzVia: 'y', loop: true },
   { ev: '… de a 1 …', dy: '⋮', dyVia: '', dz: '⋮', dzVia: '', dots: true },
-  { ev: 'intercambio 44', dy: '51', dyVia: 'z', dz: '50', dzVia: 'x (directo)' },
+  { ev: 'al estabilizarse', dy: '51', dyVia: 'z', dz: '50', dzVia: 'x (directo)' },
 ];
 
 const BAD_STEPS: DvStep[] = [
@@ -104,8 +104,8 @@ const BAD_STEPS: DvStep[] = [
     msg: '<strong>Count-to-infinity</strong>: hacen falta <strong>~44 intercambios</strong> hasta que D<sub>z</sub>(x) alcanza 50 y a z por fin le conviene su enlace <strong>directo</strong>. Recién ahí y toma min(60, 1+50)=51 vía z, y se deshace el loop. Por eso <strong>RIP define 16 = ∞</strong>: acota el daño.',
   },
   {
-    static: true, rows: 6, costLabel: '60', poison: true,
-    msg: '<strong>Poisoned reverse</strong>: como z rutea hacia x A TRAVÉS de y, le miente a y: "D<sub>z</sub>(x) = <strong>∞</strong>". Con eso, en el paso del desastre y habría hecho min(60, 1+∞) = <strong>60 directo</strong>, sin loop. Resuelve loops de <strong>2 nodos</strong>: los de 3 o más siguen siendo posibles.',
+    static: true, rows: 1, costLabel: '60', poison: true,
+    msg: '<strong>Poisoned reverse</strong>. Volvamos al principio: como z rutea hacia x A TRAVÉS de y, le miente a y: "D<sub>z</sub>(x) = <strong>∞</strong>". Con eso, en el paso del desastre y habría hecho min(60, 1+∞) = <strong>60 directo</strong>, sin loop. Resuelve loops de <strong>2 nodos</strong>: los de 3 o más siguen siendo posibles.',
   },
 ];
 
@@ -147,7 +147,7 @@ const EN: typeof ES = {
   words: {
     inicio: 'start',
     '… de a 1 …': '… one by one …',
-    'intercambio 44': 'exchange 44',
+    'al estabilizarse': 'once settled',
     'x (directo)': 'x (direct)',
   },
   goodSteps: [
@@ -165,7 +165,7 @@ const EN: typeof ES = {
     'z recomputes: D<sub>z</sub>(x) = min( 50, 1+6 ) = <strong>7</strong> (still via y). Its direct link of 50 isn’t worth it yet.',
     'z advertises; y recomputes: min(60, 1+7) = <strong>8</strong>. See the pattern? They go up <strong>by 1</strong>, exchange after exchange…',
     '<strong>Count-to-infinity</strong>: it takes <strong>~44 exchanges</strong> until D<sub>z</sub>(x) reaches 50 and z finally prefers its <strong>direct</strong> link. Only then does y take min(60, 1+50)=51 via z, and the loop is undone. That’s why <strong>RIP defines 16 = ∞</strong>: it bounds the damage.',
-    '<strong>Poisoned reverse</strong>: since z routes to x THROUGH y, it lies to y: "D<sub>z</sub>(x) = <strong>∞</strong>". With that, at the disaster step y would have computed min(60, 1+∞) = <strong>60 direct</strong>, with no loop. It solves <strong>2-node</strong> loops: loops of 3 or more are still possible.',
+    '<strong>Poisoned reverse</strong>. Back to the start: since z routes to x THROUGH y, it lies to y: "D<sub>z</sub>(x) = <strong>∞</strong>". With that, at the disaster step y would have computed min(60, 1+∞) = <strong>60 direct</strong>, with no loop. It solves <strong>2-node</strong> loops: loops of 3 or more are still possible.',
   ],
   goodDone: '<strong>Good news, fast</strong>: the improvement propagated in 2 exchanges. Try the "Bad news" mode to see the dark side.',
   badDone: '<strong>DV’s asymmetry</strong>: improvements in a few exchanges, deteriorations counting to infinity (44 here). Mitigations: <strong>poisoned reverse</strong> (2-node loops) and RIP’s <strong>16 = ∞</strong>. The real cure is link-state: a complete map, no second-hand information.',

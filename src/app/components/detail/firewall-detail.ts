@@ -32,6 +32,7 @@ const RULES = [
   { act: 'allow', src: 'interna', dst: 'afuera', proto: 'TCP', sp: '>1023', dp: '80', flag: '-' },
   { act: 'allow', src: 'afuera', dst: 'interna', proto: 'TCP', sp: '80', dp: '>1023', flag: 'ACK' },
   { act: 'allow', src: 'interna', dst: 'afuera', proto: 'UDP', sp: '>1023', dp: '53', flag: '-' },
+  { act: 'allow', src: 'afuera', dst: 'interna', proto: 'UDP', sp: '53', dp: '>1023', flag: '-' },
   { act: 'deny', src: 'todo', dst: 'todo', proto: 'todo', sp: 'todo', dp: 'todo', flag: '-' },
 ];
 
@@ -69,7 +70,7 @@ const STATEFUL: FStep[] = [
   {
     msg: 'El host interno abre una conexión (<strong>SYN</strong>) hacia el servidor web. El firewall la deja salir <strong>y anota la conexión en su tabla</strong>.',
     pkt: { text: 'SYN → web:80', detail: 'se registra la conexión', dir: 'out', verdict: 'allow' },
-    conns: ['interno:4512 ↔ web:80 · establecida'],
+    conns: ['interno:4512 ↔ web:80 · SYN enviado'],
   },
   {
     msg: 'Vuelve la respuesta. El firewall <strong>la busca en la tabla</strong>: hay una entrada que coincide → es tráfico legítimo de una conexión que <strong>nosotros</strong> iniciamos → <strong>ALLOW</strong>.',
@@ -197,6 +198,7 @@ const EN: typeof ES = {
     'el firewall lo dejó pasar': 'the firewall let it through',
     'se registra la conexión': 'the connection is recorded',
     'interno:4512 ↔ web:80 · establecida': 'internal:4512 ↔ web:80 · established',
+    'interno:4512 ↔ web:80 · SYN enviado': 'internal:4512 ↔ web:80 · SYN sent',
     'coincide con la tabla': 'matches the table',
     'origen atacante:80 · ACK': 'source attacker:80 · ACK',
     'DESCARTADO': 'DROPPED',
@@ -314,6 +316,9 @@ const EN: typeof ES = {
           </div>
           <div class="acol">
             <div class="anode fwx" [class.hi]="hiZone('fwi')">{{ t().fwInner }}</div>
+          </div>
+          <div class="acol">
+            <div class="anode" [class.hi]="hiZone('ips')">IPS</div>
           </div>
           <div class="acol">
             <div class="anode inner">{{ t().inner }}</div>

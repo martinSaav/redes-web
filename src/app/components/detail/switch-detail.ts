@@ -74,7 +74,7 @@ const STEPS: SwStep[] = [
   },
   {
     cards: [{ from: SW, to: A, text: FRAME_CA }], rows: 2,
-    msg: 'Reenvío <strong>SELECTIVO (filtrado)</strong>: la trama sale SOLO por el puerto 1. B ni se entera. Cada host tiene su enlace full-duplex dedicado: <strong>no hay colisiones</strong>.',
+    msg: 'Reenvío <strong>SELECTIVO</strong>: la trama sale SOLO por el puerto 1. B ni se entera. Cada host tiene su enlace full-duplex dedicado: <strong>no hay colisiones</strong>.',
   },
   {
     cards: [{ from: B, to: SW, text: FRAME_BC }], rows: 2,
@@ -99,7 +99,7 @@ const TABLE_ROWS = [
 const ES = {
   ...COMMON_ES,
   title: 'Switch self-learning: la tabla se arma sola',
-  caption: 'Los 3 casos en vivo: flooding (no sé), filtrado (sé y es otro puerto) y aprendizaje por MAC origen.',
+  caption: 'Los 3 casos en vivo: flooding (no sé), reenvío selectivo (sé por qué puerto) y aprendizaje por MAC origen.',
   port: 'puerto',
   swSub: 'capa 2 · transparente',
   tableHead: 'Tabla del switch',
@@ -107,14 +107,14 @@ const ES = {
   aging: 'las entradas expiran solas (aging)',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí (filtrado) · destino por el MISMO puerto → descarta · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO. Lo "convierte" en hub y permite sniffear.',
+  done: '<strong>Los 3 casos</strong>: destino en tabla por OTRO puerto → reenvía solo por ahí · destino por el MISMO puerto por el que entró → la descarta (<strong>filtrado</strong>) · no está → floodea. <strong>Seguridad</strong>: si un atacante inunda la tabla con MACs falsas hasta desbordarla, el switch floodea TODO. Lo "convierte" en hub y permite sniffear.',
   idle: 'Presioná Reproducir y mirá la tabla de la derecha: arranca vacía y se completa sola, mirando la MAC ORIGEN de cada trama.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Self-learning switch: the table builds itself',
-  caption: 'The 3 cases live: flooding (I don’t know), filtering (I know and it’s another port) and learning from the source MAC.',
+  caption: 'The 3 cases live: flooding (I don’t know), selective forwarding (I know which port) and learning from the source MAC.',
   port: 'port',
   swSub: 'layer 2 · transparent',
   tableHead: 'Switch table',
@@ -135,12 +135,12 @@ const EN: typeof ES = {
     'C replies to A: it builds its own frame with <strong>src CC:…:33 → dst AA:…:11</strong>.',
     'The reply enters through <strong>port 3</strong>.',
     'A double move: it <strong>LEARNS</strong> "CC:…:33 → port 3" (a new row) and <strong>LOOKS UP</strong> the destination AA:…:11 → it’s in the table! → port 1.',
-    '<strong>SELECTIVE forwarding (filtering)</strong>: the frame goes out ONLY through port 1. B doesn’t even notice. Each host has its own dedicated full-duplex link: <strong>there are no collisions</strong>.',
+    '<strong>SELECTIVE forwarding</strong>: the frame goes out ONLY through port 1. B doesn’t even notice. Each host has its own dedicated full-duplex link: <strong>there are no collisions</strong>.',
     'Now <strong>B</strong> talks to C. Its frame enters through port 2…',
     'It learns "BB:…:22 → port 2" and finds CC:…:33 → port 3. <strong>Table complete</strong>: from now on, all traffic between these hosts goes direct, with no flooding.',
     'Direct delivery to C. The switch “trained” itself, just watching frames go by.',
   ],
-  done: '<strong>The 3 cases</strong>: destination in the table on ANOTHER port → forward only there (filtering) · destination on the SAME port → discard · not there → flood. <strong>Security</strong>: if an attacker floods the table with fake MACs until it overflows, the switch floods EVERYTHING. It “turns” it into a hub and allows sniffing.',
+  done: '<strong>The 3 cases</strong>: destination in the table on ANOTHER port → forward only there · destination on the SAME port it came in by → discard it (<strong>filtering</strong>) · not there → flood. <strong>Security</strong>: if an attacker floods the table with fake MACs until it overflows, the switch floods EVERYTHING. It “turns” it into a hub and allows sniffing.',
   idle: 'Press Play and watch the table on the right: it starts empty and fills itself, looking at the SOURCE MAC of each frame.',
 };
 

@@ -48,8 +48,12 @@ const STEPS: DhcpStep[] = [
     msg: 'El otro host lo recibe (era broadcast), ve que no es servidor DHCP y lo <strong>descarta</strong>. El servidor, en cambio, prepara una oferta…',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'OFFER · 192.168.1.10 · lease 24 h', color: 'var(--st-wait)' }], cfg: 'offered',
-    msg: '2. <strong>OFFER</strong>: una IP con su <strong>lease</strong> (préstamo por tiempo limitado) + máscara + gateway + DNS. Mirá el panel: son valores <strong>ofrecidos</strong>, todavía no confirmados. Podría haber VARIOS servidores ofertando.',
+    cards: [
+      { from: SRV, to: CLI, text: 'OFFER · 192.168.1.10 · lease 24 h', color: 'var(--st-wait)' },
+      { from: SRV, to: OTRO, text: 'OFFER (broadcast)', color: 'var(--st-idle-line)' },
+    ],
+    cfg: 'offered',
+    msg: '2. <strong>OFFER</strong>, a 255.255.255.255 porque el cliente todavía no tiene IP: una dirección con su <strong>lease</strong> (préstamo por tiempo limitado) + máscara + gateway + DNS. Mirá el panel: son valores <strong>ofrecidos</strong>, todavía no confirmados. Podría haber VARIOS servidores ofertando.',
   },
   {
     cards: [
@@ -60,8 +64,12 @@ const STEPS: DhcpStep[] = [
     msg: '3. <strong>REQUEST</strong>, también en broadcast: el cliente elige UNA oferta y la pide formalmente, y de paso los otros servidores DHCP se enteran de que no fueron elegidos y liberan sus ofertas.',
   },
   {
-    cards: [{ from: SRV, to: CLI, text: 'ACK: configuración confirmada', color: 'var(--st-ok)' }], cfg: 'confirmed',
-    msg: '4. <strong>ACK</strong>: ¡confirmado! El panel se completa: <strong>IP + máscara + gateway + DNS local</strong>, todo lo necesario para empezar a hablar. DORA terminado, sin tocar un solo cable.',
+    cards: [
+      { from: SRV, to: CLI, text: 'ACK: configuración confirmada', color: 'var(--st-ok)' },
+      { from: SRV, to: OTRO, text: 'ACK (broadcast)', color: 'var(--st-idle-line)' },
+    ],
+    cfg: 'confirmed',
+    msg: '4. <strong>ACK</strong>, otra vez en broadcast: ¡confirmado! El panel se completa: <strong>IP + máscara + gateway + DNS local</strong>, todo lo necesario para empezar a hablar. DORA terminado, sin tocar un solo cable.',
   },
 ];
 
@@ -124,9 +132,9 @@ const EN: typeof ES = {
     'The client just connected: <strong>it has no IP</strong> (look at its panel: all empty). It can only speak in <strong>broadcast</strong>, and that is what it does.',
     '1. <strong>DISCOVER</strong>: UDP 68→67, source IP 0.0.0.0, destination 255.255.255.255, MAC FF:FF:FF:FF:FF:FF + a <strong>transaction ID</strong> to match replies. It reaches EVERYONE on the LAN.',
     'The other host receives it (it was a broadcast), sees it is not a DHCP server and <strong>drops</strong> it. The server, on the other hand, prepares an offer…',
-    '2. <strong>OFFER</strong>: an IP with its <strong>lease</strong> (a loan for a limited time) + mask + gateway + DNS. Look at the panel: these are <strong>offered</strong> values, not confirmed yet. There could be SEVERAL servers making offers.',
+    '2. <strong>OFFER</strong>, sent to 255.255.255.255 because the client has no IP yet: an address with its <strong>lease</strong> (a loan for a limited time) + mask + gateway + DNS. Look at the panel: these are <strong>offered</strong> values, not confirmed yet. There could be SEVERAL servers making offers.',
     '3. <strong>REQUEST</strong>, also in broadcast: the client picks ONE offer and formally requests it, and along the way the other DHCP servers learn they were not chosen and release their offers.',
-    '4. <strong>ACK</strong>: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
+    '4. <strong>ACK</strong>, broadcast again: confirmed! The panel fills in: <strong>IP + mask + gateway + local DNS</strong>, everything it needs to start talking. DORA done, without touching a single cable.',
   ],
   done: '<strong>DORA</strong>: Discover, Offer, Request, Ack. All over UDP 67/68 and almost all in broadcast (the client has no IP until the end). The downside of dynamic addressing: your IP may change between sessions. That is why servers use a fixed IP or dynamic DNS.',
   idle: 'Press Play and watch the panel on the right: the client starts with NOTHING and ends with the full configuration.',
@@ -153,6 +161,7 @@ const EN: typeof ES = {
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="cli.x" [attr.y1]="cli.y" [attr.x2]="srv.x" [attr.y2]="srv.y" />
             <line [attr.x1]="cli.x" [attr.y1]="cli.y" [attr.x2]="otro.x" [attr.y2]="otro.y" />
+            <line [attr.x1]="srv.x" [attr.y1]="srv.y" [attr.x2]="otro.x" [attr.y2]="otro.y" />
           </svg>
 
           <div class="node clin" [class.active]="active(cli)" [style.left.%]="cli.x" [style.top.%]="cli.y">

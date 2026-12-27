@@ -39,8 +39,16 @@ const STEPS: DayStep[] = [
     msg: '<strong>DHCP DISCOVER</strong> en broadcast: UDP 68→67, IP origen 0.0.0.0 → destino 255.255.255.255, MAC destino FF:FF:FF:FF:FF:FF. El <strong>switch</strong> del medio floodea el broadcast, y de paso <strong>aprende</strong> por qué puerto vive la notebook.',
   },
   {
-    from: GW, to: NB, text: 'OFFER → REQUEST → ACK', color: 'var(--st-ok)', layer: 'Aplicación · DHCP/UDP',
-    msg: 'Ciclo <strong>DORA</strong> completo: la notebook recibe <strong>IP 192.168.1.10</strong>, máscara /24, <strong>gateway 192.168.1.1</strong> y la IP del <strong>DNS local</strong>. Con un lease renovable. Ya puede hablar.',
+    from: GW, to: NB, text: 'DHCP OFFER (broadcast)', layer: 'Aplicación · DHCP/UDP',
+    msg: 'El servidor DHCP, que suele ser el propio router, <strong>ofrece</strong> una IP con su configuración. También va en broadcast: la notebook todavía no tiene dirección.',
+  },
+  {
+    from: NB, to: GW, text: 'DHCP REQUEST (broadcast)', layer: 'Aplicación · DHCP/UDP',
+    msg: 'La notebook <strong>pide</strong> formalmente esa oferta. Si había otros servidores DHCP, así se enteran de que no fueron elegidos.',
+  },
+  {
+    from: GW, to: NB, text: 'DHCP ACK (broadcast)', color: 'var(--st-ok)', layer: 'Aplicación · DHCP/UDP',
+    msg: 'Con el <strong>ACK</strong> termina el ciclo <strong>DORA</strong>: la notebook recibe <strong>IP 192.168.1.10</strong>, máscara /24, <strong>gateway 192.168.1.1</strong> y la IP del <strong>DNS local</strong>. Con un lease renovable. Ya puede hablar.',
   },
   {
     from: NB, to: GW, text: 'ARP: ¿MAC de 192.168.1.1?', layer: 'Enlace · ARP',
@@ -103,17 +111,17 @@ interface CheckItem {
 }
 
 const CHECKS: CheckItem[] = [
-  { name: 'DHCP (DORA)', at: 2, hint: 'IP + máscara + gateway + DNS' },
+  { name: 'DHCP (DORA)', at: 4, hint: 'IP + máscara + gateway + DNS' },
   { name: 'Switch self-learning', at: 1, hint: 'floodea broadcast, aprende MACs' },
-  { name: 'ARP', at: 4, hint: 'IP → MAC del gateway' },
-  { name: 'DNS + caché', at: 8, hint: 'recursiva + iterativas, UDP/53' },
-  { name: 'NAT', at: 5, hint: 'privada ↔ pública por puerto' },
-  { name: 'CDN / anycast', at: 7, hint: 'el server más cercano a vos' },
-  { name: 'TCP handshake', at: 11, hint: 'SYN → SYN-ACK → ACK' },
-  { name: 'TLS', at: 12, hint: 'certificado + claves de sesión' },
-  { name: 'IP: LPM + TTL', at: 13, hint: 'en cada router del camino' },
-  { name: 'Ruteo OSPF + BGP', at: 13, hint: 'la tabla ya estaba lista' },
-  { name: 'HTTP', at: 14, hint: 'GET → 200 OK' },
+  { name: 'ARP', at: 6, hint: 'IP → MAC del gateway' },
+  { name: 'DNS + caché', at: 10, hint: 'recursiva + iterativas, UDP/53' },
+  { name: 'NAT', at: 7, hint: 'privada ↔ pública por puerto' },
+  { name: 'CDN / anycast', at: 9, hint: 'el server más cercano a vos' },
+  { name: 'TCP handshake', at: 13, hint: 'SYN → SYN-ACK → ACK' },
+  { name: 'TLS', at: 14, hint: 'certificado + claves de sesión' },
+  { name: 'IP: LPM + TTL', at: 15, hint: 'en cada router del camino' },
+  { name: 'Ruteo OSPF + BGP', at: 15, hint: 'la tabla ya estaba lista' },
+  { name: 'HTTP', at: 16, hint: 'GET → 200 OK' },
 ];
 
 const ES = {
@@ -183,7 +191,9 @@ const EN: typeof ES = {
   steps: [
     'The freshly plugged-in laptop <strong>knows NOTHING</strong>: not its IP, not who the gateway is, not which DNS to use. Goal: load <strong>https://www.google.com</strong>. Watch the checklist on the right: it will fill itself in.',
     '<strong>DHCP DISCOVER</strong> as a broadcast: UDP 68→67, source IP 0.0.0.0 → destination 255.255.255.255, destination MAC FF:FF:FF:FF:FF:FF. The <strong>switch</strong> in the middle floods the broadcast, and along the way <strong>learns</strong> which port the laptop lives on.',
-    'Full <strong>DORA</strong> cycle: the laptop gets <strong>IP 192.168.1.10</strong>, a /24 mask, <strong>gateway 192.168.1.1</strong> and the IP of the <strong>local DNS</strong>. With a renewable lease. Now it can talk.',
+    'The DHCP server, usually the router itself, <strong>offers</strong> an IP with its configuration. It also goes as a broadcast: the laptop has no address yet.',
+    'The laptop formally <strong>requests</strong> that offer. If there were other DHCP servers, this is how they learn they weren’t chosen.',
+    'The <strong>ACK</strong> completes the <strong>DORA</strong> cycle: the laptop gets <strong>IP 192.168.1.10</strong>, a /24 mask, <strong>gateway 192.168.1.1</strong> and the IP of the <strong>local DNS</strong>. With a renewable lease. Now it can talk.',
     'To send frames outward it needs the <strong>GATEWAY’s MAC</strong>, not the final destination’s: the ARP broadcast <strong>doesn’t leave the LAN</strong>. Broadcast query: "who has 192.168.1.1?".',
     'The router replies by unicast with its MAC; the laptop <strong>caches</strong> it (~20 min). Now it can encapsulate frames addressed to the gateway.',
     'The <strong>DNS query</strong> travels in a frame with the <strong>gateway’s MAC</strong> but the <strong>local DNS’s IP</strong> (two layers, two destinations!). When crossing the router, <strong>NAT</strong> rewrites the private source → public and records it in its table.',
@@ -356,10 +366,10 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
 
   readonly phases = [
     { i: 0, label: 'DHCP' },
-    { i: 3, label: 'ARP' },
-    { i: 5, label: 'DNS' },
-    { i: 9, label: 'TCP + TLS' },
-    { i: 13, label: 'HTTP' },
+    { i: 5, label: 'ARP' },
+    { i: 7, label: 'DNS' },
+    { i: 11, label: 'TCP + TLS' },
+    { i: 15, label: 'HTTP' },
   ];
 
   protected stepCount(): number {
@@ -394,7 +404,8 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
 
   readonly nbSub = computed(() => {
     const i = this.index();
-    if (i < 2) return this.t().unconfigured;
+    // la IP es suya recién con el ACK (paso 4)
+    if (i < 4) return this.t().unconfigured;
     return '192.168.1.10';
   });
 

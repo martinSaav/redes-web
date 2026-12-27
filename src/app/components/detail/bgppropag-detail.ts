@@ -66,7 +66,7 @@ const STEPS: PStep[] = [
     msg: '4. <strong>AS1 elige</strong>. Con igual local-preference, gana el <strong>AS-PATH más corto</strong>: <strong>[AS3, AS4]</strong> (2 saltos) le gana a [AS2, AS3, AS4] (3 saltos). Instala la ruta vía AS3.',
   },
   {
-    cards: [{ from: 'AS1', to: 'AS2', path: ['AS1', 'AS3', 'AS4'] }], static: false, rejectAt: 'AS2',
+    cards: [{ from: 'AS1', to: 'AS3', path: ['AS1', 'AS3', 'AS4'] }], static: false, rejectAt: 'AS3',
     msg: '5. <strong>Detección de loops</strong>: si AS1 reanunciara [AS1, AS3, AS4] y esa ruta volviera hacia AS3, AS3 <strong>vería su propio ASN en el AS-PATH → la DESCARTA</strong>. Así el AS-PATH evita que se instale una ruta con bucle.',
   },
 ];
@@ -75,7 +75,7 @@ const ES = {
   ...COMMON_ES,
   title: 'BGP: propagación del anuncio y el AS-PATH creciendo',
   caption: 'Un prefijo viajando entre ASes: cada frontera prepende un ASN, y el AS-PATH corto gana.',
-  tableHead: 'Mejor ruta a 138.16/16 por AS',
+  tableHead: 'Rutas aprendidas a 138.16/16',
   via: 'vía',
   empty: '(nadie aprendió el prefijo todavía)',
   viaHint: '<b>vía</b> = AS vecino (próximo salto) por el que se llega: el 1er ASN del AS-PATH. Mismo sentido que en el otro diagrama de BGP.',
@@ -95,7 +95,7 @@ const EN: typeof ES = {
   ...COMMON_EN,
   title: 'BGP: advertisement propagation and the growing AS-PATH',
   caption: 'A prefix traveling between ASes: each border prepends an ASN, and the shortest AS-PATH wins.',
-  tableHead: 'Best route to 138.16/16 per AS',
+  tableHead: 'Routes learned to 138.16/16',
   via: 'via',
   empty: '(nobody has learned the prefix yet)',
   viaHint: '<b>via</b> = the neighbor AS (next hop) it is reached through: the 1st ASN of the AS-PATH. Same meaning as in the other BGP diagram.',
@@ -166,7 +166,7 @@ const EN: typeof ES = {
           <div class="tbl">
             <div class="thead">{{ t().tableHead }}</div>
             <div class="trow th"><span>AS</span><span>AS-PATH</span><span>{{ t().via }}</span></div>
-            @for (r of routeRows(); track r.as) {
+            @for (r of routeRows(); track r.as + r.via) {
               <div class="trow" [class.win]="r.win">
                 <span class="ra">{{ r.as }}</span>
                 <span class="rp">[{{ r.path.join(' ') }}]</span>
@@ -268,25 +268,25 @@ export class BgppropagDetail extends SteppedAnim implements OnDestroy {
     return STEPS[i].rejectAt && this.progress() >= 0.9 ? STEPS[i].rejectAt! : null;
   }
 
-  /** ruta elegida por cada AS, según lo aprendido hasta el paso actual */
+  /** rutas que aprendió cada AS hasta el paso actual; `win` marca la que elige AS1 */
   readonly routeRows = computed(() => {
     const i = this.index();
     if (i < 0) return [] as { as: As; path: As[]; via: As; win: boolean }[];
     const upto = this.finished() ? STEPS.length - 1 : i;
-    const best: Partial<Record<As, { path: As[]; via: As }>> = {};
+    const learned: { as: As; path: As[]; via: As }[] = [];
     for (let s = 0; s <= upto; s++) {
       const reached = this.finished() || s < i || (s === i && this.progress() >= 0.9);
       if (!reached) continue;
-      for (const l of STEPS[s].learn ?? []) {
-        const prev = best[l.as];
-        // elige el AS-PATH más corto (desempate: el que llega primero)
-        if (!prev || l.path.length < prev.path.length) best[l.as] = { path: l.path, via: l.via };
-      }
+      learned.push(...(STEPS[s].learn ?? []));
     }
     const decided = this.decideAt() === 'AS1' || this.finished();
-    return (['AS3', 'AS2', 'AS1'] as As[])
-      .filter((as) => best[as])
-      .map((as) => ({ as, path: best[as]!.path, via: best[as]!.via, win: as === 'AS1' && decided }));
+    // gana el AS-PATH más corto
+    const shortest = Math.min(...learned.filter((l) => l.as === 'AS1').map((l) => l.path.length));
+    return (['AS3', 'AS2', 'AS1'] as As[]).flatMap((as) =>
+      learned
+        .filter((l) => l.as === as)
+        .map((l) => ({ as, path: l.path, via: l.via, win: decided && as === 'AS1' && l.path.length === shortest })),
+    );
   });
 
   readonly statusMsg = computed(() => {

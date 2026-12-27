@@ -48,7 +48,7 @@ const STEPS: RStep[] = [
   },
   {
     seg: [1, 2], hl: ['lookup'], tableFlash: true,
-    msg: '<strong>Lookup en el propio puerto de entrada</strong>, contra la copia local de la forwarding table: matchean <code>138.16.0.0/16</code> y <code>138.16.5.0/24</code> → gana el más largo (<strong>LPM</strong>) → salida 1. En hardware (<strong>TCAM</strong>): ~1 ciclo, a <em>line speed</em>.',
+    msg: '<strong>Lookup en el propio puerto de entrada</strong>, contra la copia local de la forwarding table: matchean la ruta por defecto, <code>138.16.0.0/16</code> y <code>138.16.5.0/24</code> → gana el más largo (<strong>LPM</strong>) → salida 1. En hardware (<strong>TCAM</strong>): ~1 ciclo, a <em>line speed</em>.',
   },
   {
     seg: [2, 3], hl: ['fabric'],
@@ -56,7 +56,7 @@ const STEPS: RStep[] = [
   },
   {
     seg: [3, 4], hl: ['oqueue'], outQ: 1, land: true,
-    msg: 'Llega al <strong>puerto de salida 1</strong> (Fig. 4.7) y entra a la <strong>cola</strong> (buffer management): el enlace transmite de a un paquete (d_trans = L/R por cada uno). Nuestro paquete es el amarillo.',
+    msg: 'Llega al <strong>puerto de salida 1</strong> (Fig. 4.7) y entra a la <strong>cola</strong> (buffer management): el enlace transmite de a un paquete (d_trans = L/R por cada uno). Nuestro paquete es el azul.',
   },
   {
     seg: null, hl: ['oqueue', 'fabric'], outQ: 3, inQueue: true, contention: true,
@@ -77,10 +77,10 @@ const STEPS: RStep[] = [
 ];
 
 const TABLE = [
-  { pfx: '138.16.0.0/16', out: '1', match: true, win: false },
+  { pfx: '138.16.0.0/16', out: '2', match: true, win: false },
   { pfx: '138.16.5.0/24', out: '1', match: true, win: true },
   { pfx: '200.23.16.0/20', out: '2', match: false, win: false },
-  { pfx: '0.0.0.0/0 (def)', out: '2', match: false, win: false },
+  { pfx: '0.0.0.0/0 (def)', out: '2', match: true, win: false },
 ];
 
 const PORT_ROWS = [
@@ -144,9 +144,9 @@ const EN: typeof ES = {
   steps: [
     'The book’s anatomy (Fig. 4.4): <strong>input ports</strong> (line termination → link → lookup), the <strong>switch fabric</strong> in the middle, <strong>output ports</strong> (queue → link → termination) and on top the <strong>routing processor</strong>. The dashed line separates the <strong>control plane (software)</strong> from the <strong>data plane (hardware)</strong>.',
     'A packet arrives at <strong>input port 1</strong> (Fig. 4.5): the <strong>line termination</strong> recovers the bits from the physical medium and <strong>link processing</strong> validates and <strong>decapsulates</strong> the frame → the datagram is left. Destination: 138.16.5.9.',
-    '<strong>Lookup at the input port itself</strong>, against the local copy of the forwarding table: <code>138.16.0.0/16</code> and <code>138.16.5.0/24</code> match → the longest one wins (<strong>LPM</strong>) → output 1. In hardware (<strong>TCAM</strong>): ~1 cycle, at <em>line speed</em>.',
+    '<strong>Lookup at the input port itself</strong>, against the local copy of the forwarding table: the default route, <code>138.16.0.0/16</code> and <code>138.16.5.0/24</code> match → the longest one wins (<strong>LPM</strong>) → output 1. In hardware (<strong>TCAM</strong>): ~1 cycle, at <em>line speed</em>.',
     'It crosses the <strong>switch fabric</strong> to the chosen port. Three generations: via <strong>memory</strong> (up to RAM and back down), via a <strong>bus</strong> (one at a time) and via a <strong>crossbar</strong> (parallel transfers… as long as they don’t compete for the same output).',
-    'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the yellow one.',
+    'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the blue one.',
     '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the amber packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
     'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (amber, waiting for a busy output) <strong>blocks the one behind it</strong> (red, blocked), even though THAT one’s output is free.',
     'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
@@ -232,13 +232,13 @@ const EN: typeof ES = {
                 <text x="138" [attr.y]="p.cy - 3.5" text-anchor="middle" class="cell-t">{{ t().queue }}</text>
                 @if (p.n === 1) {
                   @for (s of [0, 1, 2]; track s) {
-                    <rect [attr.x]="128 + s * 7" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1"
+                    <rect [attr.x]="142 - s * 7" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1"
                           class="qslot"
                           [class.full]="s < queueView().filled"
                           [class.mine]="s === queueView().mine" />
                   }
                   @if (showDrop()) {
-                    <path [attr.d]="'M147,' + (p.cy + 0.5) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
+                    <path [attr.d]="'M122,' + (p.cy + 0.5) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
                   }
                 } @else {
                   <rect x="128" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="qslot" />

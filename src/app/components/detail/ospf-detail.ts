@@ -51,15 +51,15 @@ const FLOOD: FloodStep[] = [
     msg: 'OSPF es <strong>link-state</strong>: cada router describe SUS enlaces (a quién se conecta y con qué costo) en un <strong>LSA</strong> (Link-State Advertisement). El router <strong>A</strong> detecta un cambio y genera su LSA.',
   },
   {
-    has: ['A'], beams: [{ from: 'A', to: 'B' }, { from: 'A', to: 'D' }],
+    has: ['A', 'B', 'D'], beams: [{ from: 'A', to: 'B' }, { from: 'A', to: 'D' }],
     msg: 'A hace <strong>flooding confiable</strong>: manda su LSA a TODOS sus vecinos (B y D). "Confiable" = con reconocimiento, para que ninguno se lo pierda.',
   },
   {
-    has: ['A', 'B', 'D'], beams: [{ from: 'B', to: 'C' }, { from: 'B', to: 'E' }, { from: 'D', to: 'E' }],
+    has: ['A', 'B', 'C', 'D', 'E'], beams: [{ from: 'B', to: 'C' }, { from: 'B', to: 'E' }, { from: 'D', to: 'E' }],
     msg: 'B y D reciben el LSA (nuevo para ellos) y lo <strong>re-flooden</strong> por todos sus enlaces MENOS por donde vino. El LSA se propaga como una ola por toda el área.',
   },
   {
-    has: ['A', 'B', 'C', 'D', 'E'], beams: [{ from: 'C', to: 'F' }, { from: 'E', to: 'F' }],
+    has: ['A', 'B', 'C', 'D', 'E', 'F'], beams: [{ from: 'C', to: 'F' }, { from: 'E', to: 'F' }],
     msg: 'C y E lo reciben y siguen floodeando. Si un router recibe un LSA que <strong>ya tiene</strong> (por número de secuencia), lo descarta → no hay bucles infinitos.',
   },
   {
@@ -238,7 +238,7 @@ const EN: typeof ES = {
               </span>
             </div>
           }
-          <div class="lnote" [class.done]="finished()" [innerHTML]="finished() ? t().lsdbDone : t().lsdbFilling"></div>
+          <div class="lnote" [class.done]="hasLsa('F')" [innerHTML]="hasLsa('F') ? t().lsdbDone : t().lsdbFilling"></div>
         </div>
       }
       </div>

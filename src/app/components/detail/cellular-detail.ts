@@ -49,10 +49,11 @@ const ARCH: CStep[] = [
 
 /* --- Vista handover --- */
 interface XY { x: number; y: number; }
-const HPOS: { enbA: XY; enbB: XY; sgw: XY; ueStart: XY } = {
+const HPOS: { enbA: XY; enbB: XY; sgw: XY; mme: XY; ueStart: XY } = {
   enbA: { x: 26, y: 40 },
   enbB: { x: 74, y: 40 },
   sgw: { x: 50, y: 12 },
+  mme: { x: 86, y: 12 },
   ueStart: { x: 26, y: 78 },
 };
 const HANDOVER: CStep[] = [
@@ -69,8 +70,12 @@ const HANDOVER: CStep[] = [
     msg: '<strong>eNodeB-A decide el handover</strong> y coordina con <strong>eNodeB-B</strong> (le pasa el contexto del UE). Se prepara la nueva celda ANTES de soltar la vieja → sin corte.',
   },
   {
-    pkts: [{ from: 'sgw', to: 'enbB', text: 'path switch' }], hi: ['sgw', 'enbB'],
-    msg: 'El <strong>S-GW reengancha el camino de datos</strong> hacia eNodeB-B (por eso es el "ancla": no cambia aunque cambie la estación base). El UE ya está en la <strong>celda B</strong>.',
+    pkts: [{ from: 'enbB', to: 'mme', text: 'path switch' }], hi: ['enbB', 'mme'],
+    msg: 'El UE ya está en la <strong>celda B</strong>. <strong>eNodeB-B le avisa a la MME</strong> que ahora lo atiende ella. Mientras tanto, eNodeB-A le reenvía a B los datos que todavía le llegan.',
+  },
+  {
+    pkts: [{ from: 'mme', to: 'sgw', text: 'nuevo túnel → eNodeB-B' }], hi: ['mme', 'sgw'],
+    msg: 'La MME le pide al S-GW que mueva el túnel, y el <strong>S-GW reengancha el camino de datos</strong> hacia eNodeB-B (por eso es el "ancla": no cambia aunque cambie la estación base).',
   },
   {
     pkts: [{ from: 'enbB', to: 'ue', text: 'datos (sin cortar)', color: 'var(--st-ok)' }], hi: ['enbB'],
@@ -111,6 +116,7 @@ const EN: typeof ES = {
     verifica: 'verifies',
     'datos': 'data',
     'datos (sin cortar)': 'data (no drop)',
+    'nuevo túnel → eNodeB-B': 'new tunnel → eNodeB-B',
   },
   archSteps: [
     'The <strong>UE</strong> (your phone) connects over the radio to the <strong>eNodeB</strong>: the LTE base station. It is the only wireless stretch; from there on it is a wired IP network.',
@@ -122,7 +128,8 @@ const EN: typeof ES = {
     'The <strong>UE</strong> is in <strong>cell A</strong>, connected to <strong>eNodeB-A</strong>, receiving data. And it is <strong>moving</strong> towards cell B (a car, the subway…).',
     'As it moves on, <strong>A’s signal weakens</strong> and <strong>B’s gets stronger</strong>. The UE <strong>measures</strong> both and reports to eNodeB-A: "I’m seeing B better".',
     '<strong>eNodeB-A decides on the handover</strong> and coordinates with <strong>eNodeB-B</strong> (it hands over the UE’s context). The new cell is prepared BEFORE letting go of the old one → no drop.',
-    'The <strong>S-GW switches the data path</strong> over to eNodeB-B (that’s why it is the "anchor": it doesn’t change even when the base station does). The UE is now in <strong>cell B</strong>.',
+    'The UE is now in <strong>cell B</strong>. <strong>eNodeB-B tells the MME</strong> that it serves the UE from now on. Meanwhile, eNodeB-A forwards to B the data that still reaches it.',
+    'The MME asks the S-GW to move the tunnel, and the <strong>S-GW switches the data path</strong> over to eNodeB-B (that’s why it is the "anchor": it doesn’t change even when the base station does).',
     '<strong>Handover complete</strong>: the session stays alive, the user didn’t even notice. This continuity is what sets the cellular network apart from WiFi (where moving to an AP in another subnet changes your IP and drops the connections).',
   ],
   archDone: '<strong>The LTE core (EPC)</strong>: eNodeB (radio) + MME/HSS (control) + S-GW/PDN-GW (data) → all IP. Separating control from data is what lets it scale and evolve into 5G. Try the <strong>Handover</strong> view.',
@@ -172,10 +179,13 @@ const EN: typeof ES = {
           <div class="cell cb" [class.on]="hoIndex() >= 3"></div>
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbA.x" [attr.y2]="hpos.enbA.y" class="wire" />
-            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="hoIndex() >= 3" />
+            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="hoIndex() >= 4" />
+            <line [attr.x1]="hpos.mme.x" [attr.y1]="hpos.mme.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
+            <line [attr.x1]="hpos.mme.x" [attr.y1]="hpos.mme.y" [attr.x2]="hpos.sgw.x" [attr.y2]="hpos.sgw.y" class="wire dash" />
             <line [attr.x1]="hpos.enbA.x" [attr.y1]="hpos.enbA.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
           </svg>
           <div class="node a-sgw" [class.hi]="isHi('sgw')" [style.left.%]="hpos.sgw.x" [style.top.%]="hpos.sgw.y"><strong>S-GW</strong><small>{{ t().anchor }}</small></div>
+          <div class="node a-mme" [class.hi]="isHi('mme')" [style.left.%]="hpos.mme.x" [style.top.%]="hpos.mme.y"><strong>MME</strong><small>{{ sub('mme') }}</small></div>
           <div class="node a-enb" [class.hi]="isHi('enbA')" [style.left.%]="hpos.enbA.x" [style.top.%]="hpos.enbA.y"><strong>eNodeB-A</strong><small>{{ t().cell }} A</small></div>
           <div class="node a-enb" [class.hi]="isHi('enbB')" [style.left.%]="hpos.enbB.x" [style.top.%]="hpos.enbB.y"><strong>eNodeB-B</strong><small>{{ t().cell }} B</small></div>
           <div class="node a-ue" [style.left.%]="ueX()" [style.top.%]="hpos.ueStart.y"><strong>UE</strong></div>

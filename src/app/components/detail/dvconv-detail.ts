@@ -90,7 +90,7 @@ function computeRounds(): RoundState[] {
     rounds.push({
       D: clone(next),
       changed,
-      send: ['x', 'y', 'z'],
+      send: NODES.filter((v) => changed[v].length > 0),
       round,
       ch: chParts.join(', '),
     });
@@ -131,10 +131,10 @@ const ES = {
   changed: 'cambió esta ronda',
   traveling: 'vector viajando',
   init: 'Ronda 0: inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
-  round: (n: number, ch: string) =>
+  round: (n: number, ch: string, who: string) =>
     'Ronda ' + n + ': cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
-    'Cambió: <strong>' + ch + '</strong>. Vuelven a mandar sus vectores.',
+    'Cambió: <strong>' + ch + '</strong>. Solo los que cambiaron (' + who + ') vuelven a mandar su vector.',
   converged: (n: number) =>
     '¡CONVERGIÓ! Esta ronda <strong>no cambió NINGUNA celda</strong> → las tablas son estables. Cada D<sub>v</sub>(dest) es ya el <strong>costo de camino mínimo</strong>. Le tomó ' +
     n + ' ronda(s) de intercambio productiva(s).',
@@ -158,10 +158,10 @@ const EN: typeof ES = {
   changed: 'changed this round',
   traveling: 'vector in transit',
   init: 'Round 0: initialization: each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
-  round: (n, ch) =>
+  round: (n, ch, who) =>
     'Round ' + n + ': each node applies <strong>Bellman-Ford</strong> to the vectors it received: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
-    'Changed: <strong>' + ch + '</strong>. They send their vectors again.',
+    'Changed: <strong>' + ch + '</strong>. Only the ones that changed (' + who + ') send their vector again.',
   converged: (n) =>
     'CONVERGED! This round <strong>changed NO cell at all</strong> → the tables are stable. Every D<sub>v</sub>(dest) is now the <strong>least-cost path cost</strong>. It took ' +
     n + ' productive exchange round(s).',
@@ -174,7 +174,7 @@ type Text = typeof ES;
 function roundMsg(t: Text, r: RoundState): string {
   if (r.converged) return t.converged(r.round - 1);
   if (r.round === 0) return t.init;
-  return t.round(r.round, r.ch);
+  return t.round(r.round, r.ch, (r.send ?? []).join(', '));
 }
 
 @Component({
@@ -324,9 +324,9 @@ export class DvconvDetail extends SteppedAnim implements OnDestroy {
     const edges: [NodeId, NodeId][] = [['x', 'y'], ['y', 'z'], ['x', 'z']];
     const out: { x1: number; y1: number; dx: number; dy: number }[] = [];
     for (const [a, b] of edges) {
-      // vector viaja en ambos sentidos
-      out.push({ x1: POS[a].x, y1: POS[a].y, dx: POS[a].x + (POS[b].x - POS[a].x) * t, dy: POS[a].y + (POS[b].y - POS[a].y) * t });
-      out.push({ x1: POS[b].x, y1: POS[b].y, dx: POS[b].x + (POS[a].x - POS[b].x) * t, dy: POS[b].y + (POS[a].y - POS[b].y) * t });
+      // cada nodo que manda, manda por sus dos enlaces
+      if (c.send!.includes(a)) out.push({ x1: POS[a].x, y1: POS[a].y, dx: POS[a].x + (POS[b].x - POS[a].x) * t, dy: POS[a].y + (POS[b].y - POS[a].y) * t });
+      if (c.send!.includes(b)) out.push({ x1: POS[b].x, y1: POS[b].y, dx: POS[b].x + (POS[a].x - POS[b].x) * t, dy: POS[b].y + (POS[a].y - POS[b].y) * t });
     }
     return out;
   });

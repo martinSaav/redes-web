@@ -39,7 +39,7 @@ The site is written in Spanish (rioplatense), and every page, widget and quiz qu
 
 ## Running it locally
 
-You need Node.js and npm.
+You need npm and a version of Node.js that Angular 22.2 supports: 22.22.3 or later in the 22 line, 24.15 or later in the 24 line, or any 26.
 
 ```bash
 npm install

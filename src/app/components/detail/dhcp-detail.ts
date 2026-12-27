@@ -26,7 +26,7 @@ interface DhcpStep {
   cfg?: 'none' | 'offered' | 'confirmed'; // estado del panel de config
 }
 
-const CLI: Pos = { x: 13, y: 50 };
+const CLI: Pos = { x: 16, y: 50 };
 const SRV: Pos = { x: 74, y: 22 };
 const OTRO: Pos = { x: 74, y: 78 };
 
@@ -210,7 +210,7 @@ const EN: typeof ES = {
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 8px 12px; min-width: 110px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
+      border-radius: 10px; padding: 8px 12px; width: max-content; min-width: 110px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.8rem; color: var(--text); }
@@ -218,15 +218,15 @@ const EN: typeof ES = {
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 45px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
     }
 
-    .table { width: 258px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
+    .table { width: 314px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
     .thead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
-    .trow { display: grid; grid-template-columns: 0.8fr 1.4fr; gap: 6px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 4px; align-items: center; }
+    .trow { display: grid; grid-template-columns: 62px 1fr; gap: 8px; font-family: Consolas, monospace; font-size: 0.68rem; padding: 6px 8px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 4px; align-items: center; }
     .trow .k { color: var(--st-idle); font-weight: 700; }
     .trow .v { color: var(--text); }
     .trow.offered .v { color: var(--st-wait-fg); font-style: italic; }
@@ -236,6 +236,10 @@ const EN: typeof ES = {
     @media (max-width: 720px) {
       .board { flex-direction: column; }
       .table { width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .node { min-width: 92px; padding: 7px 8px; }
+      .qcard { margin-top: 38px; }
     }
   `,
 })

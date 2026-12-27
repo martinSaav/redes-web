@@ -23,7 +23,7 @@ interface FragStep {
   reassembled?: boolean;
 }
 
-const SRC: Pos = { x: 11, y: 50 };
+const SRC: Pos = { x: 14, y: 50 };
 const R1: Pos = { x: 42, y: 50 };
 const DST: Pos = { x: 86, y: 50 };
 
@@ -216,13 +216,13 @@ const EN: typeof ES = {
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.8rem; color: var(--text); }
-    .node small { font-size: 0.62rem; color: var(--st-idle); }
+    .node small { font-size: 0.62rem; color: var(--st-idle); white-space: nowrap; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
     .node.reok { border-color: var(--st-ok); background: var(--st-ok-bg); }
     .node .chip { margin-top: 3px; }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 50px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
@@ -244,6 +244,11 @@ const EN: typeof ES = {
     @media (max-width: 720px) {
       .board { flex-direction: column; }
       .table { width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .canvas { min-height: 210px; }
+      .node { min-width: 88px; padding: 7px 5px; }
+      .node small { white-space: normal; }
     }
   `,
 })
@@ -268,6 +273,7 @@ export class FragDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return null;
     const s = STEPS[i];
+    if (this.reassembled()) return null; // the node says so
     const p = this.ease(this.progress());
     return {
       text: this.t().texts[i],

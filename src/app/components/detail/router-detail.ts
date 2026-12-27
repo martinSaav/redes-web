@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { Follow } from '../kit/follow';
 
 type Hl = 'term' | 'lookup' | 'fabric' | 'oqueue' | 'proc' | 'sched';
 
@@ -29,12 +30,12 @@ const CY2 = 106;
 
 // waypoints del paquete: entrada 1 → fabric → salida 1
 const WP: { x: number; y: number }[] = [
-  { x: 0, y: CY1 }, // 0 entra
+  { x: -1, y: CY1 }, // 0 entra
   { x: 41, y: CY1 }, // 1 term + enlace
   { x: 67, y: CY1 }, // 2 lookup
   { x: 103, y: 82 }, // 3 fabric (centro)
   { x: 138, y: CY1 }, // 4 cola de salida
-  { x: 203, y: CY1 }, // 5 afuera (se recorta al salir)
+  { x: 201, y: CY1 }, // 5 afuera
 ];
 
 const STEPS: RStep[] = [
@@ -68,7 +69,7 @@ const STEPS: RStep[] = [
   },
   {
     seg: null, hl: ['oqueue'], outQ: 3, inQueue: true, drop: true,
-    msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail)</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="formula">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
+    msg: 'El buffer es <strong>finito</strong>: llega uno más con la cola llena → <strong>descarte (drop-tail)</strong>. Los <strong>AQM</strong> (RED, CoDel) descartan/marcan <em>antes</em> de llenarse (con <strong>ECN</strong> marcan en vez de tirar). Buffer: <span class="f">B = RTT·C/√N</span>; demasiado = <strong>bufferbloat</strong>.',
   },
   {
     seg: [4, 5], hl: ['sched', 'oqueue'], outQ: 0, leave: true,
@@ -149,7 +150,7 @@ const EN: typeof ES = {
     'It reaches <strong>output port 1</strong> (Fig. 4.7) and enters the <strong>queue</strong> (buffer management): the link transmits one packet at a time (d_trans = L/R for each one). Our packet is the blue one.',
     '<strong>The typical problem</strong>: other inputs send to the <strong>SAME output</strong> (look at the amber packets crossing the fabric). The fabric lets them through, but the link does not speed up → the <strong>output queue grows</strong>. This is where <strong>d_queue</strong> lives.',
     'And if the bottleneck were the <strong>fabric</strong>, queues would form at the <strong>INPUT</strong> → <strong>HOL blocking</strong>: the packet at the front (amber, waiting for a busy output) <strong>blocks the one behind it</strong> (red, blocked), even though THAT one’s output is free.',
-    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="formula">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
+    'The buffer is <strong>finite</strong>: one more arrives while the queue is full → <strong>drop (drop-tail)</strong>. <strong>AQM</strong> schemes (RED, CoDel) drop/mark <em>before</em> it fills up (with <strong>ECN</strong> they mark instead of dropping). Buffer: <span class="f">B = RTT·C/√N</span>; too much = <strong>bufferbloat</strong>.',
     '<strong>Scheduling</strong>: who goes first? <strong>FIFO</strong> · <strong>priority</strong> (risk: starvation) · <strong>round robin</strong> · <strong>WFQ</strong> (guarantees class i a fraction w<sub>i</sub>/Σw<sub>j</sub> of the link, the basis of QoS). The packet goes through the <strong>link (encapsulates)</strong> and the <strong>line termination</strong>, and out.',
   ],
   done: '<strong>The router in one sentence</strong>: the <strong>data plane</strong> (input → fabric → output) moves packets in <strong>nanoseconds and in hardware</strong>; the <strong>control plane</strong> (routing processor, above the line) builds the tables in <strong>seconds and in software</strong>. With distributed OSPF/BGP, or with an SDN controller that writes them from outside.',
@@ -159,7 +160,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-router-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, Follow],
   template: `
     <div class="anim">
       <div class="head">
@@ -173,8 +174,8 @@ const EN: typeof ES = {
       </div>
 
       <div class="board">
-        <div class="canvas">
-          <svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet">
+        <div class="stage" [appFollow]="at()">
+          <svg viewBox="-7 0 214 130" preserveAspectRatio="xMidYMid meet">
             <defs>
               <marker id="rarrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
                 <path d="M0,0 L5,2.5 L0,5 Z" class="ahead" />
@@ -238,7 +239,8 @@ const EN: typeof ES = {
                           [class.mine]="s === queueView().mine" />
                   }
                   @if (showDrop()) {
-                    <path [attr.d]="'M122,' + (p.cy + 0.5) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
+                    <rect x="116" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="dropped" />
+                    <path [attr.d]="'M116.5,' + (p.cy + 0.7) + ' l4,4 m0,-4 l-4,4'" class="dropx" />
                   }
                 } @else {
                   <rect x="128" [attr.y]="p.cy - 0.5" width="5" height="6.5" rx="1" class="qslot" />
@@ -310,7 +312,7 @@ const EN: typeof ES = {
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
-    .canvas {
+    .stage {
       position: relative; flex: 1; min-width: 0;
       background: var(--w-stage);
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; padding: 6px;
@@ -344,7 +346,8 @@ const EN: typeof ES = {
     /* the backlog waits for the link; our packet is the one we follow (active) */
     .qslot.full { fill: var(--st-wait); stroke: var(--st-wait-fg); }
     .qslot.mine { fill: var(--st-act); stroke: var(--st-act-fg); }
-    .dropx { stroke: var(--st-dead); stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    .dropped { fill: var(--st-dead-bg); stroke: var(--st-dead); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .dropx { stroke: var(--st-dead); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
     .holpkt { stroke-width: 0.4; vector-effect: non-scaling-stroke; }
     /* HOL: the front packet waits for a busy output; the one behind is blocked */
@@ -378,6 +381,10 @@ const EN: typeof ES = {
     @media (max-width: 780px) {
       .board { flex-direction: column; }
       .side { width: 100%; }
+    }
+    @media (max-width: 720px) {
+      .stage { overflow-x: auto; }
+      svg { min-width: 580px; }
     }
   `,
 })
@@ -422,11 +429,9 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return { filled: 0, mine: -1 };
     const s = STEPS[i];
+    // nuestro paquete salió primero; los 2 de atrás siguen esperando su turno
+    if (s.leave) return { filled: 2, mine: -1 };
     const done = this.progress() >= 1;
-    if (s.leave) {
-      // nuestro paquete salió primero; los 2 de atrás drenan al completar
-      return { filled: done ? 0 : 2, mine: -1 };
-    }
     const filled = done ? (s.outQ ?? this.inheritQ(i - 1)) : this.inheritQ(i - 1);
     const mine = filled > 0 && (s.inQueue || (s.land && done)) ? 0 : -1;
     return { filled, mine };
@@ -448,15 +453,15 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished() || !STEPS[i].contention) return null;
     const raw = this.progress();
-    if (raw >= 1) return null; // al llegar se vuelven slots llenos
     const from = { x: 67, y: CY2 };
     const to = { x: 136, y: CY1 + 2 };
     const mk = (p: number) => ({
       x: from.x + (to.x - from.x) * this.ease(p),
       y: from.y + (to.y - from.y) * this.ease(p),
     });
+    // the first two become full slots when they arrive; two more are on their way when the step ends
     const p2 = Math.max(0, raw - 0.25) / 0.75;
-    return [mk(raw), mk(p2)];
+    return [raw, p2, raw * 0.6, raw * 0.36].filter((p) => p < 1).map(mk);
   });
 
   readonly tableRows = computed(() => {
@@ -479,6 +484,17 @@ export class RouterDetail extends SteppedAnim implements OnDestroy {
     const a = WP[s.seg[0]];
     const b = WP[s.seg[1]];
     return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p };
+  });
+
+  /** the part of the diagram the step is about, from 0 to 1 */
+  readonly at = computed(() => {
+    const i = this.index();
+    if (i < 0 || this.finished()) return null;
+    const s = STEPS[i];
+    const p = this.pkt();
+    if (p) return p.x / 200;
+    if (s.inHOL) return 0.3;
+    return s.inQueue || s.land ? 0.68 : 0.5;
   });
 
   readonly statusMsg = computed(() => {

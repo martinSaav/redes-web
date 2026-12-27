@@ -21,7 +21,7 @@ export const TRANSPORTE: Section = {
 <li><strong>Multiplexing</strong> (at the sender): gather the data from <strong>several sockets</strong>, put a <strong>header</strong> with the ports on each chunk, and hand them to the network layer. Many processes talking, <strong>a single channel</strong> going down.</li>
 <li><strong>Demultiplexing</strong> (at the receiver): take each segment coming up from the network layer and <strong>deliver it to the right socket</strong>. The header says whom it belongs to.</li>
 </ul>
-<img class="fig" src="figs/mux-en.svg" alt="Multiplexing at the sender: data from three processes (browser, DNS, ssh) goes down to the transport layer, which adds the header with the ports and sends it all through one channel to the network layer. Demultiplexing at the receiver: the segment comes up from the network layer and the transport layer reads the destination port to hand it to the right socket." width="820" height="330" loading="lazy">
+<img class="fig" src="figs/mux-en.svg" alt="Multiplexing at the sender: data from three processes (browser, DNS, ssh) goes down to the transport layer, which adds the header with the ports and sends it all through one channel to the network layer. Demultiplexing at the receiver: the segment comes up from the network layer and the transport layer reads the ports in the header to hand it to the right socket." width="820" height="330" loading="lazy">
 <h4>How each one demultiplexes</h4>
 <p>Here lies the big conceptual difference between the two protocols:</p>
 <ul>

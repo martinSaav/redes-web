@@ -501,7 +501,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Multiplexing</strong> (en el emisor): recolectar los datos de <strong>varios sockets</strong>, ponerle a cada chunk su <strong>header</strong> con los puertos, y entregárselos a la capa de red. Muchos procesos hablando, <strong>un solo canal</strong> hacia abajo.</li>
 <li><strong>Demultiplexing</strong> (en el receptor): tomar cada segmento que sube de la capa de red y <strong>entregarlo al socket correcto</strong>. El header dice a quién le corresponde.</li>
 </ul>
-<img class="fig" src="figs/mux-es.svg" alt="Multiplexing en el emisor: los datos de tres procesos (navegador, DNS, ssh) bajan a la capa de transporte, que les pone el header con los puertos y los manda por un solo canal a la capa de red. Demultiplexing en el receptor: el segmento sube de la capa de red y la capa de transporte lee el puerto destino para entregarlo al socket correcto." width="820" height="330" loading="lazy">
+<img class="fig" src="figs/mux-es.svg" alt="Multiplexing en el emisor: los datos de tres procesos (navegador, DNS, ssh) bajan a la capa de transporte, que les pone el header con los puertos y los manda por un solo canal a la capa de red. Demultiplexing en el receptor: el segmento sube de la capa de red y la capa de transporte lee los puertos del header para entregarlo al socket correcto." width="820" height="330" loading="lazy">
 <h4>Cómo demultiplexa cada uno</h4>
 <p>Acá está la diferencia conceptual grande entre los dos protocolos:</p>
 <ul>

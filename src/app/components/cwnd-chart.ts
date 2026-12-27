@@ -98,7 +98,7 @@ const ES = {
     ca: 'saltos siempre iguales de +1: la subida "aditiva" del AIMD.',
     timeout: 'Tahoe y Reno reaccionan igual al timeout: reinician en 1 (slow start).',
     dup1: 'solo Tahoe: trata los 3 ACKs duplicados como un timeout. Reno bajaría a la mitad.',
-    half: 'la bajada "multiplicativa" del AIMD: a la mitad.',
+    half: 'la bajada "multiplicativa" del AIMD: a la mitad (más 3 MSS mientras dura fast recovery).',
   },
   events: { reno: events(RENO), tahoe: events(TAHOE) },
   idle: 'Presioná Reproducir (o avanzá paso a paso) para ver cómo evoluciona cwnd ronda a ronda.',
@@ -134,7 +134,7 @@ const EN: typeof ES = {
     ca: 'always equal jumps of +1: the "additive" increase of AIMD.',
     timeout: 'Tahoe and Reno react the same way to a timeout: they restart at 1 (slow start).',
     dup1: 'only Tahoe: it treats 3 duplicate ACKs like a timeout. Reno would cut to half.',
-    half: 'the "multiplicative" decrease of AIMD: cut in half.',
+    half: 'the "multiplicative" decrease of AIMD: cut in half (plus 3 MSS while fast recovery lasts).',
   },
   events: {
     reno: {

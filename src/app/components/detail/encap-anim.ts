@@ -86,7 +86,7 @@ const STEPS: EncapStep[] = [
   {
     fromX: XRA, toX: XRA, layers: ['tcp', 'ip', 'eth'], appear: 'eth', ethText: ETH_WAN, ipText: IP2,
     highlight: { device: 'ra', layers: ['Enlace'] },
-    msg: 'Baja de nuevo a <strong>enlace</strong>, que arma una <strong>TRAMA NUEVA</strong> para el próximo salto: <strong>MACs nuevas</strong> (router A → router B) y un <strong>CRC nuevo</strong>, pero el <strong>MISMO datagrama</strong>. La MAC se reescribe en cada salto; la IP, nunca.',
+    msg: 'Baja de nuevo a <strong>enlace</strong>, que arma una <strong>TRAMA NUEVA</strong> para el próximo salto: <strong>MACs nuevas</strong> (router A → router B) y un <strong>CRC nuevo</strong>, pero el <strong>MISMO datagrama</strong>. La MAC se reescribe en cada salto; la IP no (salvo que haya NAT).',
   },
   {
     fromX: XRA, toX: XRB, layers: ['tcp', 'ip', 'eth'], ethText: ETH_WAN, ipText: IP2,
@@ -161,7 +161,7 @@ const ES = {
   e2e: 'extremo a extremo',
   names: { eth: 'trama', ip: 'datagrama', tcp: 'segmento', msg: 'mensaje' },
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian nunca), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.',
+  done: '<strong>La regla de oro</strong>: los hosts implementan las <strong>4 capas del modelo TCP/IP</strong>; los routers procesan hasta la <strong>capa de red</strong> (necesitan la IP para rutear); los switches hasta la <strong>capa de enlace</strong> (solo miran MACs). Y fijate en el panel: <strong>la IP y los puertos son extremo a extremo</strong> (no cambian, salvo que haya NAT), pero <strong>la MAC se reescribe en cada salto</strong>. Los nombres se preguntan: <strong>mensaje → segmento → datagrama → trama</strong>.',
   idle: 'Presioná Reproducir y mirá cómo el paquete se "viste" al bajar por la pila y se "desviste" al subir, y qué capas prende cada dispositivo.',
 };
 
@@ -193,7 +193,7 @@ const EN: typeof ES = {
     'The frame travels over the medium to the <strong>switch</strong>, which <strong>only processes up to the link layer</strong>: it looks up the destination MAC in its table and forwards. It <strong>has no idea</strong> there is an IP datagram inside: to it that is opaque payload, and it <strong>does not touch the MACs</strong>.',
     "The <strong>FRAME</strong> reaches <strong>router A</strong> (the gateway of A’s network). Its <strong>link layer</strong> checks the <strong>CRC</strong> and sees that the <strong>destination MAC is its own</strong>: it strips the link header and passes the datagram up.",
     "Router A’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: it does the <strong>LPM lookup</strong> in its forwarding table, <strong>decrements the TTL (64 → 63)</strong> and recomputes the checksum. The <strong>destination IP does NOT change</strong>: the router is just one hop.",
-    'It goes back down to <strong>link</strong>, which builds a <strong>NEW FRAME</strong> for the next hop: <strong>new MACs</strong> (router A → router B) and a <strong>new CRC</strong>, but the <strong>SAME datagram</strong>. The MAC is rewritten at every hop; the IP, never.',
+    'It goes back down to <strong>link</strong>, which builds a <strong>NEW FRAME</strong> for the next hop: <strong>new MACs</strong> (router A → router B) and a <strong>new CRC</strong>, but the <strong>SAME datagram</strong>. The MAC is rewritten at every hop; the IP isn’t (unless there is NAT).',
     "The frame <strong>crosses to the other network</strong> over the link between routers and reaches <strong>router B</strong> (the gateway of B’s network). Its <strong>link layer</strong> checks the <strong>CRC</strong>: the destination MAC is its own, so it strips the header and passes the datagram up.",
     "Router B’s <strong>network layer</strong> opens the <strong>DATAGRAM</strong>: another <strong>LPM lookup</strong> and it <strong>decrements the TTL again (63 → 62)</strong>. Every router it crosses lowers it by 1. The destination IP stays intact.",
     "Router B goes down to <strong>link</strong> and builds the <strong>NEW FRAME</strong> for the last leg: <strong>MACs of B’s local link</strong> (router B → B) and a <strong>new CRC</strong>. Once again, the datagram is not touched.",
@@ -202,7 +202,7 @@ const EN: typeof ES = {
     "B’s <strong>transport</strong> layer: it receives the <strong>SEGMENT</strong>, checks the checksum and looks at <strong>destination port 80</strong> → it knows which process (the web server) to deliver it to.",
     "B’s <strong>application</strong> layer: the web server receives the <strong>MESSAGE</strong> (GET /index.html) on its socket. <strong>Fully decapsulated</strong>: each layer removed exactly what its peer had added.",
   ],
-  done: "<strong>The golden rule</strong>: hosts implement the <strong>4 layers of the TCP/IP model</strong>; routers process up to the <strong>network layer</strong> (they need the IP to route); switches up to the <strong>link layer</strong> (they only look at MACs). And look at the panel: <strong>the IP and the ports are end to end</strong> (they never change), but <strong>the MAC is rewritten at every hop</strong>. The names get asked on exams: <strong>message → segment → datagram → frame</strong>.",
+  done: "<strong>The golden rule</strong>: hosts implement the <strong>4 layers of the TCP/IP model</strong>; routers process up to the <strong>network layer</strong> (they need the IP to route); switches up to the <strong>link layer</strong> (they only look at MACs). And look at the panel: <strong>the IP and the ports are end to end</strong> (they don’t change unless there is NAT), but <strong>the MAC is rewritten at every hop</strong>. The names get asked on exams: <strong>message → segment → datagram → frame</strong>.",
   idle: 'Press Play and watch the packet "get dressed" going down the stack and "undressed" going up, and which layers each device lights up.',
 };
 

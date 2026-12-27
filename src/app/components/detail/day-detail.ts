@@ -84,7 +84,7 @@ const STEPS: DayStep[] = [
   },
   {
     from: NB, to: SRV, text: 'GET / (cifrado)', layer: 'Todas las capas juntas',
-    msg: 'El <strong>GET</strong> baja por la pila: segmento TCP → datagrama IP → trama Ethernet. En <strong>CADA router</strong>: lookup por <strong>LPM</strong>, <strong>TTL−1</strong> (si llega a 0: ICMP Time Exceeded), <strong>MAC reescrita</strong> por enlace. La IP nunca cambia. La ruta ya estaba armada por el control plane: <strong>OSPF</strong> adentro de cada AS, <strong>BGP</strong> entre ASes.',
+    msg: 'El <strong>GET</strong> baja por la pila: segmento TCP → datagrama IP → trama Ethernet. En <strong>CADA router</strong>: lookup por <strong>LPM</strong>, <strong>TTL−1</strong> (si llega a 0: ICMP Time Exceeded), <strong>MAC reescrita</strong> por enlace. La IP no cambia, salvo en el NAT del router de tu casa. La ruta ya estaba armada por el control plane: <strong>OSPF</strong> adentro de cada AS, <strong>BGP</strong> entre ASes.',
   },
   {
     from: SRV, to: NB, text: '200 OK · HTML', color: 'var(--st-ok)', layer: 'Todas las capas juntas',
@@ -194,7 +194,7 @@ const EN: typeof ES = {
     'The server answers SYN-ACK and <strong>allocates buffers and variables</strong> (SYN_RCVD): the state a SYN flood exploits, mitigated with SYN cookies.',
     'Final ACK: the connection is <strong>ESTABLISHED</strong> at both ends. The network in between keeps NOTHING: the state lives only on the hosts.',
     '<strong>TLS handshake</strong> over the connection: the server presents its <strong>certificate</strong> (validated against a root CA in the trust store, this stops MITM), the laptop sends the <strong>encrypted PMS</strong> with the server’s public key, and both derive the <strong>4 session keys</strong>.',
-    'The <strong>GET</strong> goes down the stack: TCP segment → IP datagram → Ethernet frame. At <strong>EVERY router</strong>: <strong>LPM</strong> lookup, <strong>TTL−1</strong> (if it hits 0: ICMP Time Exceeded), <strong>MAC rewritten</strong> per link. The IP never changes. The route was already set up by the control plane: <strong>OSPF</strong> inside each AS, <strong>BGP</strong> between ASes.',
+    'The <strong>GET</strong> goes down the stack: TCP segment → IP datagram → Ethernet frame. At <strong>EVERY router</strong>: <strong>LPM</strong> lookup, <strong>TTL−1</strong> (if it hits 0: ICMP Time Exceeded), <strong>MAC rewritten</strong> per link. The IP doesn’t change, except at your home router’s NAT. The route was already set up by the control plane: <strong>OSPF</strong> inside each AS, <strong>BGP</strong> between ASes.',
     'The response comes back: <strong>TCP</strong> guarantees order and recovers losses (with its congestion control regulating the rate), <strong>NAT</strong> undoes the translation, <strong>TLS</strong> decrypts and checks integrity.',
     'The browser <strong>renders the page</strong>. About ~200 ms went by, and you used literally <strong>the whole course syllabus</strong>.',
   ],

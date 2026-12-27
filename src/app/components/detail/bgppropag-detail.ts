@@ -67,7 +67,7 @@ const STEPS: PStep[] = [
   },
   {
     cards: [{ from: 'AS1', to: 'AS2', path: ['AS1', 'AS3', 'AS4'] }], static: false, rejectAt: 'AS2',
-    msg: '5. <strong>Detección de loops</strong>: si AS1 reanunciara [AS1, AS3, AS4] y esa ruta volviera hacia AS3, AS3 <strong>vería su propio ASN en el AS-PATH → la DESCARTA</strong>. Así el AS-PATH evita bucles de ruteo sin necesidad de TTL.',
+    msg: '5. <strong>Detección de loops</strong>: si AS1 reanunciara [AS1, AS3, AS4] y esa ruta volviera hacia AS3, AS3 <strong>vería su propio ASN en el AS-PATH → la DESCARTA</strong>. Así el AS-PATH evita que se instale una ruta con bucle.',
   },
 ];
 
@@ -112,7 +112,7 @@ const EN: typeof ES = {
     '2. AS3 <strong>PREPENDS its ASN</strong> → AS-PATH = <strong>[AS3, AS4]</strong> and re-advertises it to AS2 and AS1. The AS-PATH grows by one ASN for every border it crosses.',
     '3. AS2 also re-advertises its route to AS1, now with AS-PATH = <strong>[AS2, AS3, AS4]</strong> (longer). <strong>AS1 now has TWO routes</strong> to the same prefix.',
     '4. <strong>AS1 chooses</strong>. With equal local-preference, the <strong>shortest AS-PATH</strong> wins: <strong>[AS3, AS4]</strong> (2 hops) beats [AS2, AS3, AS4] (3 hops). It installs the route via AS3.',
-    '5. <strong>Loop detection</strong>: if AS1 re-advertised [AS1, AS3, AS4] and that route came back to AS3, AS3 <strong>would see its own ASN in the AS-PATH → it DISCARDS it</strong>. That way the AS-PATH prevents routing loops without needing a TTL.',
+    '5. <strong>Loop detection</strong>: if AS1 re-advertised [AS1, AS3, AS4] and that route came back to AS3, AS3 <strong>would see its own ASN in the AS-PATH → it DISCARDS it</strong>. That way the AS-PATH prevents a route with a loop from being installed.',
   ],
   done: '<strong>That’s how a prefix propagates through BGP</strong>: the AS-PATH grows by one ASN per border, it is used to <strong>detect loops</strong> (is my ASN already there? discard) and as a tie-breaking metric (fewer ASes ≈ better). Remember: BGP chooses by <strong>business policies</strong>, not by the short physical path.',
   idle: 'Press Play: follow the AS-PATH growing hop by hop and watch each AS’s route table fill up.',

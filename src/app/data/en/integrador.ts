@@ -26,7 +26,7 @@ export const INTEGRADOR: Section = {
 <li><strong>5. TCP</strong> (transport): three-way handshake, then reliability + congestion control.</li>
 <li><strong>6. TLS</strong> (if HTTPS): certificate → root CA, PMS → session keys.</li>
 <li><strong>7. HTTP</strong>: GET → 200 OK, and the browser renders.</li>
-<li><strong>At every router</strong>: LPM, TTL−1 (ICMP if it dies), MACs rewritten. The IP never changes. Routes pre-built by OSPF (intra) and BGP (inter).</li>
+<li><strong>At every router</strong>: LPM, TTL−1 (ICMP if it dies), MACs rewritten. The IP doesn’t change, except at your home NAT. Routes pre-built by OSPF (intra) and BGP (inter).</li>
 </ul>
 <span class="tip">If you tell this straight through and with confidence, you show you understand how EVERYTHING fits together: exactly what an integrating oral exam is looking for.</span>`,
     },

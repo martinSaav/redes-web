@@ -47,7 +47,7 @@ const ITER_STEPS: DnsStep[] = [
   },
   {
     from: LOCAL, to: ROOT, text: Q + ' (iterativa)',
-    msg: 'Local → <strong>Root</strong> (13 identidades lógicas, cientos de réplicas por IP anycast).',
+    msg: 'Local → <strong>Root</strong> (13 identidades lógicas, más de mil réplicas por IP anycast).',
   },
   {
     from: ROOT, to: LOCAL, text: 'NS: TLD .com →', kind: 'ref',
@@ -249,7 +249,7 @@ const EN: typeof ES = {
     'The browser needs the IP of <strong>www.ejemplo.com</strong>. It asks its resolver with a <strong>RECURSIVE</strong> query: "resolve ALL of it for me and bring me the final answer". (UDP, port 53.)',
     'From the host to the <strong>Local DNS</strong> (the ISP’s resolver, which DHCP configured). The host knows nothing about the hierarchy: it delegates.',
     '<strong>Cache MISS</strong>: the table is empty (look at it on the right). The Local will have to resolve against the hierarchy, and with its peers it uses <strong>ITERATIVE</strong> queries.',
-    'Local → <strong>Root</strong> (13 logical identities, hundreds of replicas via anycast IP).',
+    'Local → <strong>Root</strong> (13 logical identities, over a thousand replicas via anycast IP).',
     'The root <strong>does NOT resolve</strong>: it returns a <strong>REFERRAL</strong>. "I don’t know, but ask the .com TLD" (NS + A records). <strong>That is what iterative means</strong>: you get a hint, not the answer.',
     'The Local keeps going, now against the <strong>.com TLD</strong>.',
     'Another referral: "ask the <strong>authoritative</strong> ns1.ejemplo.com". The server with the DEFINITIVE records of the domain.',

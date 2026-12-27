@@ -36,7 +36,7 @@ export const TRANSPORTE: Section = {
 <h4>Why would anyone choose this?</h4>
 <p>The question seems silly but it has four concrete answers, and all of them are "because TCP <em>forces</em> things on you that you sometimes don't want":</p>
 <ul>
-<li><strong>It doesn't spend an RTT on a handshake</strong>. For a DNS query (a tiny message and a reply) TCP's <em>three-way handshake</em> would <strong>triple</strong> the total time. That's why DNS uses UDP.</li>
+<li><strong>It doesn't spend an RTT on a handshake</strong>. For a DNS query (a tiny message and a reply) TCP's <em>three-way handshake</em> would <strong>double</strong> the total time (2 RTTs instead of 1). That's why DNS uses UDP.</li>
 <li><strong>It keeps no state</strong>: no buffers, no sequence numbers, no per-connection timers. A server can handle <strong>far more clients</strong> with the same resources.</li>
 <li><strong>Small header</strong>: 8 bytes versus TCP's 20.</li>
 <li><strong>No congestion control</strong>, and this is the most important reason. TCP, faced with loss, <strong>lowers its rate</strong> whether you like it or not. A <strong>real-time</strong> app (voice, video, games) prefers <strong>to send at a constant rate and lose a bit</strong> rather than slow down: audio with a small gap is better than audio that stutters and lags.</li>
@@ -197,7 +197,7 @@ export const TRANSPORTE: Section = {
 <li>It arrives <strong>out of order</strong> (gap) → send <strong>right away</strong> a <strong>duplicate ACK</strong> with the expected byte.</li>
 <li>A segment arrives that <strong>fully or partially fills the gap</strong> → send an ACK <strong>right away</strong>, if the segment starts at the lower edge of the gap.</li>
 </ul>
-<span class="tip">If you are asked to compare: TCP resembles <strong>Go-Back-N</strong> in its cumulative ACK and single timer, but <strong>Selective Repeat</strong> in that it keeps out-of-order segments and retransmits <strong>just one</strong>, not the whole window. That's why in Fig. 3.37 20 bytes are resent and not the four later segments.</span>`,
+<span class="tip">If you are asked to compare: TCP resembles <strong>Go-Back-N</strong> in its cumulative ACK and single timer, but <strong>Selective Repeat</strong> in that it keeps out-of-order segments and retransmits <strong>just one</strong>, not the whole window. That's why in Fig. 3.37 20 bytes are resent and not the three later segments.</span>`,
     },
     {
       title: 'Flow control (rwnd)',
@@ -280,7 +280,7 @@ export const TRANSPORTE: Section = {
 <li>Then, depending on the version:
 <ul>
 <li><strong>Tahoe</strong>: <strong>cwnd = 1</strong> and back to slow start, but now, with the new (lower) ssthresh, <strong>it will leave the exponential phase much earlier</strong>.</li>
-<li><strong>Reno</strong>: if it was due to <strong>3 duplicate ACKs</strong>, it does <strong>fast recovery</strong>: <strong>cwnd = new ssthresh</strong> and goes <strong>STRAIGHT to congestion avoidance</strong>, <em>without going back to 1 or redoing slow start</em>. If it was due to a <strong>timeout</strong>, it does go to cwnd = 1 and slow start.</li>
+<li><strong>Reno</strong>: if it was due to <strong>3 duplicate ACKs</strong>, it does <strong>fast recovery</strong>: <strong>cwnd = new ssthresh</strong> and goes <strong>STRAIGHT to congestion avoidance</strong>, <em>without going back to 1 or redoing slow start</em>. (In detail, Fig. 3.51: while the recovery lasts, cwnd is ssthresh <strong>+ 3 MSS</strong>, for the three segments that already arrived, and adds 1 MSS with each further duplicate; the new ACK brings it down to ssthresh.) If it was due to a <strong>timeout</strong>, it does go to cwnd = 1 and slow start.</li>
 </ul>
 </li>
 </ol>

@@ -27,7 +27,7 @@ export const FUNDAMENTOS: Section = {
 <li><strong>Ethernet and WiFi</strong>: the typical access in companies and homes.</li>
 <li><strong>4G/5G cellular</strong>: radio to the base station.</li>
 </ul>
-<p><strong>Guided</strong> media (twisted pair, coax, fiber, immune to interference, dominates backbones) vs <strong>unguided</strong> media (radio, satellite).</p>`,
+<p><strong>Guided</strong> media (twisted pair, coax and fiber, which is immune to interference and dominates backbones) vs <strong>unguided</strong> media (radio, satellite).</p>`,
     },
     {
       title: 'Core: forwarding vs routing',

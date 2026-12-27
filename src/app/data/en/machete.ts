@@ -91,7 +91,7 @@ export const MACHETE: Section = {
 <li>DOCSIS mixes FDM + reservation + contention.</li>
 <li>MAC 48 bits, flat. <strong>IP = postal address / MAC = national ID</strong>.</li>
 <li>ARP: IP→MAC on the SAME subnet; to go out → the <strong>gateway's</strong> MAC.</li>
-<li><strong>The IP doesn't change; the MAC is rewritten on every link.</strong></li>
+<li><strong>The IP doesn't change (except with NAT); the MAC is rewritten on every link.</strong></li>
 <li>Switch: self-learning (learns from the <strong>source</strong> MAC), 3 cases: forward / <strong>discard</strong> (same interface) / <strong>flood</strong> (unknown). Does NOT isolate broadcast (a router does). At layer 2 <strong>there's no TTL</strong> → that's why Spanning Tree is needed.</li>
 <li>Ethernet: payload <strong>46–1500</strong> (the minimum exists so CSMA/CD can detect the collision; the maximum is the MTU). <strong>Unreliable, connectionless</strong> service. With full-duplex switches <strong>there are no more collisions or CSMA/CD</strong>.</li>
 <li>VLAN: 802.1Q, 12-bit ID (4094), 4 B tag → max frame 1522. Crossing VLANs <strong>requires routing</strong>. MPLS: 20-bit label, "layer 2.5", TE + VPN + fast reroute.</li>

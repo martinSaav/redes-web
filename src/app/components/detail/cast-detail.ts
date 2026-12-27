@@ -62,7 +62,7 @@ const MODES: Record<CastId, CastMode> = {
   anycast: {
     id: 'anycast', label: 'Anycast', dst: '2001:db8::1 (compartida)',
     recipients: [2], replicas: [2, 3, 5], nearest: 2,
-    intro: '<strong>Anycast (1 → el más cercano)</strong>: <strong>VARIOS hosts comparten la MISMA dirección</strong>. La red (por BGP) entrega al <strong>más cercano</strong>. Así funcionan los <strong>root servers de DNS</strong> (13 IPs, cientos de réplicas) y las CDNs.',
+    intro: '<strong>Anycast (1 → el más cercano)</strong>: <strong>VARIOS hosts comparten la MISMA dirección</strong>. La red (por BGP) entrega al <strong>más cercano</strong>. Así funcionan los <strong>root servers de DNS</strong> (13 IPs, más de mil réplicas) y las CDNs.',
     send: 'Aunque 3 réplicas tienen la misma IP, el paquete va al <strong>MÁS CERCANO</strong> (H2). Las otras réplicas comparten la dirección pero no reciben ESTE paquete: atienden a los clientes cercanos a ellas.',
   },
 };
@@ -120,7 +120,7 @@ const EN: typeof ES = {
     unicast: '<strong>Unicast (1 → 1)</strong>: the destination address identifies <strong>ONE specific host</strong>. It is 99% of traffic (a TCP connection, an HTTP request). Each packet has a single receiver.',
     broadcast: '<strong>Broadcast (1 → all)</strong>: a special address that means "<strong>EVERYONE on the subnet</strong>". E.g. the DHCP DISCOVER, or an ARP query (MAC FF:FF:FF:FF:FF:FF). It does not leave the local broadcast domain.',
     multicast: '<strong>Multicast (1 → group)</strong>: the address identifies a <strong>GROUP</strong> (224.0.0.0/4 in IPv4, FF00::/8 in IPv6). Only hosts that <strong>subscribed</strong> to the group receive it (IGMP). Ideal for streaming/IPTV to many at once.',
-    anycast: '<strong>Anycast (1 → the nearest)</strong>: <strong>SEVERAL hosts share the SAME address</strong>. The network (via BGP) delivers to the <strong>nearest one</strong>. That is how the <strong>DNS root servers</strong> (13 IPs, hundreds of replicas) and CDNs work.',
+    anycast: '<strong>Anycast (1 → the nearest)</strong>: <strong>SEVERAL hosts share the SAME address</strong>. The network (via BGP) delivers to the <strong>nearest one</strong>. That is how the <strong>DNS root servers</strong> (13 IPs, over a thousand replicas) and CDNs work.',
   },
   send: {
     unicast: 'The packet is routed to <strong>that single host</strong> (H3). The others never even notice. Simple and direct.',

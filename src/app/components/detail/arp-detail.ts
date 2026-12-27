@@ -73,7 +73,7 @@ const STEPS: ArpStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'ARP en detalle: la tabla que se arma sola + los dos destinos',
-  caption: 'IP → MAC dentro de la subred. La IP nunca cambia; la MAC se reescribe en cada enlace.',
+  caption: 'IP → MAC dentro de la subred. La IP no cambia (salvo NAT); la MAC se reescribe en cada enlace.',
   lan: 'subred 192.168.1.0/24',
   wan: 'otra red',
   layer: 'capa',
@@ -88,14 +88,14 @@ const ES = {
   foot: 'se llena sola (plug-and-play) y expira por aging · <strong>IP = dirección postal</strong> (jerárquica, rutea) / <strong>MAC = DNI</strong> (plana, local)',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>El punto sutil que se pregunta SIEMPRE</strong>: para salir de la subred se resuelve la MAC del <strong>gateway</strong>, no la del destino final. En todo el trayecto la <strong>IP no cambia</strong>; la <strong>MAC se reescribe en cada enlace</strong>. ARP vive justo en la costura entre capa 2 y capa 3.',
+  done: '<strong>El punto sutil que se pregunta SIEMPRE</strong>: para salir de la subred se resuelve la MAC del <strong>gateway</strong>, no la del destino final. En todo el trayecto la <strong>IP no cambia</strong> (salvo NAT); la <strong>MAC se reescribe en cada enlace</strong>. ARP vive justo en la costura entre capa 2 y capa 3.',
   idle: 'Presioná Reproducir. Atento a dos cosas: la tabla ARP de A (derecha) y la tarjeta de la trama con sus DOS destinos (abajo).',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'ARP in detail: the table that builds itself + the two destinations',
-  caption: 'IP → MAC within the subnet. The IP never changes; the MAC is rewritten on every link.',
+  caption: 'IP → MAC within the subnet. The IP doesn’t change (except with NAT); the MAC is rewritten on every link.',
   lan: 'subnet 192.168.1.0/24',
   wan: 'another network',
   layer: 'layer',
@@ -128,7 +128,7 @@ const EN: typeof ES = {
     'Now the frame really travels: look at its <strong>TWO destinations</strong> (card below): <strong>destination MAC = gateway</strong> (layer 2, this link) but <strong>destination IP = remote server</strong> (layer 3, the whole trip).',
     'The router decapsulates, routes by IP, and <strong>resolves again with ARP</strong> on the next link: it builds a <strong>new frame</strong> with new MACs… and the <strong>SAME IPs</strong>.',
   ],
-  done: '<strong>The subtle point they ALWAYS ask about</strong>: to leave the subnet you resolve the <strong>gateway</strong>’s MAC, not the final destination’s. Along the whole trip the <strong>IP doesn’t change</strong>; the <strong>MAC is rewritten on every link</strong>. ARP lives right at the seam between layer 2 and layer 3.',
+  done: '<strong>The subtle point they ALWAYS ask about</strong>: to leave the subnet you resolve the <strong>gateway</strong>’s MAC, not the final destination’s. Along the whole trip the <strong>IP doesn’t change</strong> (except with NAT); the <strong>MAC is rewritten on every link</strong>. ARP lives right at the seam between layer 2 and layer 3.',
   idle: 'Press Play. Watch two things: A’s ARP table (right) and the frame card with its TWO destinations (below).',
 };
 

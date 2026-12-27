@@ -54,7 +54,7 @@ export const RED_DATA: Section = {
 <li><strong>Computes the forwarding table</strong> from that information, and <strong>pushes it down to each input port</strong>.</li>
 <li><strong>Management functions</strong>: answering ICMP, SNMP, the admin console.</li>
 </ul>
-<span class="tip">Watch the distinction, which is asked: the <strong>ROUTING table</strong> (large, built by the control plane with the protocols) is not the same as the <strong>FORWARDING table</strong> (compact, optimized for fast lookup, the one the ports actually use). In an <strong>SDN</strong> router this processor disappears from the box: the tables are computed by a <strong>remote controller</strong> and installed on the router.</span>
+<span class="tip">Watch the distinction, which is asked: the <strong>ROUTING table</strong> (large, built by the control plane with the protocols) is not the same as the <strong>FORWARDING table</strong> (compact, optimized for fast lookup, the one the ports actually use). In an <strong>SDN</strong> router this processor is still there, but it <strong>no longer computes routes</strong>: a <strong>remote controller</strong> computes the tables, and the processor receives them and installs them in the ports.</span>
 
 <h4>Where it queues and where it drops</h4>
 <p><strong>Input queues</strong>: they appear if the <strong>fabric is slower</strong> than the sum of the input ports. Their pathology is <strong>HOL blocking</strong> (<em>head-of-the-line</em>): the packet <strong>at the front</strong> of the queue is waiting for a busy output, and <strong>holds up the ones behind</strong> even though their output is free. It's a blockage "for being behind the wrong one".</p>
@@ -192,7 +192,7 @@ export const RED_DATA: Section = {
 <li><strong>Multicast</strong>: a group: all members receive.</li>
 <li><strong>Anycast</strong>: the same address in <strong>several places</strong>; routing delivers to the <strong>closest</strong>. It's what DNS root servers and CDNs use.</li>
 </ul>
-<span class="warn"><strong>There is no broadcast in IPv6.</strong> It's a deliberate decision: broadcast <strong>bothers ALL</strong> devices on the segment, even those not interested (they have to pass the frame up just to discard it). It's replaced by <strong>multicast to specific groups</strong>, which is more efficient. That's why <strong>ARP doesn't exist</strong> in IPv6 (it was pure broadcast): it's replaced by <strong>Neighbor Discovery</strong> over ICMPv6, using multicast.</span>
+<span class="warn"><strong>There is no broadcast in IPv6.</strong> It's a deliberate decision: broadcast <strong>bothers ALL</strong> devices on the segment, even those not interested (they have to pass the frame up just to discard it). It's replaced by <strong>multicast to specific groups</strong>, which is more efficient. That's why <strong>ARP doesn't exist</strong> in IPv6 (its query is a broadcast): it's replaced by <strong>Neighbor Discovery</strong> over ICMPv6, using multicast.</span>
 <h4>The header: a fixed 40 bytes</h4>
 <p>It's <strong>longer</strong> than IPv4's (because of the 128-bit addresses) but <strong>much simpler</strong>, and above all of <strong>FIXED size</strong>, which allows faster processing in hardware. What was removed and why:</p>
 <ul>

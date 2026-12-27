@@ -107,7 +107,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Ethernet y WiFi</strong>: el acceso típico en empresas y hogares.</li>
 <li><strong>Celular 4G/5G</strong>: radio a la estación base.</li>
 </ul>
-<p>Medios <strong>guiados</strong> (par trenzado, coaxil, fibra, inmune a interferencia, domina backbones) vs <strong>no guiados</strong> (radio, satélite).</p>`,
+<p>Medios <strong>guiados</strong> (par trenzado, coaxil y fibra, que es inmune a la interferencia y domina los backbones) vs <strong>no guiados</strong> (radio, satélite).</p>`,
       },
       {
         title: 'Core: forwarding vs routing',
@@ -416,7 +416,7 @@ export const SECTIONS: Section[] = [
         widget: 'dns-detail',
         html: `
 <p>Los humanos usamos nombres; las máquinas, IPs. DNS es una <strong>base de datos distribuida y jerárquica</strong> + protocolo de consulta, sobre <strong>UDP/53</strong> (consultas chicas, sin gastar el RTT del handshake). Centralizado sería: punto único de falla, cuello de botella, lejos de todos, inmantenible. No es una app de usuario: es <strong>infraestructura para las demás apps</strong>. HTTP no arranca hasta que DNS respondió.</p>
-<p><strong>Jerarquía</strong>: <strong>Root</strong> (13 lógicos, cientos de réplicas por IP anycast) → <strong>TLD</strong> (.com, .ar) → <strong>Authoritative</strong> (registros definitivos de cada organización). El <strong>Local DNS</strong> (resolver del ISP, configurado por DHCP) no pertenece a la jerarquía: es proxy + <strong>caché</strong>.</p>
+<p><strong>Jerarquía</strong>: <strong>Root</strong> (13 lógicos, más de mil réplicas por IP anycast) → <strong>TLD</strong> (.com, .ar) → <strong>Authoritative</strong> (registros definitivos de cada organización). El <strong>Local DNS</strong> (resolver del ISP, configurado por DHCP) no pertenece a la jerarquía: es proxy + <strong>caché</strong>.</p>
 <p><strong>Recursiva vs iterativa</strong>: el host consulta recursivo al Local ("resolvémelo todo"); el Local resuelve iterativo ("no sé, preguntale a este otro").</p>
 <p><strong>Resource Records</strong> (name, value, type, TTL): <strong>A</strong> (nombre→IPv4; AAAA para v6), <strong>NS</strong> (delegación), <strong>CNAME</strong> (alias→canónico), <strong>MX</strong> (mail server). El <strong>caching con TTL</strong> descarga a los roots, y por eso los cambios de DNS "tardan en propagarse".</p>
 <p>Además de traducir: aliasing de hosts, aliasing de mail y <strong>distribución de carga</strong> (un nombre → varias IPs rotadas).</p>`,
@@ -516,7 +516,7 @@ export const SECTIONS: Section[] = [
 <h4>¿Por qué alguien elegiría esto?</h4>
 <p>La pregunta parece tonta pero tiene cuatro respuestas concretas, y todas son "porque TCP te <em>obliga</em> a cosas que a veces no querés":</p>
 <ul>
-<li><strong>No gasta un RTT en handshake</strong>. Para una consulta DNS (un mensajito y una respuesta) el <em>three-way handshake</em> de TCP <strong>triplicaría</strong> el tiempo total. Por eso DNS usa UDP.</li>
+<li><strong>No gasta un RTT en handshake</strong>. Para una consulta DNS (un mensajito y una respuesta) el <em>three-way handshake</em> de TCP <strong>duplicaría</strong> el tiempo total (2 RTT en vez de 1). Por eso DNS usa UDP.</li>
 <li><strong>No mantiene estado</strong>: sin buffers, ni números de secuencia, ni timers por conexión. Un servidor aguanta <strong>muchísimos más clientes</strong> con los mismos recursos.</li>
 <li><strong>Header chico</strong>: 8 bytes contra los 20 de TCP.</li>
 <li><strong>Sin control de congestión</strong>, y esta es la razón más importante. TCP, ante pérdidas, <strong>baja su tasa</strong> quieras o no. Una app de <strong>tiempo real</strong> (voz, video, juegos) prefiere <strong>mandar a tasa constante y perder algo</strong> antes que frenar: un audio con algún hueco es mejor que un audio que se corta y se atrasa.</li>
@@ -682,7 +682,7 @@ export const SECTIONS: Section[] = [
 <li>Llega <strong>fuera de orden</strong> (hueco) → manda <strong>ya</strong> un <strong>ACK duplicado</strong> con el byte esperado.</li>
 <li>Llega un segmento que <strong>tapa total o parcialmente el hueco</strong> → manda <strong>ya</strong> un ACK, si el segmento empieza en el borde inferior del hueco.</li>
 </ul>
-<span class="tip">Si te piden comparar: TCP se parece a <strong>Go-Back-N</strong> en el ACK acumulativo y el timer único, pero a <strong>Selective Repeat</strong> en que guarda los segmentos fuera de orden y retransmite <strong>uno solo</strong>, no toda la ventana. Por eso en la Fig. 3.37 se reenvían 20 bytes y no los cuatro segmentos posteriores.</span>`,
+<span class="tip">Si te piden comparar: TCP se parece a <strong>Go-Back-N</strong> en el ACK acumulativo y el timer único, pero a <strong>Selective Repeat</strong> en que guarda los segmentos fuera de orden y retransmite <strong>uno solo</strong>, no toda la ventana. Por eso en la Fig. 3.37 se reenvían 20 bytes y no los tres segmentos posteriores.</span>`,
       },
       {
         title: 'Control de flujo (rwnd)',
@@ -768,7 +768,7 @@ export const SECTIONS: Section[] = [
 <li>Después, según la versión:
 <ul>
 <li><strong>Tahoe</strong>: <strong>cwnd = 1</strong> y vuelve a slow start, pero ahora, con el ssthresh nuevo (más bajo), <strong>saldrá de la fase exponencial mucho antes</strong>.</li>
-<li><strong>Reno</strong>: si fue por <strong>3 ACKs duplicados</strong>, hace <strong>fast recovery</strong>: <strong>cwnd = ssthresh nuevo</strong> y pasa <strong>DIRECTO a congestion avoidance</strong>, <em>sin volver a 1 ni rehacer el slow start</em>. Si fue por <strong>timeout</strong>, sí va a cwnd = 1 y slow start.</li>
+<li><strong>Reno</strong>: si fue por <strong>3 ACKs duplicados</strong>, hace <strong>fast recovery</strong>: <strong>cwnd = ssthresh nuevo</strong> y pasa <strong>DIRECTO a congestion avoidance</strong>, <em>sin volver a 1 ni rehacer el slow start</em>. (En detalle, Fig. 3.51: mientras dura la recuperación, cwnd vale ssthresh <strong>+ 3 MSS</strong>, por los tres segmentos que ya llegaron, y suma 1 MSS con cada duplicado más; con el ACK nuevo baja a ssthresh.) Si fue por <strong>timeout</strong>, sí va a cwnd = 1 y slow start.</li>
 </ul>
 </li>
 </ol>
@@ -890,7 +890,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Calcula la tabla de reenvío</strong> a partir de esa información, y se la <strong>baja a cada puerto de entrada</strong>.</li>
 <li><strong>Funciones de gestión</strong>: responder ICMP, SNMP, la consola de administración.</li>
 </ul>
-<span class="tip">Ojo con la distinción, que se pregunta: la <strong>tabla de RUTEO</strong> (grande, la arma el control plane con los protocolos) no es lo mismo que la <strong>tabla de REENVÍO</strong> (compacta, optimizada para consulta rápida, es la que realmente usan los puertos). En un router <strong>SDN</strong> este procesador desaparece del equipo: las tablas las calcula un <strong>controlador remoto</strong> y se las instala al router.</span>
+<span class="tip">Ojo con la distinción, que se pregunta: la <strong>tabla de RUTEO</strong> (grande, la arma el control plane con los protocolos) no es lo mismo que la <strong>tabla de REENVÍO</strong> (compacta, optimizada para consulta rápida, es la que realmente usan los puertos). En un router <strong>SDN</strong> este procesador sigue ahí, pero <strong>ya no calcula rutas</strong>: las tablas las calcula un <strong>controlador remoto</strong>, y el procesador las recibe y las instala en los puertos.</span>
 
 <h4>Dónde se encola y dónde se pierde</h4>
 <p><strong>Colas de entrada</strong>: aparecen si el <strong>fabric es más lento</strong> que la suma de los puertos de entrada. Su patología es el <strong>HOL blocking</strong> (<em>head-of-the-line</em>): el paquete <strong>del frente</strong> de la cola está esperando una salida ocupada, y <strong>traba a los de atrás</strong> aunque la salida de ellos esté libre. Es un bloqueo "por estar atrás del equivocado".</p>
@@ -1034,7 +1034,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Multicast</strong>: un grupo: todos los miembros reciben.</li>
 <li><strong>Anycast</strong>: la misma dirección en <strong>varios lugares</strong>; el ruteo entrega al <strong>más cercano</strong>. Es lo que usan los root servers de DNS y las CDNs.</li>
 </ul>
-<span class="warn"><strong>No hay broadcast en IPv6.</strong> Es una decisión deliberada: el broadcast <strong>molesta a TODOS</strong> los equipos del segmento, incluso a los que no les interesa (tienen que subir la trama hasta descartarla). Se reemplaza por <strong>multicast a grupos específicos</strong>, que es más eficiente. Por eso <strong>ARP no existe</strong> en IPv6 (era broadcast puro): lo reemplaza <strong>Neighbor Discovery</strong> sobre ICMPv6, usando multicast.</span>
+<span class="warn"><strong>No hay broadcast en IPv6.</strong> Es una decisión deliberada: el broadcast <strong>molesta a TODOS</strong> los equipos del segmento, incluso a los que no les interesa (tienen que subir la trama hasta descartarla). Se reemplaza por <strong>multicast a grupos específicos</strong>, que es más eficiente. Por eso <strong>ARP no existe</strong> en IPv6 (su pregunta es un broadcast): lo reemplaza <strong>Neighbor Discovery</strong> sobre ICMPv6, usando multicast.</span>
 <h4>El header: fijo de 40 bytes</h4>
 <p>Es <strong>más largo</strong> que el de IPv4 (por las direcciones de 128 bits) pero <strong>mucho más simple</strong>, y sobre todo <strong>de tamaño FIJO</strong>, lo que permite procesarlo más rápido en hardware. Qué se sacó y por qué:</p>
 <ul>
@@ -1159,7 +1159,7 @@ export const SECTIONS: Section[] = [
 <li><strong>Escala</strong>: hay <em>cientos de millones</em> de routers. Ningún link-state podría floodear semejante topología, ninguna tabla la guardaría y ningún Dijkstra la calcularía. Además el tráfico de ruteo solo <strong>ahogaría</strong> los enlaces.</li>
 <li><strong>Autonomía administrativa</strong>: cada organización quiere <strong>controlar su propia red</strong>, decidir sus métricas, y sobre todo <strong>no publicar su topología interna</strong> ni dejar que un tercero decida cómo se rutea adentro suyo.</li>
 </ul>
-<p>La solución es <strong>jerarquía</strong>: Internet se organiza en <strong>Sistemas Autónomos (AS)</strong>. Conjuntos de routers bajo una <strong>misma administración técnica</strong>, identificados por un número global único (<strong>ASN</strong>) que asigna la IANA. Un ISP, una universidad grande o Google son cada uno uno o varios AS.</p>
+<p>La solución es <strong>jerarquía</strong>: Internet se organiza en <strong>Sistemas Autónomos (AS)</strong>. Conjuntos de routers bajo una <strong>misma administración técnica</strong>, identificados por un número global único (<strong>ASN</strong>) que asignan los registros regionales, igual que las IP. Un ISP, una universidad grande o Google son cada uno uno o varios AS.</p>
 <p>Y con eso el problema de ruteo <strong>se parte en dos</strong>, con protocolos de naturaleza completamente distinta:</p>
 <ul>
 <li><strong>Intra-AS (IGP)</strong>: cómo se rutea <strong>dentro</strong> de un AS. El objetivo es <strong>puramente técnico</strong>: minimizar el costo, optimizar performance. Como hay un solo dueño, se puede confiar en todos y compartir la topología completa. Protocolos: <strong>OSPF</strong>, RIP, IS-IS.</li>
@@ -1230,7 +1230,7 @@ export const SECTIONS: Section[] = [
 <span class="warn">Distinguí bien las dos direcciones, que se confunden: los <strong>anuncios</strong> viajan <em>desde</em> el dueño del prefijo <em>hacia</em> el resto; el <strong>tráfico</strong> después viaja <strong>en sentido contrario</strong>, siguiendo el camino que los anuncios dejaron marcado. Anunciar un prefijo es decir "<strong>por acá se llega hasta mí</strong>".</p>
 <h4>Para qué sirve el AS-PATH</h4>
 <ul>
-<li><strong>Detección de bucles</strong>: es su función principal. Si un AS recibe una ruta y <strong>ve su propio ASN</strong> en el path, sabe que aceptarla crearía un bucle y la <strong>descarta al instante</strong>. Esto es lo que hace a BGP un <strong>path-vector</strong> y no un simple distance-vector: como conoce <em>el camino completo</em> y no solo una distancia, <strong>no sufre count-to-infinity</strong>. Y como bonus, IP no necesita TTL para evitar bucles a nivel de AS.</li>
+<li><strong>Detección de bucles</strong>: es su función principal. Si un AS recibe una ruta y <strong>ve su propio ASN</strong> en el path, sabe que aceptarla crearía un bucle y la <strong>descarta al instante</strong>. Esto es lo que hace a BGP un <strong>path-vector</strong> y no un simple distance-vector: como conoce <em>el camino completo</em> y no solo una distancia, <strong>no sufre count-to-infinity</strong>. El TTL de IP igual hace falta: mientras BGP converge puede haber bucles pasajeros.</li>
 <li><strong>Métrica de desempate</strong>: menos ASes ≈ mejor, aunque es una medida <strong>gruesa</strong>: un AS puede ser una universidad chica o un operador continental, y en el AS-PATH ambos <strong>cuentan 1</strong>. Por eso el AS-PATH más corto <strong>no significa el camino físicamente más corto ni el más rápido</strong>.</li>
 </ul>
 <p>De hecho, un AS puede hacer <strong>AS-PATH prepending</strong>: repetir su propio ASN varias veces para que su ruta <strong>parezca más larga</strong> y así <strong>desalentar</strong> el tráfico entrante por ese enlace. Es ingeniería de tráfico hecha "mintiendo" sobre la métrica.</p>
@@ -1254,7 +1254,7 @@ export const SECTIONS: Section[] = [
 <p>Cada mensaje lleva un <strong>tipo</strong> y un <strong>código</strong>, y (clave) <strong>una copia del header IP y los primeros 8 bytes del datagrama que causó el error</strong>, para que el emisor pueda identificar <em>de qué</em> paquete le están hablando.</p>
 <h4>Los mensajes que hay que saber</h4>
 <ul>
-<li><strong>Echo request / reply</strong> (tipos <strong>8 / 0</strong>): son <code>ping</code>. Es el único par que <strong>no reporta un error</strong>: sirve para probar alcanzabilidad y medir RTT.</li>
+<li><strong>Echo request / reply</strong> (tipos <strong>8 / 0</strong>): son <code>ping</code>. Es el par más conocido de los que <strong>no reportan un error</strong>: sirve para probar alcanzabilidad y medir RTT.</li>
 <li><strong>Destination Unreachable</strong> (tipo <strong>3</strong>), con distintos <em>códigos</em>: red inalcanzable, host inalcanzable, protocolo inalcanzable y <strong>puerto inalcanzable</strong>. Este último lo genera <strong>el host destino</strong> cuando llega un <strong>UDP a un puerto sin proceso escuchando</strong>: es exactamente lo que aprovecha traceroute para saber que llegó al final.</li>
 <li><strong>Time Exceeded</strong> (tipo <strong>11</strong>): lo manda un <strong>router</strong> cuando el <strong>TTL llega a 0</strong>. Es la base de traceroute.</li>
 </ul>
@@ -1287,7 +1287,7 @@ export const SECTIONS: Section[] = [
 <li>El controlador manda <strong>flow-mods</strong> a los switches afectados.</li>
 </ol>
 <p>Lo que en el modelo tradicional requiere que <strong>mil routers floodeen LSAs y negocien</strong> hasta converger, acá lo hace <strong>un programa que ya tiene toda la información</strong>.</p>
-<span class="tip">La conexión con el resto del capítulo: SDN es la <strong>separación data plane / control plane llevada al extremo</strong>. El "procesador de ruteo" que veíamos <em>adentro</em> del router se saca <strong>afuera del equipo</strong>. Y el <strong>generalized forwarding</strong> (match + action) es justamente el modelo de datos que hace posible que la misma caja sea router, switch, firewall o NAT según las reglas que le instalen.</span>
+<span class="tip">La conexión con el resto del capítulo: SDN es la <strong>separación data plane / control plane llevada al extremo</strong>. El cálculo de rutas que hacía el procesador de ruteo <em>adentro</em> del router se muda <strong>afuera del equipo</strong>, al controlador. Y el <strong>generalized forwarding</strong> (match + action) es justamente el modelo de datos que hace posible que la misma caja sea router, switch, firewall o NAT según las reglas que le instalen.</span>
 <p><strong>En la práctica (TP2)</strong>: <strong>mininet</strong> emula una red completa (hosts, switches OpenFlow y enlaces) dentro de una sola máquina, y <strong>POX</strong> es un controlador SDN escrito en Python. Con los dos se programa en una tarde lo que en una red real llevaría hardware: el controlador recibe los <em>packet-in</em> de los switches emulados e instala reglas con <em>flow-mod</em>, exactamente el ciclo del diagrama.</p>
 <p><strong>Controladores</strong> reales: <strong>OpenDaylight</strong> y <strong>ONOS</strong>. <strong>Las tensiones</strong>, que conviene mencionar: el controlador es un <strong>punto crítico</strong> (hay que replicarlo, y ahí aparecen los problemas de consistencia entre réplicas), la <strong>latencia del lazo</strong> switch↔controlador importa (por eso lo que se puede se resuelve con reglas preinstaladas y no consultando cada vez), y a mayor escala hay que <strong>federar varios controladores</strong>. Con lo que reaparece, en otro nivel, el problema distribuido que se quería evitar.</p>`,
       },
@@ -2111,7 +2111,7 @@ export const SECTIONS: Section[] = [
 <li><strong>5. TCP</strong> (transporte): three-way handshake, luego confiabilidad + congestión.</li>
 <li><strong>6. TLS</strong> (si es HTTPS): certificado → CA raíz, PMS → claves de sesión.</li>
 <li><strong>7. HTTP</strong>: GET → 200 OK, y el browser renderiza.</li>
-<li><strong>En cada router</strong>: LPM, TTL−1 (ICMP si muere), MACs reescritas. La IP nunca cambia. Rutas pre-armadas por OSPF (intra) y BGP (inter).</li>
+<li><strong>En cada router</strong>: LPM, TTL−1 (ICMP si muere), MACs reescritas. La IP no cambia, salvo en el NAT de tu casa. Rutas pre-armadas por OSPF (intra) y BGP (inter).</li>
 </ul>
 <span class="tip">Si contás esto de corrido y con seguridad, demostrás que entendés cómo encaja TODO: exactamente lo que un oral integrador busca.</span>`,
       },
@@ -2210,7 +2210,7 @@ export const SECTIONS: Section[] = [
 <li>DOCSIS mezcla FDM + reserva + contención.</li>
 <li>MAC 48 bits, plana. <strong>IP = postal / MAC = DNI</strong>.</li>
 <li>ARP: IP→MAC en la MISMA subred; para salir → MAC del <strong>gateway</strong>.</li>
-<li><strong>La IP no cambia; la MAC se reescribe en cada enlace.</strong></li>
+<li><strong>La IP no cambia (salvo NAT); la MAC se reescribe en cada enlace.</strong></li>
 <li>Switch: self-learning (aprende de la MAC <strong>origen</strong>), 3 casos: reenvía / <strong>descarta</strong> (misma interfaz) / <strong>floodea</strong> (no está). NO aísla broadcast (router sí). En capa 2 <strong>no hay TTL</strong> → por eso hace falta Spanning Tree.</li>
 <li>Ethernet: payload <strong>46–1500</strong> (el mínimo existe para que CSMA/CD llegue a detectar la colisión; el máximo es el MTU). Servicio <strong>no confiable y sin conexión</strong>. Con switches full-duplex <strong>ya no hay colisiones ni CSMA/CD</strong>.</li>
 <li>VLAN: 802.1Q, ID 12 bits (4094), tag de 4 B → trama máx 1522. Cruzar VLANs <strong>requiere rutear</strong>. MPLS: label 20 bits, "capa 2.5", TE + VPN + fast reroute.</li>

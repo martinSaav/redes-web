@@ -48,7 +48,6 @@ const ES = {
   probe: 'sonda 1B',
   data: 'datos',
   receiver: 'Receptor',
-  legRead: 'leído por la app',
   legData: 'en buffer (sin leer)',
   legFree: 'libre = rwnd',
   appReading: 'app leyendo lento',
@@ -96,7 +95,6 @@ const EN: typeof ES = {
   probe: '1B probe',
   data: 'data',
   receiver: 'Receiver',
-  legRead: 'read by the app',
   legData: 'in buffer (unread)',
   legFree: 'free = rwnd',
   appReading: 'app reading slowly',
@@ -147,7 +145,7 @@ type Text = typeof ES;
           </button>
           <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">{{ dec(s) }}×</button>
             }
           </div>
         </div>
@@ -186,7 +184,7 @@ type Text = typeof ES;
         <div class="channel">
           @for (f of flights(); track f.id) {
             <div class="flight" [class.ack]="f.kind === 'ack'" [class.probe]="f.probe"
-                 [style.left.%]="flightX(f)" [style.top.px]="flightY(f)">
+                 [style.left]="'clamp(56px, ' + flightX(f) + '%, 100% - 56px)'" [style.top.px]="flightY(f)">
               {{ f.kind === 'data' ? (f.probe ? t().probe : t().data + ' ' + f.bytes) : 'ACK · rwnd=' + f.ackRwnd }}
             </div>
           }
@@ -201,7 +199,6 @@ type Text = typeof ES;
             }
           </div>
           <div class="legend">
-            <span class="chip ok">{{ t().legRead }}</span>
             <span class="chip want">{{ t().legData }}</span>
             <span class="chip">{{ t().legFree }}</span>
           </div>
@@ -243,13 +240,16 @@ type Text = typeof ES;
     .buffer { display: flex; gap: 3px; flex-wrap: wrap; background: var(--w-card); border: 1.5px solid var(--w-line); border-radius: 8px; padding: 6px; }
     .bcell { width: 16px; height: 22px; border-radius: 3px; background: var(--w-stage); border: 1px solid var(--w-line); transition: background 0.3s, border-color 0.3s; }
     .bcell.data { background: var(--st-wait); border-color: var(--st-wait-fg); }
-    .bcell.read { background: var(--st-ok-bg); border-color: var(--st-ok); }
     .bcell.free { background: var(--w-stage); border-color: var(--w-line); }
     .legend { flex-direction: column; align-items: flex-start; }
     .apptag { font-size: 0.66rem; color: var(--st-idle); text-align: center; margin-top: auto; }
 
 
-    @media (max-width: 720px) { .board { flex-direction: column; align-items: center; } .channel { width: 100%; } }
+    @media (max-width: 720px) {
+      .board { flex-direction: column; align-items: center; }
+      .channel { flex: none; width: 100%; }
+      .metric { flex: 1; }
+    }
   `,
 })
 export class FlowctlDetail implements OnDestroy {
@@ -310,6 +310,9 @@ export class FlowctlDetail implements OnDestroy {
     return out;
   });
 
+  dec(n: number): string {
+    return String(n).replace('.', this.t().decimal);
+  }
   flightX(f: Flight): number {
     return f.kind === 'data' ? 5 + this.ease(f.p) * 90 : 95 - this.ease(f.p) * 90;
   }
@@ -376,7 +379,7 @@ export class FlowctlDetail implements OnDestroy {
 
   private readonly tick = (now: number): void => {
     if (!this.loopOn) return;
-    const dt = Math.min(now - this.lastTs, 100) * this.speed();
+    const dt = Math.max(0, Math.min(now - this.lastTs, 100)) * this.speed();
     this.lastTs = now;
 
     // avanzar vuelos
@@ -494,7 +497,7 @@ export class FlowctlDetail implements OnDestroy {
   }
 
   private logEv(e: (t: Text) => string): void {
-    this.events.update((l) => [...l.slice(-199), e]);
+    this.events.update((l) => [...l, e]);
   }
 
   ngOnDestroy(): void {

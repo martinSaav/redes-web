@@ -165,6 +165,9 @@ const CUMULATIVE: Step[] = [
   },
 ];
 
+/** the ACK of seq 92 stops its timer, and the one of the next segment starts */
+const T92: Bracket = { y0: 30, y1: 132, label: 'timeout seq 92', tone: 'stop' };
+
 const FAST: Step[] = [
   {
     state: { sendBase: '92', nextSeq: '92', timer: 'apagado', timeout: '0,75 s', dup: 0 },
@@ -178,13 +181,13 @@ const FAST: Step[] = [
       { from: 'A', y0: 66, y1: 114, label: 'seq=135, 6 B', kind: 'data' },
       { from: 'A', y0: 78, y1: 126, label: 'seq=141, 16 B', kind: 'data' },
     ],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
-    state: { sendBase: '92', nextSeq: '157', timer: 'corriendo', timeout: '0,75 s', dup: 0 },
+    brackets: [{ y0: 30, y1: 218, label: 'timeout seq 92', tone: 'run' }],
+    state: { sendBase: '92', nextSeq: '157', timer: 'corriendo (seq 92)', timeout: '0,75 s', dup: 0 },
     msg: 'A manda <strong>cinco segmentos seguidos</strong> (pipelining). El segundo, <strong>seq=100</strong>, <strong>se pierde</strong>.',
   },
   {
     add: [{ from: 'B', y0: 80, y1: 132, label: 'ack=100', kind: 'ack' }],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
+    brackets: [T92, { y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
     marks: [{ side: 'B', y: 78, text: 'recibe 92', tone: 'good' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 0 },
     row: 0,
@@ -196,7 +199,7 @@ const FAST: Step[] = [
       { from: 'B', y0: 116, y1: 168, label: 'ack=100', kind: 'ack' },
       { from: 'B', y0: 128, y1: 180, label: 'ack=100', kind: 'ack' },
     ],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
+    brackets: [T92, { y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
     marks: [{ side: 'B', y: 114, text: 'hueco: falta el 100', tone: 'bad' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 3 },
     row: 2,
@@ -204,14 +207,14 @@ const FAST: Step[] = [
   },
   {
     add: [{ from: 'A', y0: 184, y1: 238, label: 'seq=100, 20 B', kind: 'retx' }],
-    brackets: [{ y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
+    brackets: [T92, { y0: 132, y1: 320, label: 'timeout seq 100', tone: 'run' }],
     marks: [{ side: 'A', y: 184, text: 'fast retransmit', tone: 'bad' }],
     state: { sendBase: '100', nextSeq: '157', timer: 'corriendo (seq 100)', timeout: '0,75 s', dup: 3 },
     msg: 'Con el <strong>tercer ACK duplicado</strong>, A <strong>retransmite seq=100 de inmediato</strong>: mirá el corchete: el timeout todavía está lejísimos. ¿Por qué 3 y no 1? Porque un duplicado suelto puede ser solo un <strong>reordenamiento</strong>.',
   },
   {
     add: [{ from: 'B', y0: 242, y1: 294, label: 'ack=157', kind: 'ack' }],
-    brackets: [{ y0: 132, y1: 294, label: 'timeout seq 100', tone: 'stop' }],
+    brackets: [T92, { y0: 132, y1: 294, label: 'timeout seq 100', tone: 'stop' }],
     marks: [
       { side: 'B', y: 238, text: 'tapa el hueco', tone: 'good' },
       { side: 'A', y: 294, text: 'SendBase = 157', tone: 'good' },
@@ -352,7 +355,7 @@ const EN: typeof ES = {
 
       <div class="board">
         <div class="seq">
-          <svg viewBox="0 0 460 340" preserveAspectRatio="xMidYMid meet">
+          <svg viewBox="20 0 425 340" preserveAspectRatio="xMidYMid meet">
             <defs>
               @for (k of kinds; track k) {
                 <marker [attr.id]="'ah-' + k + '-' + uid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -378,7 +381,7 @@ const EN: typeof ES = {
             }
 
             @for (l of lines(); track $index) {
-              <g [attr.class]="'msg ' + l.kind" [class.lostm]="l.lost">
+              <g [class]="'msg ' + l.kind" [class.lostm]="l.lost && l.done">
                 <line [attr.x1]="l.x0" [attr.y1]="l.y0" [attr.x2]="l.ex" [attr.y2]="l.ey"
                       [attr.marker-end]="l.lost || !l.done ? null : 'url(#ah-' + l.kind + '-' + uid + ')'" />
                 @if (l.showLabel) {
@@ -386,7 +389,8 @@ const EN: typeof ES = {
                 }
                 @if (l.lost && l.done) {
                   <path [attr.d]="cross(l.ex, l.ey)" class="x" />
-                  <text [attr.x]="l.ex" [attr.y]="l.ey + 15" class="xl">{{ t().loss }}</text>
+                  <text class="xl" [attr.transform]="'translate(' + l.ex + ',' + l.ey + ') rotate(' + l.ang + ')'"
+                        [attr.x]="l.ex > l.x0 ? 9 : -9" y="3" [style.text-anchor]="l.ex > l.x0 ? 'start' : 'end'">{{ t().loss }}</text>
                 }
               </g>
             }
@@ -438,10 +442,10 @@ const EN: typeof ES = {
     /* segments in flight are active (a retransmission too); ACKs report back (ok); a lost one is red */
     .msg.data line, .msg.retx line { stroke: var(--st-act); } .msg.data text, .msg.retx text { fill: var(--st-act-fg); }
     .msg.ack line { stroke: var(--st-ok); } .msg.ack text { fill: var(--st-ok-fg); }
-    .msg.lostm line { stroke: var(--st-dead); stroke-dasharray: 4 3; }
+    .msg.lostm line { stroke: var(--st-dead); stroke-dasharray: 4 3; } .msg.lostm text { fill: var(--st-dead-fg); }
     .ah.data, .ah.retx { fill: var(--st-act); } .ah.ack { fill: var(--st-ok); }
     .x { stroke: var(--st-dead); stroke-width: 2.5; stroke-linecap: round; }
-    .xl { fill: var(--st-dead-fg); font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
+    .msg .xl { font-size: 8.5px; }
 
     .br line { stroke-width: 1.4; }
     .br text { font-size: 8.5px; text-anchor: middle; font-family: Consolas, monospace; }
@@ -462,7 +466,13 @@ const EN: typeof ES = {
     .tr.on { opacity: 1; border-color: var(--st-act); background: var(--st-act-bg); }
     .ev { color: var(--text); } .ac { color: var(--text-dim); }
 
-    @media (max-width: 820px) { .board { flex-direction: column; } .side { width: 100%; } }
+    @media (max-width: 820px) { .board { flex-direction: column; align-items: stretch; } .side { width: 100%; } }
+    @media (max-width: 640px) {
+      .seq { padding: 4px 0; }
+      .host { font-size: 14px; } .time { font-size: 11px; }
+      .msg text { font-size: 11px; }
+      .br text, .mk { font-size: 10.5px; }
+    }
   `,
 })
 export class TcpscenDetail extends SteppedAnim implements OnDestroy {
@@ -559,7 +569,7 @@ export class TcpscenDetail extends SteppedAnim implements OnDestroy {
           ang,
           lx: x0 + (x1 - x0) * at,
           ly: m.y0 + (m.y1 - m.y0) * at,
-          showLabel: t > at * frac,
+          showLabel: t > at / frac,
         });
       }
     }

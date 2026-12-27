@@ -8,6 +8,7 @@ import {
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { Icon } from '../kit/icon';
+import { injectNarrow } from '../kit/narrow';
 
 interface SeqMsg {
   from: 'c' | 's';
@@ -17,6 +18,8 @@ interface SeqMsg {
   /** an ACK reports back (ok); every other segment is in flight (active) */
   ack?: boolean;
   lost?: boolean;
+  /** where its label goes along the arrow, when the middle is taken by the next one's */
+  at?: number;
 }
 interface SeqState {
   side: 'c' | 's';
@@ -32,10 +35,10 @@ const MSGS: SeqMsg[] = [
   { from: 'c', t0: 500, t1: 2000, label: 'SYN · seq=100' },
   { from: 's', t0: 2600, t1: 4100, label: 'SYN-ACK · seq=300, ack=101' },
   { from: 'c', t0: 4700, t1: 6200, label: 'ACK · ack=301', ack: true },
-  { from: 'c', t0: 7000, t1: 8500, label: 'DATA · seq=101 · 500 B' },
-  { from: 'c', t0: 7700, t1: 9200, label: 'DATA · seq=601 · 500 B' },
-  { from: 's', t0: 9100, t1: 10600, label: 'ACK · ack=601', ack: true },
-  { from: 's', t0: 9800, t1: 11300, label: 'ACK · ack=1101', ack: true },
+  { from: 'c', t0: 7000, t1: 8500, label: 'DATA · seq=101 · 500 B', at: 0.36 },
+  { from: 'c', t0: 7700, t1: 9200, label: 'DATA · seq=601 · 500 B', at: 0.64 },
+  { from: 's', t0: 9100, t1: 10600, label: 'ACK · ack=601', ack: true, at: 0.36 },
+  { from: 's', t0: 9800, t1: 11300, label: 'ACK · ack=1101', ack: true, at: 0.64 },
   { from: 'c', t0: 12200, t1: 13700, label: 'DATA · seq=1101 · 500 B', lost: true },
   { from: 'c', t0: 17200, t1: 18700, label: 'DATA · seq=1101 ↻ retransmisión' },
   { from: 's', t0: 19200, t1: 20700, label: 'ACK · ack=1601', ack: true },
@@ -80,8 +83,6 @@ const ANNS: SeqAnn[] = [
 const T_END = 31200;
 const Y_TOP = 100;
 const Y_BOT = 770;
-const XC = 215;
-const XS = 565;
 
 const ES = {
   ...COMMON_ES,
@@ -154,7 +155,7 @@ const EN: typeof ES = {
           </button>
           <div class="seg" role="group" [attr.aria-label]="t().speed">
             @for (s of speedOptions; track s) {
-              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="setSpeed(s)">{{ s }}×</button>
+              <button type="button" [class.on]="speed() === s" [attr.aria-pressed]="speed() === s" (click)="setSpeed(s)">{{ dec(s) }}×</button>
             }
           </div>
         </div>
@@ -168,23 +169,23 @@ const EN: typeof ES = {
         }
       </div>
 
-      <svg viewBox="0 0 780 810" preserveAspectRatio="xMidYMid meet">
+      <svg [attr.viewBox]="'0 0 ' + (narrow() ? 410 : 780) + ' 810'" preserveAspectRatio="xMidYMid meet">
         <!-- cabeceras -->
-        <rect [attr.x]="xc - 70" y="18" width="140" height="40" rx="9" class="host" />
-        <text [attr.x]="xc" y="43" text-anchor="middle" class="hname">{{ t().client }}</text>
-        <rect [attr.x]="xs - 70" y="18" width="140" height="40" rx="9" class="host" />
-        <text [attr.x]="xs" y="43" text-anchor="middle" class="hname">{{ t().server }}</text>
+        <rect [attr.x]="xc() - 70" y="18" width="140" height="40" rx="9" class="host" />
+        <text [attr.x]="xc()" y="43" text-anchor="middle" class="hname">{{ t().client }}</text>
+        <rect [attr.x]="xs() - 70" y="18" width="140" height="40" rx="9" class="host" />
+        <text [attr.x]="xs()" y="43" text-anchor="middle" class="hname">{{ t().server }}</text>
 
         <!-- badges de estado actual -->
-        <rect [attr.x]="xc - 66" y="64" width="132" height="22" rx="11" class="badge" />
-        <text [attr.x]="xc" y="79" text-anchor="middle" class="btext">{{ stateOf('c') }}</text>
-        <rect [attr.x]="xs - 66" y="64" width="132" height="22" rx="11" class="badge" />
-        <text [attr.x]="xs" y="79" text-anchor="middle" class="btext">{{ stateOf('s') }}</text>
+        <rect [attr.x]="xc() - 66" y="64" width="132" height="22" rx="11" class="badge" />
+        <text [attr.x]="xc()" y="79" text-anchor="middle" class="btext">{{ stateOf('c') }}</text>
+        <rect [attr.x]="xs() - 66" y="64" width="132" height="22" rx="11" class="badge" />
+        <text [attr.x]="xs()" y="79" text-anchor="middle" class="btext">{{ stateOf('s') }}</text>
 
         <!-- líneas de vida -->
-        <line [attr.x1]="xc" [attr.y1]="yTop - 6" [attr.x2]="xc" [attr.y2]="timeY()" class="life" />
-        <line [attr.x1]="xs" [attr.y1]="yTop - 6" [attr.x2]="xs" [attr.y2]="timeY()" class="life" />
-        <text x="30" y="98" class="tlab">{{ t().time }}</text>
+        <line [attr.x1]="xc()" [attr.y1]="yTop - 6" [attr.x2]="xc()" [attr.y2]="timeY()" class="life" />
+        <line [attr.x1]="xs()" [attr.y1]="yTop - 6" [attr.x2]="xs()" [attr.y2]="timeY()" class="life" />
+        <text [attr.x]="narrow() ? 6 : 30" y="98" class="tlab">{{ t().time }}</text>
 
         <!-- cambios de estado sobre las líneas de vida -->
         @for (st of visibleStates(); track st.t + st.side) {
@@ -202,12 +203,12 @@ const EN: typeof ES = {
         <!-- barra de timer RTO -->
         @if (timerVisible()) {
           <g>
-            <rect [attr.x]="xc - 96" [attr.y]="timerY0" width="10" [attr.height]="timerH" rx="4"
+            <rect [attr.x]="timerX()" [attr.y]="timerY0" width="10" [attr.height]="timerH" rx="4"
                   class="tbox" />
-            <rect [attr.x]="xc - 96" [attr.y]="timerY0" width="10" [attr.height]="timerFillH()" rx="4" class="tfill" />
-            <text [attr.x]="xc - 91" [attr.y]="timerY0 - 8" text-anchor="middle" class="tname">RTO</text>
+            <rect [attr.x]="timerX()" [attr.y]="timerY0" width="10" [attr.height]="timerFillH()" rx="4" class="tfill" />
+            <text [attr.x]="timerX() + 5" [attr.y]="timerY0 - 8" text-anchor="middle" class="tname">RTO</text>
             @if (timerExpired()) {
-              <text [attr.x]="xc - 91" [attr.y]="timerY0 + timerH + 20" text-anchor="middle" class="tout">TIMEOUT</text>
+              <text [attr.x]="timerX() + 5" [attr.y]="timerY0 + timerH + 20" text-anchor="middle" class="tout">TIMEOUT</text>
             }
           </g>
         }
@@ -264,8 +265,11 @@ const EN: typeof ES = {
 })
 export class TcpSeq implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly xc = XC;
-  readonly xs = XS;
+  readonly narrow = injectNarrow();
+  /** the two lifelines: on a phone, only as far apart as the labels need */
+  readonly xc = computed(() => (this.narrow() ? 95 : 215));
+  readonly xs = computed(() => (this.narrow() ? 325 : 565));
+  readonly timerX = computed(() => this.xc() - (this.narrow() ? 45 : 96));
   readonly yTop = Y_TOP;
   readonly speedOptions = [0.5, 1, 1.5, 2];
 
@@ -305,6 +309,9 @@ export class TcpSeq implements OnDestroy {
     return this.tMs() >= this.timerT1;
   }
 
+  dec(n: number): string {
+    return String(n).replace('.', this.t().decimal);
+  }
   private yOf(t: number): number {
     return Y_TOP + ((Y_BOT - Y_TOP) * t) / T_END;
   }
@@ -331,7 +338,7 @@ export class TcpSeq implements OnDestroy {
     const t = this.tMs();
     return STATES.filter((s) => s.t > 0 && s.t <= t).map((s) => ({
       ...s,
-      x: s.side === 'c' ? XC : XS,
+      x: s.side === 'c' ? this.xc() : this.xs(),
       y: this.yOf(s.t),
     }));
   });
@@ -339,11 +346,13 @@ export class TcpSeq implements OnDestroy {
   readonly visibleMsgs = computed(() => {
     const t = this.tMs();
     const retx = this.t().retx;
+    const xc = this.xc();
+    const xs = this.xs();
     return MSGS.filter((m) => t >= m.t0).map((m, idx) => {
       const rawP = Math.min((t - m.t0) / (m.t1 - m.t0), 1);
       const p = m.lost ? Math.min(rawP, 0.62) : rawP;
-      const x0 = m.from === 'c' ? XC : XS;
-      const x1 = m.from === 'c' ? XS : XC;
+      const x0 = m.from === 'c' ? xc : xs;
+      const x1 = m.from === 'c' ? xs : xc;
       const y0 = this.yOf(m.t0);
       const y1 = this.yOf(m.t1);
       const xTip = x0 + (x1 - x0) * p;
@@ -357,8 +366,9 @@ export class TcpSeq implements OnDestroy {
         `${xTip - hl * Math.cos(ang + 0.44)},${yTip - hl * Math.sin(ang + 0.44)}`,
       ].join(' ');
       const label = m.label.replace('retransmisión', retx);
-      const labelX = (x0 + x1) / 2;
-      const labelY = (y0 + y1) / 2 - 9;
+      const at = m.at ?? 0.5;
+      const labelX = x0 + (x1 - x0) * at;
+      const labelY = y0 + (y1 - y0) * at - 9;
       return {
         key: idx,
         color: m.lost && rawP >= 0.62 ? 'var(--st-dead)' : m.ack ? 'var(--st-ok)' : 'var(--st-act)',
@@ -429,7 +439,7 @@ export class TcpSeq implements OnDestroy {
 
   private readonly tick = (now: number): void => {
     if (!this.playing()) return;
-    const dt = Math.min(now - this.lastTs, 100) * this.speed();
+    const dt = Math.max(0, Math.min(now - this.lastTs, 100)) * this.speed();
     this.lastTs = now;
     const nt = this.tMs() + dt;
     if (nt >= T_END) {

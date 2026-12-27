@@ -8,6 +8,7 @@ import {
 import { injectText } from '../i18n';
 import { COMMON_EN, COMMON_ES } from './kit/text';
 import { Icon } from './kit/icon';
+import { injectNarrow } from './kit/narrow';
 
 interface CwndPoint {
   /** what gave the loss away: Tahoe goes to 1 with both, so cwnd alone doesn't tell */
@@ -19,11 +20,11 @@ interface CwndPoint {
 }
 
 const RENO: CwndPoint[] = [
-  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'Slow start: cwnd arranca en 1 MSS y se DUPLICA cada RTT.' },
+  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'cwnd arranca en 1 MSS.' },
   { cwnd: 2, ssthresh: 16, phase: 'ss' },
   { cwnd: 4, ssthresh: 16, phase: 'ss' },
   { cwnd: 8, ssthresh: 16, phase: 'ss' },
-  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): pasa a congestion avoidance → +1 MSS por RTT (lineal).' },
+  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): deja de duplicarse.' },
   { cwnd: 17, ssthresh: 16, phase: 'ca' },
   { cwnd: 18, ssthresh: 16, phase: 'ca' },
   { cwnd: 19, ssthresh: 16, phase: 'ca' },
@@ -42,11 +43,11 @@ const RENO: CwndPoint[] = [
 ];
 
 const TAHOE: CwndPoint[] = [
-  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'Slow start: cwnd arranca en 1 MSS y se DUPLICA cada RTT.' },
+  { cwnd: 1, ssthresh: 16, phase: 'ss', event: 'cwnd arranca en 1 MSS.' },
   { cwnd: 2, ssthresh: 16, phase: 'ss' },
   { cwnd: 4, ssthresh: 16, phase: 'ss' },
   { cwnd: 8, ssthresh: 16, phase: 'ss' },
-  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): pasa a congestion avoidance → +1 MSS por RTT (lineal).' },
+  { cwnd: 16, ssthresh: 16, phase: 'ca', event: 'Llegó a ssthresh (16): deja de duplicarse.' },
   { cwnd: 17, ssthresh: 16, phase: 'ca' },
   { cwnd: 18, ssthresh: 16, phase: 'ca' },
   { cwnd: 19, ssthresh: 16, phase: 'ca' },
@@ -64,7 +65,6 @@ const TAHOE: CwndPoint[] = [
   { cwnd: 2, ssthresh: 7, phase: 'ss' },
 ];
 
-const W = 560;
 const H = 320;
 const PAD = { l: 44, r: 40, t: 16, b: 38 };
 const MAX_Y = 22;
@@ -111,8 +111,8 @@ const ES = {
   phaseDrop: '<strong>Reacción a la pérdida</strong>: baja ssthresh (÷2).',
 };
 
-const SS_START = 'Slow start: cwnd starts at 1 MSS and DOUBLES every RTT.';
-const TO_CA = 'Reached ssthresh (16): switches to congestion avoidance → +1 MSS per RTT (linear).';
+const SS_START = 'cwnd starts at 1 MSS.';
+const TO_CA = 'Reached ssthresh (16): it stops doubling.';
 
 const EN: typeof ES = {
   ...COMMON_EN,
@@ -197,16 +197,16 @@ const EN: typeof ES = {
       </div>
 
       <div class="board">
-        <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" preserveAspectRatio="xMidYMid meet">
+        <svg [attr.viewBox]="'0 0 ' + w() + ' ' + h" preserveAspectRatio="xMidYMid meet">
           <!-- grilla + ejes -->
           @for (g of yTicks; track g) {
-            <line [attr.x1]="padL" [attr.y1]="yPos(g)" [attr.x2]="w - padR" [attr.y2]="yPos(g)"
+            <line [attr.x1]="padL" [attr.y1]="yPos(g)" [attr.x2]="w() - padR" [attr.y2]="yPos(g)"
                   class="grid" />
             <text [attr.x]="padL - 8" [attr.y]="yPos(g) + 4" text-anchor="end" class="tick">{{ g }}</text>
           }
-          <line [attr.x1]="padL" [attr.y1]="yPos(0)" [attr.x2]="w - padR" [attr.y2]="yPos(0)" class="axis" />
+          <line [attr.x1]="padL" [attr.y1]="yPos(0)" [attr.x2]="w() - padR" [attr.y2]="yPos(0)" class="axis" />
           <line [attr.x1]="padL" [attr.y1]="padT" [attr.x2]="padL" [attr.y2]="yPos(0)" class="axis" />
-          <text [attr.x]="(w - padR + padL) / 2" [attr.y]="h - 6" text-anchor="middle" class="axl">
+          <text [attr.x]="(w() - padR + padL) / 2" [attr.y]="h - 6" text-anchor="middle" class="axl">
             {{ t().xAxis }}
           </text>
           <text [attr.x]="12" [attr.y]="(padT + yPos(0)) / 2" text-anchor="middle" class="axl"
@@ -217,7 +217,7 @@ const EN: typeof ES = {
             <polyline [attr.points]="ssthreshPath()" class="ssline" />
           }
           @if (curPoint(); as c) {
-            <text [attr.x]="w - padR + 3" [attr.y]="yPos(c.ssthresh) + 3" class="sslab">ssth {{ c.ssthresh }}</text>
+            <text [attr.x]="w() - padR + 3" [attr.y]="yPos(c.ssthresh) + 3" class="sslab">ssth {{ c.ssthresh }}</text>
           }
 
           <!-- segmentos de cwnd -->
@@ -249,11 +249,13 @@ const EN: typeof ES = {
             <div class="growth" [class]="growthKind()">
               <div class="ghead">{{ growthHead() }}</div>
               <div class="grule">{{ growthRule() }}</div>
-              <div class="gstep">
-                <span class="gfrom">{{ prevCwnd() }}</span>
-                <span class="gop" [class]="growthKind()">{{ growthOp() }}</span>
-                <span class="gto">{{ c.cwnd }}</span>
-              </div>
+              @if (prevCwnd(); as prev) {
+                <div class="gstep">
+                  <span class="gfrom">{{ prev }}</span>
+                  <span class="gop" [class]="growthKind()">{{ growthOp() }}</span>
+                  <span class="gto">{{ c.cwnd }}</span>
+                </div>
+              }
               <div class="gnote">{{ growthNote() }}</div>
             </div>
           } @else {
@@ -332,7 +334,8 @@ const EN: typeof ES = {
 })
 export class CwndChart implements OnDestroy {
   readonly t = injectText(ES, EN);
-  readonly w = W;
+  private readonly narrow = injectNarrow();
+  readonly w = computed(() => (this.narrow() ? 370 : 560));
   readonly h = H;
   readonly padL = PAD.l;
   readonly padR = PAD.r;
@@ -359,9 +362,9 @@ export class CwndChart implements OnDestroy {
     return data[i];
   });
   private readonly curIdx = computed(() => Math.min(this.revealed(), this.data().length) - 1);
-  prevCwnd(): number | string {
+  prevCwnd(): number | null {
     const i = this.curIdx();
-    return i > 0 ? this.data()[i - 1].cwnd : '·';
+    return i > 0 ? this.data()[i - 1].cwnd : null;
   }
 
   /** clasifica el salto que TERMINA en el punto i según la máquina de estados de TCP.
@@ -434,14 +437,14 @@ export class CwndChart implements OnDestroy {
     let lastEvent = '';
     for (let i = 0; i < n && i < this.data().length; i++) if (evs[i]) lastEvent = evs[i];
     if (this.done()) return t.done[this.variant()];
-    const k = this.growthKind();
-    const phase = k === 'ss' ? t.phaseSs : k === 'ca' ? t.phaseCa : t.phaseDrop;
-    return lastEvent ? lastEvent + ': ' + phase : phase;
+    // the phase it is in from here on, not the one of the jump that brought it here
+    const phase = { ss: t.phaseSs, ca: t.phaseCa, fr: t.phaseDrop }[this.curPoint()!.phase];
+    return lastEvent ? lastEvent + ' ' + phase : phase;
   });
 
   xPos(i: number): number {
     const n = this.data().length - 1;
-    return PAD.l + ((W - PAD.l - PAD.r) * i) / n;
+    return PAD.l + ((this.w() - PAD.l - PAD.r) * i) / n;
   }
   yPos(v: number): number {
     return H - PAD.b - ((H - PAD.t - PAD.b) * v) / MAX_Y;

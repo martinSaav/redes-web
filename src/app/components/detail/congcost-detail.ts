@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { injectText } from '../../i18n';
+import { COMMON_EN, COMMON_ES } from '../kit/text';
 
 /* Causas y costos de la congestión (Kurose 8ª ed., §3.6.1, Figs. 3.43–3.48).
    Tres escenarios de complejidad creciente; un slider mueve la carga ofrecida
@@ -40,6 +41,7 @@ const COSTS = [
 ];
 
 const ES = {
+  ...COMMON_ES,
   title: 'Causas y costos de la congestión (§3.6.1)',
   caption: 'Movés la carga ofrecida y ves qué le pasa al throughput: las curvas de las Figs. 3.44, 3.46 y 3.48.',
   mode: 'Escenario',
@@ -73,6 +75,7 @@ const ES = {
 };
 
 const EN: typeof ES = {
+  ...COMMON_EN,
   title: 'Causes and costs of congestion (§3.6.1)',
   caption: 'Move the offered load and see what happens to the throughput: the curves of Figs. 3.44, 3.46 and 3.48.',
   mode: 'Scenario',
@@ -188,7 +191,7 @@ const EN: typeof ES = {
               <div class="ro"><span>{{ t().retx }}</span><b class="bad">{{ pct(1 - y() / x()) }}</b></div>
             }
             @if (sc() === 3) {
-              <div class="ro"><span>{{ t().zone }}</span><b [class.bad]="x() > 0.42">{{ x() < 0.3 ? t().zones[0] : x() < 0.42 ? t().zones[1] : t().zones[2] }}</b></div>
+              <div class="ro"><span>{{ t().zone }}</span><b [class.bad]="x() >= 0.42">{{ x() < 0.3 ? t().zones[0] : x() < 0.42 ? t().zones[1] : t().zones[2] }}</b></div>
             }
           </div>
         </div>
@@ -223,7 +226,7 @@ const EN: typeof ES = {
 
             <!-- punto actual -->
             <line [attr.x1]="sx(x())" [attr.y1]="py" [attr.x2]="sx(x())" [attr.y2]="py + gh" class="cur" />
-            <circle [attr.cx]="sx(x())" [attr.cy]="sy(y())" r="4.5" class="dot" />
+            <circle [attr.cx]="sx(x())" [attr.cy]="sy(y())" r="4.5" class="here" />
           </svg>
           @if (sc() === 1) {
             <div class="legend"><span class="lt"></span> throughput <span class="ld"></span> {{ t().delayLegend }}</div>
@@ -286,7 +289,7 @@ const EN: typeof ES = {
     .curve.dim { opacity: 0.22; }
     .clab { fill: var(--text); font-size: 9px; font-weight: 700; } .clab.dim { opacity: 0.35; }
     .cur { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 2 2; }
-    .dot { fill: var(--text); stroke: var(--w-stage); stroke-width: 1.5; }
+    .here { fill: var(--text); stroke: var(--w-stage); stroke-width: 1.5; }
     .legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.68rem; color: var(--text-dim); margin-top: 4px; }
     .lt, .ld { display: inline-block; width: 14px; height: 3px; border-radius: 2px; } .lt { background: var(--st-act); } .ld { background: var(--st-dead); }
 
@@ -377,7 +380,7 @@ export class CongcostDetail {
   });
 
   fmt(v: number): string {
-    return (v / 1).toFixed(2) + 'R';
+    return v.toFixed(2).replace('.', this.t().decimal) + 'R';
   }
   pct(v: number): string {
     return Math.round(Math.max(0, Math.min(1, v)) * 100) + '%';

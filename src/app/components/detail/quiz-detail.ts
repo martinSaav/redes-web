@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../i18n';
 import { Icon } from '../kit/icon';
@@ -1037,9 +1037,9 @@ function shuffled(n: number): number[] {
       } @else if (finished()) {
         <div class="result">
           <span [class]="'chip ' + resultChip().cls">{{ resultChip().text }}</span>
-          <div class="rscore">{{ score() }} / {{ pool().length }}</div>
+          <div class="rscore" tabindex="-1">{{ score() }} / {{ pool().length }}</div>
           <div class="rmsg">{{ resultMsg() }}</div>
-          <button type="button" class="btn" (click)="restart(); dropSecond($event)"><app-icon name="reset" /> {{ t().retry }}</button>
+          <button type="button" class="btn" (click)="retry(); dropSecond($event)"><app-icon name="reset" /> {{ t().retry }}</button>
         </div>
         @if (missed().length) {
           <div class="missed">
@@ -1064,7 +1064,7 @@ function shuffled(n: number): number[] {
         </div>
 
         <div class="qcard">
-          <div class="qtext">{{ current().q }}</div>
+          <div class="qtext" tabindex="-1">{{ current().q }}</div>
           <div class="opts">
             @for (o of current().options; track $index; let i = $index) {
               <button type="button" class="opt"
@@ -1115,6 +1115,8 @@ function shuffled(n: number): number[] {
 
     .qcard { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 12px; padding: 18px; }
     .qtext { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 16px; line-height: 1.4; }
+    /* they take the focus from the button that brought them */
+    .qtext, .rscore { outline: none; }
     .opts { display: flex; flex-direction: column; gap: 8px; }
     .opt {
       display: flex; align-items: center; gap: 12px; text-align: left;
@@ -1156,6 +1158,8 @@ function shuffled(n: number): number[] {
 })
 export class QuizDetail {
   private readonly i18n = inject(I18n);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   readonly t = computed(() => (this.i18n.lang() === 'en' ? EN : ES));
 
   readonly total = QUESTIONS.length;
@@ -1253,6 +1257,18 @@ export class QuizDetail {
   next(): void {
     this.idx.update((n) => n + 1);
     this.selected.set(null);
+    this.focusNew();
+  }
+
+  retry(): void {
+    this.restart();
+    this.focusNew();
+  }
+
+  /** the button just pressed is gone: the keyboard goes on from the new question, or from the score */
+  private focusNew(): void {
+    const focus = () => this.host.querySelector<HTMLElement>('.qtext, .rscore')?.focus();
+    afterNextRender(focus, { injector: this.injector });
   }
 
   restart(): void {

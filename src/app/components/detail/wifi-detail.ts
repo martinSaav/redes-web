@@ -16,6 +16,8 @@ interface Card {
   to: Pos;
   text: string;
   color?: string;
+  /** how far from its target it ends (px), when two cards go to the same place */
+  dx?: number;
 }
 
 interface WifiStep {
@@ -37,8 +39,8 @@ const STEPS: WifiStep[] = [
   },
   {
     cards: [
-      { from: A, to: AP, text: 'DATA de A' },
-      { from: C, to: AP, text: 'DATA de C' },
+      { from: A, to: AP, text: 'DATA de A', dx: -48 },
+      { from: C, to: AP, text: 'DATA de C', dx: 48 },
     ],
     msg: 'A escucha el canal: libre. C escucha el canal: libre (¡no puede oír a A!). Los dos transmiten <strong>a la vez</strong>…',
   },
@@ -49,6 +51,7 @@ const STEPS: WifiStep[] = [
   {
     cards: [
       { from: A, to: A, text: 'sin ACK → reintento' },
+      { from: C, to: C, text: 'sin ACK → reintento' },
     ], static: true,
     msg: '¿Cómo se enteran de que falló? Por la <strong>ausencia del ACK</strong>: en 802.11 cada trama bien recibida se confirma con un ACK explícito de capa 2. No llegó → asumen colisión → <strong>backoff aleatorio</strong> y reintento. Ahora, la solución elegante:',
   },
@@ -60,7 +63,7 @@ const STEPS: WifiStep[] = [
     cards: [
       { from: AP, to: A, text: 'CTS', color: 'var(--st-ok)' },
       { from: AP, to: C, text: 'CTS (¡C también lo oye!)', color: 'var(--st-wait)' },
-    ],
+    ], nav: true,
     msg: 'El AP responde <strong>CTS</strong> (Clear To Send)… y como el AP SÍ llega a todos, <strong>C también lo escucha</strong>: se entera de que el canal queda reservado aunque jamás haya oído a A.',
   },
   {
@@ -151,7 +154,7 @@ const EN: typeof ES = {
         <div class="rlabel lc">{{ t().rangeC }}</div>
         <div class="gap">{{ t().gap }}</div>
 
-        <div class="node an" [class.nav]="false" [class.active]="activeN(a)" [style.left.%]="a.x" [style.top.%]="a.y">
+        <div class="node an" [class.active]="activeN(a)" [style.left.%]="a.x" [style.top.%]="a.y">
           <strong>{{ t().terminal }} A</strong><small>{{ t().wantsTx }}</small>
         </div>
         <div class="node apn" [class.boom]="boom()" [class.active]="activeN(ap)" [style.left.%]="ap.x" [style.top.%]="ap.y">
@@ -159,14 +162,14 @@ const EN: typeof ES = {
         </div>
         <div class="node cn" [class.active]="activeN(c)" [style.left.%]="c.x" [style.top.%]="c.y">
           <strong>{{ t().terminal }} C</strong><small>{{ t().hidden }}</small>
-          @if (nav()) {
-            <span class="chip want">{{ t().navOn }}</span>
-          }
         </div>
+        @if (nav()) {
+          <span appKeepInside class="chip want nav" [style.left.%]="c.x" [style.top.%]="c.y">{{ t().navOn }}</span>
+        }
 
         @for (card of cards(); track $index) {
           <div appKeepInside class="qcard" [style.left.%]="card.x" [style.top.%]="card.y"
-               [style.border-color]="card.color">
+               [style.margin-left.px]="card.dx" [style.border-color]="card.color">
             {{ card.text }}
           </div>
         }
@@ -188,7 +191,7 @@ const EN: typeof ES = {
     .rlabel { position: absolute; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); }
     .rlabel.la { left: 6%; top: 4%; }
     .rlabel.lc { right: 6%; top: 4%; }
-    .gap { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 0.64rem; color: var(--st-idle); font-style: italic; }
+    .gap { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 0 6px; background: var(--w-stage); font-size: 0.64rem; color: var(--st-idle); font-style: italic; white-space: nowrap; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
@@ -200,10 +203,11 @@ const EN: typeof ES = {
     .node small { font-size: 0.62rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
     .node.boom { border-color: var(--st-dead); background: var(--st-dead-bg); }
-    .node .chip { margin-top: 3px; font-size: 0.56rem; padding: 1px 8px; }
+    .nav { position: absolute; transform: translate(-50%, -50%); margin-top: -44px; z-index: 2; font-size: 0.6rem; padding: 1px 8px; white-space: nowrap; }
 
+    /* it travels below the line, so it doesn't cover the station it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); margin-top: 48px; z-index: 3;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
@@ -237,6 +241,7 @@ export class WifiDetail extends SteppedAnim implements OnDestroy {
       color: c.color ?? 'var(--st-act)',
       x: c.from.x + (c.to.x - c.from.x) * p,
       y: c.from.y + (c.to.y - c.from.y) * p,
+      dx: (c.dx ?? 0) * p,
     }));
   });
 
@@ -246,10 +251,11 @@ export class WifiDetail extends SteppedAnim implements OnDestroy {
     return !!STEPS[i].boom && this.progress() >= 1;
   });
 
+  /** C sets its NAV when the CTS gets to it, and keeps quiet from then on */
   readonly nav = computed(() => {
     const i = this.index();
     if (i < 0 || this.finished()) return false;
-    return !!STEPS[i].nav;
+    return !!STEPS[this.progress() >= 1 ? i : i - 1]?.nav;
   });
 
   activeN(p: Pos): boolean {

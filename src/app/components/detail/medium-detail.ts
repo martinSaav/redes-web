@@ -10,6 +10,9 @@ import { StepFooter } from '../kit/step-footer';
 
 const BITS = '101101001011';
 
+/** share of the step the host takes to move; in the rest the signal travels to its new place */
+const MOVE = 0.45;
+
 interface MedStep {
   rxX: number;      // posición del receptor (%)
   snr: number;      // 0-100 para la barra
@@ -56,7 +59,7 @@ const ES = {
   ber: 'BER (prob. error/bit)',
   received: 'bits recibidos',
   noErrors: 'sin errores',
-  bitErrors: (n: number) => n + ' bit(s) con error → retransmisión',
+  bitErrors: (n: number) => n + ' bits con error → retransmisión',
   echo: 'eco ⟿',
   steps: STEPS.map((s) => s.msg),
   done: '<strong>Resumen del canal hostil</strong>: la SNR manda. Más distancia/obstáculos → menos SNR → el emisor baja a modulación más robusta (menos tasa) y aun así sube la BER. Sumale <strong>multipath</strong> e <strong>interferencia</strong> de otras fuentes y tenés un medio impredecible: por eso WiFi <strong>evita (CA) + ACK</strong> en vez de detectar colisiones (CD).',
@@ -75,7 +78,7 @@ const EN: typeof ES = {
   ber: 'BER (bit error prob.)',
   received: 'received bits',
   noErrors: 'no errors',
-  bitErrors: (n) => n + ' bit(s) in error → retransmission',
+  bitErrors: (n) => n + ' bits in error → retransmission',
   echo: 'echo ⟿',
   steps: [
     'Close to the AP the signal arrives <strong>strong</strong>: <strong>high SNR</strong> (signal ≫ noise). With so much margin, the sender uses a <strong>dense</strong> modulation (64-QAM, many bits per symbol) → <strong>maximum rate</strong> and almost zero errors.',
@@ -128,7 +131,7 @@ const EN: typeof ES = {
 
           <!-- señal viajando -->
           @for (s of signals(); track $index) {
-            <div class="sig" [class.echo]="s.echo" [style.left.%]="s.x" [style.top.%]="s.y" [style.border-color]="s.color">
+            <div class="sig" [class.echo]="s.echo" [style.left.%]="s.x" [style.top.%]="s.y" [style.margin-top.px]="s.dy" [style.border-color]="s.color">
               {{ s.text }}
             </div>
           }
@@ -149,13 +152,11 @@ const EN: typeof ES = {
           <div class="stream">
             <div class="slabel">{{ t().received }}</div>
             <div class="bits">
-              @for (b of bits; track $index; let i = $index) {
-                <span class="bit" [class.err]="cur().err.includes(i)">{{ b }}</span>
+              @for (b of got().bits; track $index) {
+                <span class="bit" [class.err]="b.err">{{ b.v }}</span>
               }
             </div>
-            <div class="snote" [class.bad]="cur().err.length > 0">
-              {{ cur().err.length === 0 ? t().noErrors : t().bitErrors(cur().err.length) }}
-            </div>
+            <div class="snote" [class.bad]="got().errors > 0">{{ got().note }}</div>
           </div>
         </div>
       </div>
@@ -171,7 +172,7 @@ const EN: typeof ES = {
     .reflect { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 
     .wall { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-size: 0.62rem; color: var(--text-dim); background: var(--w-card); border: 1px solid var(--st-idle-line); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 7px 10px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: left 0.2s linear; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 7px 10px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); }
     .node strong { font-size: 0.9rem; color: var(--text); }
     .sig { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.66rem; font-weight: 700; color: var(--text); white-space: nowrap; }
     .sig.echo { opacity: 0.5; border-style: dashed; }
@@ -187,8 +188,8 @@ const EN: typeof ES = {
     .v.bad { color: var(--st-dead-fg); }
     .stream { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; }
     .slabel { font-size: 0.64rem; color: var(--text-dim); margin-bottom: 6px; }
-    .bits { display: flex; gap: 3px; flex-wrap: wrap; }
-    .bit { width: 17px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; transition: background 0.3s, color 0.3s; }
+    .bits { display: flex; gap: 2px; flex-wrap: wrap; }
+    .bit { width: 16px; height: 22px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.8rem; color: var(--text); background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 4px; transition: background 0.3s, color 0.3s; }
     .bit.err { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
     .snote { margin-top: 7px; font-size: 0.64rem; color: var(--st-ok-fg); } .snote.bad { color: var(--st-dead-fg); }
 
@@ -200,38 +201,59 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
   readonly steps = STEPS;
   readonly ap = AP;
   readonly wall = WALL;
-  readonly bits = BITS.split('');
 
   protected stepCount(): number {
     return STEPS.length;
   }
   protected override stepTravel(): number {
-    return 1200;
+    return 2000;
   }
   protected override stepDwell(): number {
-    return 4000;
+    return 3600;
   }
 
-  readonly cur = computed(() => {
+  /** first the host moves to its place (if it has to), then the signal travels to it: 0 to 1 each */
+  private readonly phase = computed(() => {
     const i = this.index();
-    if (i < 0) return STEPS[0];
-    return STEPS[Math.min(i, STEPS.length - 1)];
+    const p = this.progress();
+    if (i <= 0 || STEPS[i].rxX === STEPS[i - 1].rxX) return { move: 1, signal: p };
+    return { move: Math.min(p / MOVE, 1), signal: Math.max(0, (p - MOVE) / (1 - MOVE)) };
+  });
+
+  /** what the host measures where it is */
+  readonly cur = computed(() => {
+    const i = Math.max(0, this.index());
+    return STEPS[this.phase().move >= 1 ? i : i - 1];
+  });
+
+  /** the bits of the last signal that arrived */
+  readonly got = computed(() => {
+    const t = this.t();
+    const i = this.phase().signal >= 1 ? this.index() : this.index() - 1;
+    if (i < 0) return { bits: [...BITS].map(() => ({ v: '·', err: false })), errors: 0, note: '\u00a0' };
+    const { err } = STEPS[i];
+    return {
+      bits: [...BITS].map((b, k) => ({ v: err.includes(k) ? this.flip(b) : b, err: err.includes(k) })),
+      errors: err.length,
+      note: err.length ? t.bitErrors(err.length) : t.noErrors,
+    };
   });
 
   rxX(): number {
     const i = this.index();
     if (i < 0) return STEPS[0].rxX;
-    if (this.finished()) return STEPS[STEPS.length - 1].rxX;
-    const prev = i > 0 ? STEPS[i - 1].rxX : STEPS[0].rxX;
-    const cur = STEPS[i].rxX;
-    return prev + (cur - prev) * this.ease(this.progress());
+    const prev = STEPS[Math.max(0, i - 1)].rxX;
+    return prev + (STEPS[i].rxX - prev) * this.ease(this.phase().move);
   }
 
   multipath(): boolean {
     const i = this.index();
-    if (i < 0) return false;
-    if (this.finished()) return !!STEPS[STEPS.length - 1].multipath;
-    return !!STEPS[i].multipath;
+    return i >= 0 && !!STEPS[i].multipath;
+  }
+
+  /** what the receiver reads when the bit gets corrupted */
+  private flip(bit: string): string {
+    return bit === '1' ? '0' : '1';
   }
 
   snrColor(): string {
@@ -244,28 +266,22 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
 
   readonly signals = computed(() => {
     const i = this.index();
-    if (i < 0 || this.finished()) return [] as { x: number; y: number; text: string; color: string; echo: boolean }[];
+    const { move, signal } = this.phase();
+    // dy (px) keeps the cards off the nodes: the direct signal above the line, the echo below
+    const out: { x: number; y: number; dy: number; text: string; color: string; echo: boolean }[] = [];
+    if (i < 0 || this.finished() || move < 1) return out;
     const st = STEPS[i];
-    const p = this.ease(this.progress());
     const rx = this.rxX();
-    const out = [{
-      x: AP.x + (rx - AP.x) * p, y: AP.y, text: st.rate, color: this.snrColor(), echo: false,
-    }];
+    // the echo takes the long way, AP → obstacle → host: it gets there later
+    const p = this.ease(st.multipath ? Math.min(signal / 0.7, 1) : signal);
+    out.push({ x: AP.x + (rx - AP.x) * p, y: AP.y, dy: -36, text: st.rate, color: this.snrColor(), echo: false });
     if (st.multipath) {
-      // eco reflejado: recorre AP→pared→rx, llega retrasado
-      const pe = Math.max(0, p - 0.18) / 0.82;
-      const total = 1;
-      // dos tramos de igual "peso"
-      let ex: number, ey: number;
-      if (pe < 0.5) {
-        const t = pe / 0.5;
-        ex = AP.x + (WALL.x - AP.x) * t; ey = AP.y + (WALL.y - AP.y) * t;
-      } else {
-        const t = (pe - 0.5) / 0.5;
-        ex = WALL.x + (rx - WALL.x) * t; ey = WALL.y + (AP.y - WALL.y) * t;
-      }
-      out.push({ x: ex, y: ey, text: this.t().echo, color: 'var(--st-idle-line)', echo: true });
-      void total;
+      const e = this.ease(signal) * 2;
+      const [a, b, t] = e < 1 ? [AP, WALL, e] : [WALL, { x: rx, y: AP.y }, e - 1];
+      out.push({
+        x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, dy: e < 1 ? 0 : 36 * t,
+        text: this.t().echo, color: 'var(--st-idle-line)', echo: true,
+      });
     }
     return out;
   });

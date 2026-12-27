@@ -29,7 +29,6 @@ interface SubnetRow {
 interface Bit {
   v: 0 | 1;
   region: 'net' | 'sub' | 'host';
-  gap: boolean; // punto separador tras el bit (fin de octeto)
 }
 
 const ES = {
@@ -47,7 +46,7 @@ const ES = {
   tooMany: (want: number, prefix: number, newPrefix: number) =>
     `No entran ${want} subredes en un /${prefix}: harían falta /${newPrefix} (más de 32 bits).`,
   borrowed: (n: number) => `<b>${n}</b> bit${n === 1 ? '' : 's'} prestado${n === 1 ? '' : 's'}`,
-  subnets: (n: number, b: number) => `<b>${n}</b> subredes (2<sup>${b}</sup>)`,
+  subnets: (n: number, b: number) => `<b>${n}</b> ${n === 1 ? 'subred' : 'subredes'} (2<sup>${b}</sup>)`,
   hosts: (n: number) => `<b>${n}</b> hosts útiles c/u`,
   p2p: '<b>2</b> direcciones c/u, solo para enlaces <b>punto a punto</b>',
   block: (n: number) => `bloque de ${n} direcciones`,
@@ -55,7 +54,7 @@ const ES = {
   net: 'red',
   bc: 'broadcast',
   legNet: (n: number) => `red original (${n} bits)`,
-  legSub: (n: number) => `subred (${n} prestados)`,
+  legSub: (n: number) => `subred (${n} prestado${n === 1 ? '' : 's'})`,
   legHost: (n: number) => `host (${n} bits)`,
   note: 'La <b>dirección de red</b> = host bits todos en <b>0</b>; el <b>broadcast</b> = host bits todos en <b>1</b>. Esos 2 no se asignan a máquinas → por eso “−2” en los hosts útiles.',
   subnetsOf: 'Subredes de',
@@ -80,7 +79,7 @@ const EN: typeof ES = {
   tooMany: (want, prefix, newPrefix) =>
     `${want} subnets don’t fit in a /${prefix}: you would need a /${newPrefix} (more than 32 bits).`,
   borrowed: (n) => `<b>${n}</b> bit${n === 1 ? '' : 's'} borrowed`,
-  subnets: (n, b) => `<b>${n}</b> subnets (2<sup>${b}</sup>)`,
+  subnets: (n, b) => `<b>${n}</b> subnet${n === 1 ? '' : 's'} (2<sup>${b}</sup>)`,
   hosts: (n) => `<b>${n}</b> usable hosts each`,
   p2p: '<b>2</b> addresses each, only for <b>point-to-point</b> links',
   block: (n) => `block of ${n} addresses`,
@@ -121,14 +120,14 @@ const EN: typeof ES = {
             <button type="button" [class.on]="baseInput() === p" [attr.aria-pressed]="baseInput() === p" (click)="setBase(p)">{{ p }}</button>
           }
         </div>
-        <label class="fld">
+        <div class="fld" role="group" [attr.aria-label]="t().wanted">
           <span>{{ t().wanted }}</span>
           <div class="stepper">
             <button type="button" class="btn icon small" (click)="bump(-1)" [title]="t().fewerNets" [attr.aria-label]="t().fewerNets"><app-icon name="minus" /></button>
             <span class="snum">{{ wanted() }}</span>
             <button type="button" class="btn icon small" (click)="bump(1)" [title]="t().moreNets" [attr.aria-label]="t().moreNets"><app-icon name="plus" /></button>
           </div>
-        </label>
+        </div>
       </div>
 
       @if (parsed(); as base) {
@@ -152,16 +151,16 @@ const EN: typeof ES = {
                 <div class="bitrow">
                   <span class="blab">{{ t().net }}</span>
                   <div class="bits">
-                    @for (bit of netBits(base, c); track $index) {
-                      <span class="bit" [class]="bit.region" [class.gap]="bit.gap">{{ bit.v }}</span>
+                    @for (octet of netBits(base, c); track $index) {
+                      <span class="octet">@for (bit of octet; track $index) {<span class="bit" [class]="bit.region">{{ bit.v }}</span>}</span>
                     }
                   </div>
                 </div>
                 <div class="bitrow">
                   <span class="blab">{{ t().bc }}</span>
                   <div class="bits">
-                    @for (bit of bcBits(base, c); track $index) {
-                      <span class="bit" [class]="bit.region" [class.gap]="bit.gap">{{ bit.v }}</span>
+                    @for (octet of bcBits(base, c); track $index) {
+                      <span class="octet">@for (bit of octet; track $index) {<span class="bit" [class]="bit.region">{{ bit.v }}</span>}</span>
                     }
                   </div>
                 </div>
@@ -183,7 +182,7 @@ const EN: typeof ES = {
                     <span class="si">{{ r.idx }}</span>
                     <span class="sc">{{ r.network }}/{{ c.newPrefix }}</span>
                     <span class="sr">{{ c.hosts > 0 ? r.firstHost + ' – ' + r.lastHost : '-' }}</span>
-                    <span class="sb">{{ r.broadcast }}</span>
+                    <span class="sb"><i>{{ t().bc }} </i>{{ r.broadcast }}</span>
                   </div>
                 }
                 @if (c.count > visibleRows(c).length) {
@@ -215,19 +214,19 @@ const EN: typeof ES = {
     .pill ::ng-deep b { color: var(--text); } .pill ::ng-deep sup { font-size: 0.6em; } .pill.dim { color: var(--text-dim); }
 
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
-    .bitpanel { flex: 1; min-width: 300px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
+    .bitpanel { flex: 1; min-width: min(300px, 100%); background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
     .bphead { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); font-weight: 700; margin-bottom: 10px; }
     .bphead b { color: var(--text); }
     .bitrow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .blab { width: 74px; flex-shrink: 0; font-size: 0.7rem; color: var(--text-dim); text-align: right; }
-    .bits { display: flex; flex-wrap: wrap; gap: 2px; }
-    .bit { width: 17px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 700; border-radius: 3px; }
+    .bits { display: flex; flex-wrap: wrap; gap: 3px 0; }
+    .octet { display: flex; gap: 2px; }
+    .octet:not(:last-child)::after { content: '.'; width: 7px; align-self: flex-end; color: var(--st-idle); font-weight: 900; text-align: center; }
+    .bit { width: 14px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-size: 0.72rem; font-weight: 700; border-radius: 3px; }
     /* the original network bits are fixed; the borrowed subnet bits are the ones in play; host bits stay free */
     .bit.net { background: var(--st-idle-line); color: var(--text); }
     .bit.sub { background: var(--st-act-bg); color: var(--st-act-fg); box-shadow: inset 0 0 0 1px var(--st-act); }
     .bit.host { background: var(--w-stage); color: var(--st-idle); box-shadow: inset 0 0 0 1px var(--w-line); }
-    .bit.gap { margin-right: 9px; position: relative; }
-    .bit.gap::after { content: '.'; position: absolute; right: -7px; bottom: 2px; color: var(--st-idle); font-weight: 900; }
     .legend { margin: 10px 0 8px; }
     .legend .chip.net { background: var(--st-idle-line); color: var(--text); }
     .note { font-size: 0.72rem; color: var(--text-dim); line-height: 1.55; border-top: 1px solid var(--w-line); padding-top: 8px; }
@@ -235,8 +234,9 @@ const EN: typeof ES = {
 
     .tblpanel { width: 380px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
     .tphead { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-idle); font-weight: 700; margin-bottom: 8px; }
-    .srow { display: grid; grid-template-columns: 0.4fr 1.5fr 2fr 1.3fr; gap: 4px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 5px 6px; border-radius: 6px; align-items: center; cursor: pointer; }
-    .srow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; font-size: 0.54rem; cursor: default; }
+    .srow { display: grid; grid-template-columns: 2ch 18ch minmax(15ch, 1fr) 15ch; gap: 4px; font-family: Consolas, monospace; font-size: 0.66rem; padding: 5px 6px; border-radius: 6px; align-items: center; cursor: pointer; }
+    .srow.th { color: var(--st-idle); font-weight: 700; text-transform: uppercase; cursor: default; }
+    .srow.th span { font-size: 0.54rem; }
     .srow:not(.th) { background: var(--w-stage); border: 1px solid var(--w-line); margin-bottom: 3px; }
     .srow:not(.th):hover { border-color: var(--st-idle-line); }
     .srow.sel { border-color: var(--st-act); background: var(--st-act-bg); }
@@ -245,6 +245,7 @@ const EN: typeof ES = {
     .sc { color: var(--text); font-weight: 700; }
     .sr { color: var(--text-dim); }
     .sb { color: var(--text-dim); }
+    .sb i { display: none; font-style: normal; } /* on a phone, in place of the column's heading */
     .more { color: var(--st-idle); font-size: 0.72rem; font-style: italic; padding: 6px; }
 
     .tip { margin-top: 14px; background: var(--w-card); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 0.85rem; line-height: 1.55; }
@@ -252,6 +253,14 @@ const EN: typeof ES = {
 
     @media (max-width: 760px) {
       .tblpanel { width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .bitrow { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .blab { width: auto; }
+      .srow { grid-template-columns: 2ch 1fr; }
+      .srow.th { display: none; }
+      .srow > :not(.si) { grid-column: 2; }
+      .sb i { display: inline; }
     }
   `,
 })
@@ -328,21 +337,22 @@ export class SubnetDetail {
     return this.rowFor(base, c.newPrefix, c.block, idx);
   }
 
-  netBits(base: Parsed, c: { newPrefix: number; block: number; count: number }): Bit[] {
+  netBits(base: Parsed, c: { newPrefix: number; block: number; count: number }): Bit[][] {
     const r = this.selRow(c);
     return r ? this.bitsOf(r.netInt, base.prefix, c.newPrefix) : [];
   }
-  bcBits(base: Parsed, c: { newPrefix: number; block: number; count: number }): Bit[] {
+  bcBits(base: Parsed, c: { newPrefix: number; block: number; count: number }): Bit[][] {
     const r = this.selRow(c);
     return r ? this.bitsOf(r.bcInt, base.prefix, c.newPrefix) : [];
   }
 
-  private bitsOf(n: number, prefix: number, newPrefix: number): Bit[] {
-    const out: Bit[] = [];
+  /** the 32 bits of an address, octet by octet */
+  private bitsOf(n: number, prefix: number, newPrefix: number): Bit[][] {
+    const out: Bit[][] = [[], [], [], []];
     for (let i = 0; i < 32; i++) {
       const v = (Math.floor(n / Math.pow(2, 31 - i)) % 2) as 0 | 1;
       const region = i < prefix ? 'net' : i < newPrefix ? 'sub' : 'host';
-      out.push({ v, region, gap: i % 8 === 7 && i !== 31 });
+      out[i >> 3].push({ v, region });
     }
     return out;
   }

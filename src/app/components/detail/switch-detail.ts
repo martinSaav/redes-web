@@ -26,14 +26,14 @@ interface SwStep {
   static?: boolean;
 }
 
-const A: Pos = { x: 13, y: 20 };
-const B: Pos = { x: 13, y: 80 };
-const C: Pos = { x: 85, y: 50 };
-const SW: Pos = { x: 47, y: 50 };
+const A: Pos = { x: 13, y: 16 };
+const B: Pos = { x: 13, y: 74 };
+const C: Pos = { x: 85, y: 45 };
+const SW: Pos = { x: 47, y: 45 };
 
-const FRAME_AC = 'trama · src AA:…:11 → dst CC:…:33';
-const FRAME_CA = 'trama · src CC:…:33 → dst AA:…:11';
-const FRAME_BC = 'trama · src BB:…:22 → dst CC:…:33';
+const FRAME_AC = 'src AA:…:11\ndst CC:…:33';
+const FRAME_CA = 'src CC:…:33\ndst AA:…:11';
+const FRAME_BC = 'src BB:…:22\ndst CC:…:33';
 
 const STEPS: SwStep[] = [
   {
@@ -50,7 +50,7 @@ const STEPS: SwStep[] = [
   },
   {
     cards: [
-      { from: SW, to: B, text: 'copia →', color: 'var(--st-idle-line)' },
+      { from: SW, to: B, text: 'copia', color: 'var(--st-idle-line)' },
       { from: SW, to: C, text: FRAME_AC },
     ],
     rows: 1,
@@ -121,10 +121,7 @@ const EN: typeof ES = {
   empty: '(empty, the switch was just powered on)',
   aging: 'entries expire on their own (aging)',
   words: {
-    [FRAME_AC]: 'frame · src AA:…:11 → dst CC:…:33',
-    [FRAME_CA]: 'frame · src CC:…:33 → dst AA:…:11',
-    [FRAME_BC]: 'frame · src BB:…:22 → dst CC:…:33',
-    'copia →': 'copy →',
+    'copia': 'copy',
   },
   steps: [
     '<strong>Host A</strong> (MAC AA:…:11, port 1) wants to send a frame to <strong>C</strong>. The switch table is <strong>EMPTY</strong>: just plugged in, zero configuration. It is <em>plug and play</em>.',
@@ -170,9 +167,9 @@ const EN: typeof ES = {
           </svg>
 
           <!-- etiquetas de puerto -->
-          <div class="port" style="left: 33%; top: 33%">{{ t().port }} 1</div>
-          <div class="port" style="left: 33%; top: 67%">{{ t().port }} 2</div>
-          <div class="port" style="left: 63%; top: 44%">{{ t().port }} 3</div>
+          <div class="port" style="left: 28%; top: 28%">{{ t().port }} 1</div>
+          <div class="port" style="left: 28%; top: 62%">{{ t().port }} 2</div>
+          <div class="port" style="left: 66%; top: 45%">{{ t().port }} 3</div>
 
           <div class="node host" [class.active]="active(a)" [style.left.%]="a.x" [style.top.%]="a.y">
             <strong>Host A</strong><small>AA:…:11</small>
@@ -188,9 +185,7 @@ const EN: typeof ES = {
           </div>
 
           @for (card of cards(); track $index) {
-            <div appKeepInside class="frame" [style.left.%]="card.x" [style.top.%]="card.y" [style.border-color]="card.color">
-              {{ card.text }}
-            </div>
+            <div appKeepInside class="frame" [style.left.%]="card.x" [style.top.%]="card.y" [style.border-color]="card.color">{{ card.text }}</div>
           }
         </div>
 
@@ -234,10 +229,10 @@ const EN: typeof ES = {
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .frame {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 53px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
-      padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
-      white-space: nowrap;
+      padding: 4px 9px; font-family: Consolas, monospace; font-size: 0.68rem; line-height: 1.4; color: var(--text);
+      white-space: pre;
     }
 
     .table { width: 240px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
@@ -254,6 +249,9 @@ const EN: typeof ES = {
     @media (max-width: 720px) {
       .board { flex-direction: column; }
       .table { width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .swbox { max-width: 112px; }
     }
   `,
 })

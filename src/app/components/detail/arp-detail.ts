@@ -5,6 +5,7 @@ import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
 import { KeepInside } from '../kit/keep-inside';
+import { Follow } from '../kit/follow';
 
 interface Pos {
   x: number;
@@ -26,11 +27,11 @@ interface ArpStep {
   showFrame?: 'gw' | 'srv'; // muestra la tarjeta de trama con sus 2 destinos
 }
 
-const A: Pos = { x: 11, y: 38 };
-const SW: Pos = { x: 34, y: 38 };
-const GW: Pos = { x: 60, y: 38 };
-const B: Pos = { x: 34, y: 82 };
-const SRV: Pos = { x: 88, y: 38 };
+const A: Pos = { x: 11, y: 36 };
+const SW: Pos = { x: 34, y: 36 };
+const GW: Pos = { x: 60, y: 36 };
+const B: Pos = { x: 34, y: 77 };
+const SRV: Pos = { x: 88, y: 36 };
 
 const STEPS: ArpStep[] = [
   {
@@ -44,7 +45,7 @@ const STEPS: ArpStep[] = [
   {
     cards: [
       { from: SW, to: GW, text: 'ARP query (flood)' },
-      { from: SW, to: B, text: 'copia →', color: 'var(--st-idle-line)' },
+      { from: SW, to: B, text: 'copia', color: 'var(--st-idle-line)' },
     ],
     msg: 'El switch <strong>floodea</strong> el broadcast por todos los puertos menos el de entrada (y de paso aprende dónde vive A). Le llega al gateway… y también a B.',
   },
@@ -111,7 +112,7 @@ const EN: typeof ES = {
   words: {
     'IP destino: 93.184.216.34 (remota)': 'destination IP: 93.184.216.34 (remote)',
     'ARP query: ¿quién tiene 192.168.1.1?': 'ARP query: who has 192.168.1.1?',
-    'copia →': 'copy →',
+    'copia': 'copy',
     'no es mi IP': 'not my IP',
     '192.168.1.1 está en 5A:CE:2B:10:33:01': '192.168.1.1 is at 5A:CE:2B:10:33:01',
     'cacheado': 'cached',
@@ -135,7 +136,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-arp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter, KeepInside],
+  imports: [StepControls, StepFooter, KeepInside, Follow],
   template: `
     <div class="anim">
       <div class="head">
@@ -149,6 +150,8 @@ const EN: typeof ES = {
       </div>
 
       <div class="board">
+        <div class="left">
+        <div class="scroll" [appFollow]="at()">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line [attr.x1]="a.x" [attr.y1]="a.y" [attr.x2]="sw.x" [attr.y2]="sw.y" />
@@ -184,13 +187,14 @@ const EN: typeof ES = {
             </div>
           }
 
-          <!-- tarjeta de la trama con sus dos destinos -->
-          @if (frame(); as f) {
-            <div class="framecard">
-              <div class="fline l2"><span class="tag">{{ t().layer }} 2</span> MAC dst: <strong>{{ f.mac }}</strong> <em>{{ f.macNote }}</em></div>
-              <div class="fline l3"><span class="tag">{{ t().layer }} 3</span> IP dst: <strong>93.184.216.34</strong> <em>{{ t().always }}</em></div>
-            </div>
-          }
+        </div>
+        </div>
+
+          <!-- la trama con sus dos destinos -->
+          <div class="framecard" [class.idle]="!frame()">
+            <div class="fline"><span class="tag">{{ t().layer }} 2</span> MAC dst: @if (frame(); as f) { <strong>{{ f.mac }}</strong> <em>{{ f.macNote }}</em> } @else { - }</div>
+            <div class="fline"><span class="tag">{{ t().layer }} 3</span> IP dst: @if (frame()) { <strong>93.184.216.34</strong> <em>{{ t().always }}</em> } @else { - }</div>
+          </div>
         </div>
 
         <div class="table">
@@ -212,8 +216,9 @@ const EN: typeof ES = {
   `,
   styles: `
     .board { display: flex; gap: 12px; align-items: stretch; }
+    .left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
     .canvas {
-      position: relative; flex: 1; min-height: 320px;
+      position: relative; min-height: 290px;
       background: var(--w-stage);
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
@@ -236,23 +241,21 @@ const EN: typeof ES = {
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 44px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
     }
 
     .framecard {
-      position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 9px;
-      padding: 7px 12px; font-family: Consolas, monospace; font-size: 0.68rem;
+      padding: 8px 12px; font-family: Consolas, monospace; font-size: 0.68rem;
       display: flex; flex-direction: column; gap: 4px;
     }
-    .fline { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+    .framecard.idle { border-color: var(--w-line); }
+    .fline { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; color: var(--text-dim); }
     .fline strong { color: var(--text); }
     .fline em { color: var(--st-idle); font-size: 0.6rem; }
-    .fline.l2 { color: var(--text); }
-    .fline.l3 { color: var(--text-dim); }
     .tag { font-size: 0.56rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: var(--w-stage); border: 1px solid var(--w-line); }
 
     .table { width: 258px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
@@ -265,9 +268,14 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.62rem; padding-top: 8px; line-height: 1.5; }
     .tfoot ::ng-deep strong { color: var(--text-dim); }
 
-    @media (max-width: 720px) {
+    @media (max-width: 1024px) {
       .board { flex-direction: column; }
       .table { width: 100%; }
+    }
+    @media (max-width: 720px) {
+      .scroll { overflow-x: auto; }
+      .canvas { min-width: 580px; }
+      .canvas > * { scale: none !important; }
     }
   `,
 })
@@ -301,6 +309,9 @@ export class ArpDetail extends SteppedAnim implements OnDestroy {
       y: c.from.y + (c.to.y - c.from.y) * p,
     }));
   });
+
+  /** how far along the diagram the packet is, from 0 to 1 */
+  readonly at = computed(() => (this.cards().length ? this.cards()[0].x / 100 : null));
 
   readonly arpFilled = computed(() => {
     if (this.finished()) return true;

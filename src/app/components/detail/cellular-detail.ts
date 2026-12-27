@@ -15,13 +15,13 @@ interface CStep { pkts: Pkt[]; msg: string; static?: boolean; hi?: NId[]; plane?
 
 /* --- Vista arquitectura --- */
 const APOS: Record<NId, { x: number; y: number }> = {
-  ue: { x: 12, y: 62 },
-  enb: { x: 34, y: 62 },
-  mme: { x: 56, y: 25 },
-  hss: { x: 80, y: 25 },
-  sgw: { x: 56, y: 78 },
-  pgw: { x: 78, y: 78 },
-  net: { x: 94, y: 62 },
+  ue: { x: 12, y: 55 },
+  enb: { x: 34, y: 55 },
+  mme: { x: 56, y: 22 },
+  hss: { x: 80, y: 22 },
+  sgw: { x: 56, y: 71 },
+  pgw: { x: 78, y: 71 },
+  net: { x: 91, y: 49 },
 };
 const ALINKS: [NId, NId][] = [
   ['ue', 'enb'], ['enb', 'mme'], ['mme', 'hss'], ['enb', 'sgw'], ['sgw', 'pgw'], ['pgw', 'net'],
@@ -178,11 +178,11 @@ const EN: typeof ES = {
           <div class="cell ca" [class.dim]="hoIndex() >= 3"></div>
           <div class="cell cb" [class.on]="hoIndex() >= 3"></div>
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbA.x" [attr.y2]="hpos.enbA.y" class="wire" />
-            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="hoIndex() >= 4" />
+            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbA.x" [attr.y2]="hpos.enbA.y" class="wire" [class.hot]="hoIndex() >= 0 && !switched()" />
+            <line [attr.x1]="hpos.sgw.x" [attr.y1]="hpos.sgw.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire" [class.hot]="switched()" />
             <line [attr.x1]="hpos.mme.x" [attr.y1]="hpos.mme.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
             <line [attr.x1]="hpos.mme.x" [attr.y1]="hpos.mme.y" [attr.x2]="hpos.sgw.x" [attr.y2]="hpos.sgw.y" class="wire dash" />
-            <line [attr.x1]="hpos.enbA.x" [attr.y1]="hpos.enbA.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" />
+            <line [attr.x1]="hpos.enbA.x" [attr.y1]="hpos.enbA.y" [attr.x2]="hpos.enbB.x" [attr.y2]="hpos.enbB.y" class="wire dash" [class.hot]="hoIndex() >= 3 && !switched()" />
           </svg>
           <div class="node a-sgw" [class.hi]="isHi('sgw')" [style.left.%]="hpos.sgw.x" [style.top.%]="hpos.sgw.y"><strong>S-GW</strong><small>{{ t().anchor }}</small></div>
           <div class="node a-mme" [class.hi]="isHi('mme')" [style.left.%]="hpos.mme.x" [style.top.%]="hpos.mme.y"><strong>MME</strong><small>{{ sub('mme') }}</small></div>
@@ -206,20 +206,21 @@ const EN: typeof ES = {
 
     .planelbl { position: absolute; z-index: 1; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
     .planelbl.ctrl { right: 4%; top: 5%; }
-    .planelbl.data { right: 4%; bottom: 30%; }
+    .planelbl.data { right: 4%; bottom: 2.5%; }
 
     .cell { position: absolute; z-index: 0; border-radius: 50%; border: 1.5px dashed; transition: opacity 0.4s, border-color 0.4s; }
     /* the cell that serves the UE is active; the other one is idle until the handover */
-    .cell.ca { left: 6%; top: 22%; width: 40%; height: 66%; border-color: var(--st-act); background: var(--st-act-bg); }
-    .cell.cb { right: 6%; top: 22%; width: 40%; height: 66%; border-color: var(--st-idle-line); }
+    .cell.ca { left: 1%; top: 14%; width: 58%; height: 84%; border-color: var(--st-act); background: var(--st-act-bg); }
+    .cell.cb { right: 1%; top: 14%; width: 58%; height: 84%; border-color: var(--st-idle-line); }
     .cell.ca.dim { opacity: 0.35; }
     .cell.cb.on { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 10px; padding: 6px 10px; min-width: 60px; transition: left 0.2s linear, border-color 0.3s, box-shadow 0.3s; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 10px; padding: 6px 10px; width: max-content; min-width: 60px; transition: left 0.2s linear, border-color 0.3s, box-shadow 0.3s; }
     .node strong { font-size: 0.72rem; color: var(--text); } .node small { font-size: 0.55rem; color: var(--st-idle); }
     .node.hi { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .pkt { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.64rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+    /* it travels below the line, so it doesn't cover the node it reaches */
+    .pkt { position: absolute; transform: translate(-50%,-50%); margin-top: 40px; z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 3px 8px; font-family: Consolas, monospace; font-size: 0.64rem; font-weight: 700; color: var(--text); white-space: nowrap; }
 
   `,
 })
@@ -258,6 +259,11 @@ export class CellularDetail extends SteppedAnim implements OnDestroy {
   hoIndex(): number {
     if (this.mode() !== 'ho') return -1;
     return this.finished() ? HANDOVER.length - 1 : this.index();
+  }
+
+  /** the S-GW moves the tunnel to B when the MME's request reaches it */
+  switched(): boolean {
+    return this.hoIndex() > 4 || (this.hoIndex() === 4 && this.progress() >= 1);
   }
 
   ueX(): number {

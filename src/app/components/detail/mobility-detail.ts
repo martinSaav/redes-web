@@ -12,16 +12,16 @@ import { KeepInside } from '../kit/keep-inside';
 type NId = 'corr' | 'ha' | 'fa' | 'mob';
 
 const POS: Record<NId, { x: number; y: number }> = {
-  corr: { x: 20, y: 15 },
-  ha: { x: 20, y: 80 },
-  fa: { x: 82, y: 80 },
-  mob: { x: 82, y: 48 },
+  corr: { x: 20, y: 12 },
+  ha: { x: 20, y: 76 },
+  fa: { x: 82, y: 76 },
+  mob: { x: 82, y: 43 },
 };
 const WIRES: [NId, NId][] = [['corr', 'ha'], ['ha', 'fa'], ['fa', 'mob'], ['corr', 'fa']];
 // lados del triángulo (indirect): ida corr→ha→fa, vuelta fa→corr
 const TRI: [NId, NId][] = [['corr', 'ha'], ['ha', 'fa'], ['corr', 'fa']];
 
-interface MCard { from: NId; to: NId; text: string; color?: string; tunnel?: boolean; }
+interface MCard { from: NId; via?: NId; to: NId; text: string; color?: string; tunnel?: boolean; }
 interface MStep { cards: MCard[]; msg: string; static?: boolean; triangle?: boolean; }
 
 const INDIRECT: MStep[] = [
@@ -42,7 +42,7 @@ const INDIRECT: MStep[] = [
     msg: '3. El <strong>Foreign Agent</strong> desencapsula y le entrega el paquete al <strong>móvil</strong>. El corresponsal ni se enteró del desvío.',
   },
   {
-    cards: [{ from: 'mob', to: 'corr', text: 'respuesta DIRECTA' }], triangle: true,
+    cards: [{ from: 'mob', via: 'fa', to: 'corr', text: 'respuesta DIRECTA' }], triangle: true,
     msg: '4. La <strong>respuesta</strong> del móvil va <strong>directo</strong> al corresponsal. Ida por el hogar, vuelta directa: ruta <strong>asimétrica</strong> = el <strong>problema del triángulo</strong>. Simple, pero ineficiente.',
   },
 ];
@@ -206,9 +206,9 @@ const EN: typeof ES = {
   styles: `
     .canvas { position: relative; min-height: 340px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .netbox { position: absolute; z-index: 1; border: 1.5px dashed var(--st-idle-line); border-radius: 14px; }
-    .netbox span { position: absolute; top: 4px; left: 9px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); }
-    .netbox.home { left: 4%; top: 58%; width: 30%; height: 38%; }
-    .netbox.foreign { right: 3%; top: 30%; width: 30%; height: 66%; }
+    .netbox span { position: absolute; top: 4px; left: 5px; padding: 0 4px; background: var(--w-stage); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); }
+    .netbox.home { left: 4%; top: 56%; width: 30%; height: 42%; }
+    .netbox.foreign { right: 3%; top: 26%; width: 30%; height: 72%; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
     .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
@@ -223,7 +223,8 @@ const EN: typeof ES = {
     .node strong { font-size: 0.76rem; color: var(--text); } .node small { font-size: 0.58rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
-    .qcard { position: absolute; transform: translate(-50%,-50%); z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text); white-space: nowrap; }
+    /* it travels below the line, so it doesn't cover the node it reaches */
+    .qcard { position: absolute; transform: translate(-50%,-50%); margin-top: 46px; z-index: 4; background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px; padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text); white-space: nowrap; }
     .qcard.tunnel { border-style: double; border-width: 3px; }
 
     .legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 10px; padding: 8px 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; font-size: 0.68rem; color: var(--text-dim); }
@@ -242,7 +243,8 @@ export class MobilityDetail extends SteppedAnim implements OnDestroy {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].static ? 500 : 1300;
+    const st = this.steps()[i];
+    return st.static ? 500 : st.cards.some((c) => c.via) ? 2200 : 1300;
   }
   protected override stepDwell(): number {
     return 3700;
@@ -258,13 +260,17 @@ export class MobilityDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return [] as { text: string; color: string; tunnel: boolean; x: number; y: number }[];
     const p = this.ease(this.progress());
-    return this.steps()[i].cards.map((c) => ({
-      text: this.t().words[c.text] ?? c.text,
-      color: c.color ?? 'var(--st-act)',
-      tunnel: !!c.tunnel,
-      x: POS[c.from].x + (POS[c.to].x - POS[c.from].x) * p,
-      y: POS[c.from].y + (POS[c.to].y - POS[c.from].y) * p,
-    }));
+    return this.steps()[i].cards.map((c) => {
+      // the local stretch inside the visited network is the shorter one
+      const [a, b, t] = !c.via ? [c.from, c.to, p] : p < 0.3 ? [c.from, c.via, p / 0.3] : [c.via, c.to, (p - 0.3) / 0.7];
+      return {
+        text: this.t().words[c.text] ?? c.text,
+        color: c.color ?? 'var(--st-act)',
+        tunnel: !!c.tunnel,
+        x: POS[a].x + (POS[b].x - POS[a].x) * t,
+        y: POS[a].y + (POS[b].y - POS[a].y) * t,
+      };
+    });
   });
 
   triangleOn(): boolean {

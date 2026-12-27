@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { Follow } from '../kit/follow';
 
 /* CSMA/CA over time (Kurose ch. 7): DIFS, a random backoff that FREEZES while the channel
    is busy (unlike Ethernet), and a SIFS shorter than the DIFS, so the ACK has priority.
@@ -66,6 +67,7 @@ const SEG: [number, number][] = [
 
 /* SVG geometry */
 const W = 660;
+const NAMES = 108; // the stations' column, to the left of the lanes
 const X0 = 116; // where time 0 is
 const X1 = 644; // where T_END is
 const LANES: Lane[] = ['a', 'c', 'b', 'ap'];
@@ -89,9 +91,11 @@ function laneState(lane: Lane, T: number): { st: St; key: string; n?: number } {
       return T < 68 ? { st: 'wait', key: 'waitAck' } : { st: 'idle', key: 'finished' };
     case 'b':
       if (T < 25) return { st: 'wait', key: 'busy' };
-      if (T <= 30 || (T > 68 && T <= 73)) return { st: 'wait', key: 'difs' };
+      if (T <= 30) return { st: 'wait', key: 'difs' };
       if (T <= 42) return { st: 'wait', key: 'count', n: 5 - Math.floor((T - 30) / SLOT_W) };
       if (T <= 68) return { st: 'wait', key: 'frozen', n: 2 };
+      // it hasn't resumed yet: the 2 is still there
+      if (T <= 73) return { st: 'wait', key: 'difs', n: 2 };
       if (T <= 81) return { st: 'wait', key: 'count', n: 2 - Math.floor((T - 73) / SLOT_W) };
       if (T <= 99) return { st: 'act', key: 'sending' };
       if (T < 109) return { st: 'wait', key: 'waitAck' };
@@ -233,7 +237,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-csmaca-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, Follow],
   template: `
     <div class="anim">
       <div class="head">
@@ -249,16 +253,22 @@ const EN: typeof ES = {
       <div class="stage">
         <div class="tlhead">
           <span class="cnt" [attr.data-st]="counter().st">
-            {{ t().backoffOfB }} <b>{{ counter().n }}</b> · {{ counter().label }}
+            {{ t().backoffOfB }} <b>{{ counter().n }}</b>{{ counter().label }}
           </span>
         </div>
-        <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" [attr.aria-label]="t().diagram">
+        <div class="tl">
+        <svg class="names" [attr.viewBox]="'0 0 ' + names + ' ' + h" aria-hidden="true">
           @for (l of lanes(); track l.id) {
-            <g class="lane" [attr.data-st]="l.st">
-              <line class="track" [attr.x1]="x0" [attr.y1]="l.y" [attr.x2]="x1" [attr.y2]="l.y" />
+            <g [attr.data-st]="l.st">
               <text class="l-name" x="8" [attr.y]="l.y - 3">{{ l.name }}</text>
               <text class="l-st" x="8" [attr.y]="l.y + 11">{{ l.label }}</text>
             </g>
+          }
+        </svg>
+        <div class="scroll" [appFollow]="at()">
+        <svg [attr.viewBox]="names + ' 0 ' + (w - names) + ' ' + h" role="img" [attr.aria-label]="t().diagram">
+          @for (l of lanes(); track l.id) {
+            <line class="track" [attr.x1]="x0" [attr.y1]="l.y" [attr.x2]="x1" [attr.y2]="l.y" />
           }
 
           @for (b of bars(); track $index) {
@@ -293,6 +303,8 @@ const EN: typeof ES = {
             <line class="cursor" [attr.x1]="tx(now())" y1="16" [attr.x2]="tx(now())" [attr.y2]="axisY" />
           }
         </svg>
+        </div>
+        </div>
         <div class="lg">
           <span><i class="sw tx"></i>{{ t().keys[0] }}</span>
           <span><i class="sw slot"></i>{{ t().keys[1] }}</span>
@@ -322,6 +334,10 @@ const EN: typeof ES = {
     .cnt[data-st='act'] { color: var(--st-act-fg); border-color: var(--st-act); background: var(--st-act-bg); }
     .cnt[data-st='ok'] { color: var(--st-ok-fg); border-color: var(--st-ok); background: var(--st-ok-bg); }
 
+    /* two drawings at the same scale: the names stay in place when the lanes scroll */
+    .tl { display: flex; }
+    .names { flex: 108 1 0; min-width: 0; }
+    .scroll { flex: 552 1 0; min-width: 0; }
     svg { display: block; width: 100%; height: auto; }
     .track { stroke: var(--st-idle-line); stroke-width: 1; stroke-dasharray: 2 4; }
     .l-name { fill: var(--text); font-size: 12px; font-weight: 800; }
@@ -368,10 +384,11 @@ const EN: typeof ES = {
     .cq { color: var(--text-dim); } .crow ::ng-deep b { color: var(--text); }
 
     @media (max-width: 700px) { .crow { grid-template-columns: 1fr; gap: 2px; } .crow.ch { display: none; } }
-    /* on a phone the diagram keeps a readable size and its box scrolls sideways */
+    /* on a phone the lanes keep a readable size and scroll sideways, following the clock */
     @media (max-width: 720px) {
-      .stage { overflow-x: auto; }
-      svg { min-width: 560px; }
+      .names { flex: none; width: 108px; }
+      .scroll { overflow-x: auto; }
+      .scroll svg { width: 552px; }
     }
   `,
 })
@@ -380,6 +397,7 @@ export class CsmacaDetail extends SteppedAnim implements OnDestroy {
   readonly steps = STEP_MSGS;
 
   readonly w = W;
+  readonly names = NAMES;
   readonly h = H;
   readonly x0 = X0;
   readonly x1 = X1;
@@ -409,6 +427,9 @@ export class CsmacaDetail extends SteppedAnim implements OnDestroy {
     const [a, b] = SEG[i];
     return a + (b - a) * this.progress();
   });
+
+  /** where the clock is along the lanes, from 0 to 1 */
+  readonly at = computed(() => (this.started() ? (tx(this.now()) - NAMES) / (W - NAMES) : null));
 
   private stateText(key: string, n?: number): string {
     const v = this.t().states[key];
@@ -461,10 +482,10 @@ export class CsmacaDetail extends SteppedAnim implements OnDestroy {
   /** B's backoff counter, the number the whole widget is about */
   readonly counter = computed(() => {
     const t = this.t();
-    if (!this.started()) return { n: '-', label: t.notStarted, st: 'idle' };
+    if (!this.started()) return { n: '-', label: ' · ' + t.notStarted, st: 'idle' };
     const s = laneState('b', this.now());
-    const label = this.stateText(s.key, s.n);
-    const n = s.key === 'count' || s.key === 'frozen' ? String(s.n) : s.key === 'sending' ? '0' : '-';
+    const label = s.key === 'count' ? '' : ' · ' + this.stateText(s.key, s.n);
+    const n = s.n !== undefined ? String(s.n) : s.key === 'sending' ? '0' : '-';
     const st = s.key === 'frozen' ? 'frozen' : s.st;
     return { n, label, st };
   });

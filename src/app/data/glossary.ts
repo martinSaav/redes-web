@@ -76,7 +76,7 @@ export const GLOSSARY = {
       match: ['jitter'],
       def: 'The variation of the delay between packets of the same flow. The cause is almost always the <strong>queuing delay</strong>, the only one of the four delays that changes from one packet to the next. Audio and video apps absorb it with a playout buffer.',
     },
-    topic: { slug: 'fundamentos', title: 'Los 4 retardos' },
+    topic: { slug: 'fundamentos', title: 'Métricas y herramientas' },
     kr: '1.4.2',
   },
   'end-to-end': {
@@ -222,6 +222,7 @@ export const GLOSSARY = {
     topic: { slug: 'transporte', title: 'UDP' },
     kr: '3.3.2',
     url: RFC + '1071',
+    sections: ['fundamentos', 'transporte', 'red-data', 'enlace', 'machete'],
   },
   pipelining: {
     es: {
@@ -236,6 +237,7 @@ export const GLOSSARY = {
     },
     topic: { slug: 'transporte', title: 'Pipelining' },
     kr: '3.4.2',
+    sections: ['transporte'],
   },
   'cumulative-ack': {
     es: {
@@ -396,6 +398,7 @@ export const GLOSSARY = {
     },
     topic: { slug: 'red-data', title: 'Los dos planos' },
     kr: '4.1.1',
+    sections: ['fundamentos', 'red-data', 'red-control', 'enlace', 'machete'],
   },
   'control-plane': {
     es: {
@@ -410,11 +413,12 @@ export const GLOSSARY = {
     },
     topic: { slug: 'red-data', title: 'Los dos planos' },
     kr: '4.1.1',
+    sections: ['fundamentos', 'red-data', 'red-control', 'enlace', 'machete'],
   },
   'forwarding-table': {
     es: {
       term: 'Tabla de forwarding',
-      match: ['tabla de forwarding', 'tablas de forwarding'],
+      match: ['tabla de forwarding', 'tablas de forwarding', 'tabla de reenvío', 'tablas de reenvío'],
       def: 'La tabla que consulta el router por cada paquete: prefijo de destino → puerto de salida (próximo salto). La llena el control plane; el data plane solo la lee, con longest prefix match.',
     },
     en: {
@@ -443,12 +447,12 @@ export const GLOSSARY = {
     es: {
       term: 'TTL (time to live)',
       match: ['TTL'],
-      def: 'Campo del header IP que cada router decrementa en 1. Si llega a 0, el router descarta el datagrama y avisa con ICMP Time Exceeded: así un bucle no dura para siempre, y así funciona traceroute. En DNS, el TTL de un registro es cuánto tiempo se puede guardar en caché.',
+      def: 'Campo del header IP que cada router decrementa en 1. Si llega a 0, el router descarta el datagrama y avisa con ICMP Time Exceeded: así un bucle no dura para siempre, y así funciona traceroute. En DNS y en la tabla ARP, en cambio, el TTL es cuánto tiempo vale lo que se guardó en caché.',
     },
     en: {
       term: 'TTL (time to live)',
       match: ['TTL'],
-      def: 'An IP header field that every router decrements by 1. When it reaches 0, the router drops the datagram and reports ICMP Time Exceeded: that is how a loop doesn’t last forever, and how traceroute works. In DNS, a record’s TTL is how long it may be cached.',
+      def: 'An IP header field that every router decrements by 1. When it reaches 0, the router drops the datagram and reports ICMP Time Exceeded: that is how a loop doesn’t last forever, and how traceroute works. In DNS and in the ARP table, instead, the TTL is how long a cached entry is valid.',
     },
     topic: { slug: 'red-data', title: 'El datagrama IPv4' },
     kr: '4.3.1',
@@ -912,7 +916,7 @@ export const GLOSSARY = {
       match: ['handover', 'handoff'],
       def: 'Moving an active connection from one base station (or AP) to another while the device moves, without dropping it. In 4G/5G the network decides it from the signal measurements the phone reports.',
     },
-    topic: { slug: 'wireless', title: 'Gestión de la movilidad' },
+    topic: { slug: 'wireless', title: 'Redes celulares' },
     kr: '7.6.1',
   },
 
@@ -1078,12 +1082,12 @@ export const GLOSSARY = {
     es: {
       term: 'VPN',
       match: ['VPN'],
-      def: 'Una red privada armada sobre la Internet pública: el tráfico entre sedes (o desde una notebook) viaja por un túnel cifrado, normalmente IPsec en modo túnel, y para el resto de Internet es tráfico ilegible entre dos gateways.',
+      def: 'Una red privada armada sobre la Internet pública: el tráfico entre sedes (o desde una notebook) viaja por un túnel cifrado, normalmente IPsec en modo túnel, y para el resto de Internet es tráfico ilegible entre dos gateways. Las VPN de operador, sobre MPLS, no cifran: separan a los clientes con etiquetas.',
     },
     en: {
       term: 'VPN',
       match: ['VPN'],
-      def: 'A private network built over the public Internet: traffic between sites (or from a laptop) travels through an encrypted tunnel, usually IPsec in tunnel mode, and to the rest of the Internet it is unreadable traffic between two gateways.',
+      def: 'A private network built over the public Internet: traffic between sites (or from a laptop) travels through an encrypted tunnel, usually IPsec in tunnel mode, and to the rest of the Internet it is unreadable traffic between two gateways. Carrier VPNs, over MPLS, don’t encrypt: they keep the customers apart with labels.',
     },
     topic: { slug: 'seguridad', title: 'IPsec' },
     kr: '8.7',

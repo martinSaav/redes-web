@@ -69,11 +69,16 @@ export class I18n {
       const m = await import('./data/content.en');
       this.en.set(m.SECTIONS_EN);
     } catch {
-      // the reader may have gone back to Spanish while it was downloading
-      if (this.lang() !== 'en') return;
-      this.lang.set('es');
-      this.enFailed.set(true);
+      this.failEn();
     }
+  }
+
+  /** some English chunk could not be downloaded: back to Spanish, with a notice to try again */
+  failEn(): void {
+    // the reader may have gone back to Spanish while it was downloading
+    if (this.lang() !== 'en') return;
+    this.lang.set('es');
+    this.enFailed.set(true);
   }
 }
 

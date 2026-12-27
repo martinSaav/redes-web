@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationStart, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { SECTIONS } from '../data/content';
 import type { TermId } from '../data/glossary';
 import { I18n, injectText } from '../i18n';
@@ -103,6 +103,7 @@ function host(url: string): string {
         id="info-tip"
         class="rtip"
         role="dialog"
+        tabindex="-1"
         [attr.aria-label]="v.title"
         [style.left.px]="place().left"
         [style.width.px]="place().width"
@@ -169,6 +170,9 @@ function host(url: string): string {
       font-size: 0.86rem;
       line-height: 1.5;
       animation: rtip-in 0.12s ease-out;
+    }
+    .rtip:focus {
+      outline: none;
     }
     .rtip code {
       padding: 0 4px;
@@ -273,26 +277,31 @@ export class InfoTip {
   private anchor: HTMLElement | null = null;
   /** opened with a click, a tap or Enter: it doesn't close when the mouse leaves */
   private pinned = false;
+  /** opened by the keyboard's focus: it stays while the term has it */
+  private byFocus = false;
   /** to focus the element on close without the focus opening it again */
   private muted = false;
+  /** what had the focus when the window lost it: getting it back doesn't open anything */
+  private away: EventTarget | null = null;
   private openTimer = 0;
   private closeTimer = 0;
   private frame = 0;
   /** the glossary comes in its own chunk: nothing is marked until it arrives */
   private glossary: Glossary | null = null;
+  private failed = false;
   private readonly homes = new Map<TermId, TopicRef | null>();
   private readonly pending = new Set<Element>();
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (e instanceof NavigationStart) this.close();
+      // it could not be downloaded: another try on the next page
+      if (e instanceof NavigationEnd && this.failed) void this.load();
     });
 
-    afterNextRender(async () => {
-      this.glossary = await import('../data/glossary');
-
+    afterNextRender(() => {
+      void this.load();
       const root = this.doc.querySelector('main') ?? this.doc.body;
-      root.querySelectorAll('.topic-body').forEach((b) => this.scan(b));
 
       const reposition = () => {
         if (!this.anchor) return;
@@ -363,6 +372,9 @@ export class InfoTip {
   tipKey(e: KeyboardEvent): void {
     const a = this.anchor;
     if (!a || e.key !== 'Tab') return;
+    const links = Array.from(this.doc.querySelectorAll<HTMLElement>('#info-tip a'));
+    const at = links.indexOf(this.doc.activeElement as HTMLElement);
+    if (links[at + (e.shiftKey ? -1 : 1)]) return; // on to the other link
     // the popover is at the end of the page: Tab goes back to the anchor and continues from there
     e.preventDefault();
     this.close(true);
@@ -377,6 +389,17 @@ export class InfoTip {
     this.router.navigate(['/s', to.slug], { fragment: 't' + to.idx }).then(() => {
       setTimeout(() => this.doc.getElementById('t' + to.idx)?.scrollIntoView({ block: 'start' }), 60);
     });
+  }
+
+  private async load(): Promise<void> {
+    this.failed = false;
+    try {
+      this.glossary = await import('../data/glossary');
+    } catch {
+      this.failed = true;
+      return;
+    }
+    this.doc.querySelectorAll('.topic-body').forEach((b) => this.scan(b));
   }
 
   private shownFor(a: HTMLElement): Shown | null {
@@ -428,7 +451,8 @@ export class InfoTip {
   private scan(body: Element): void {
     const g = this.glossary;
     if (!g) return;
-    const { re, idOf } = g.termMatcher(this.i18n.lang());
+    // while the English content is on its way the topics are still in Spanish
+    const { re, idOf } = g.termMatcher(this.i18n.sections() === SECTIONS ? 'es' : 'en');
     const { slug, idx } = placeOf(body);
     const done = new Set(Array.from(body.querySelectorAll<HTMLElement>('.gl'), (e) => e.dataset['term']));
     // a definitions table (table.defs) explains the terms in its first column: in this topic
@@ -504,7 +528,8 @@ export class InfoTip {
     const a = this.anchorOf(e.target);
     if (!a || a.contains(e.relatedTarget as Node | null)) return;
     clearTimeout(this.openTimer);
-    if (a === this.anchor && !this.inTip(e.relatedTarget)) this.scheduleClose();
+    // also when it is another term that didn't get to open: entering it had cancelled the close
+    if (!this.inTip(e.relatedTarget)) this.scheduleClose();
   }
 
   private down(e: PointerEvent): void {
@@ -538,16 +563,21 @@ export class InfoTip {
   }
 
   private focusIn(e: FocusEvent): void {
-    if (this.muted) return;
+    const back = e.target === this.away;
+    this.away = null;
+    if (this.muted || back) return;
     const a = this.anchorOf(e.target);
     if (!a || a === this.anchor) return;
-    this.clearTimers();
-    this.open(a, false);
+    this.open(a, false, true);
   }
 
   private focusOut(e: FocusEvent): void {
     // switching to the reference's tab takes the focus away from the window: don't close for that
-    if (!this.anchor || !this.doc.hasFocus()) return;
+    if (!this.doc.hasFocus()) {
+      this.away = e.target;
+      return;
+    }
+    if (!this.anchor) return;
     const from = e.target as Node;
     if (from !== this.anchor && !this.inTip(from)) return;
     const to = e.relatedTarget as Node | null;
@@ -555,13 +585,14 @@ export class InfoTip {
     this.close();
   }
 
-  private open(a: HTMLElement, pinned: boolean): void {
+  private open(a: HTMLElement, pinned: boolean, byFocus = false): void {
     const shown = this.shownFor(a);
     if (!shown) return;
     this.clearTimers();
     if (this.anchor && this.anchor !== a) this.expand(this.anchor, false);
     this.anchor = a;
     this.pinned = pinned;
+    this.byFocus = byFocus;
     this.expand(a, true);
     this.shown.set(shown);
     this.position();
@@ -587,8 +618,7 @@ export class InfoTip {
     clearTimeout(this.closeTimer);
     this.closeTimer = window.setTimeout(() => {
       const active = this.doc.activeElement;
-      // opened by the keyboard: it stays open while the focus is on the anchor or inside it
-      if (active === this.anchor || this.inTip(active)) return;
+      if (this.inTip(active) || (this.byFocus && active === this.anchor)) return;
       this.close();
     }, CLOSE_DELAY);
   }

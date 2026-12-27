@@ -1218,7 +1218,10 @@ export class QuizDetail {
   constructor() {
     effect(() => {
       if (this.i18n.lang() !== 'en' || this.enBank()) return;
-      void import('./quiz-questions.en').then((m) => this.enBank.set(m.QUESTIONS_EN));
+      import('./quiz-questions.en').then(
+        (m) => this.enBank.set(m.QUESTIONS_EN),
+        () => this.i18n.failEn(),
+      );
     });
   }
 

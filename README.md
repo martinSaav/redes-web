@@ -99,7 +99,7 @@ src/
 
 ## Deployment
 
-The repo is set up for Vercel. `vercel.json` runs `npm run build`, serves `dist/redes/browser`, and rewrites every path to `index.html` so that links like `/s/transporte` work on reload.
+The repo is set up for Vercel. `vercel.json` runs `npm run build`, serves `dist/redes/browser`, and rewrites every path to `index.html` so that links like `/s/transporte` work on reload. Scripts are the exception: a missing `.js` file gets a 404.
 
 ## Disclaimer
 

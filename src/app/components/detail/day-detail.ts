@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, computed } from '@angula
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { injectNarrow } from '../kit/narrow';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
 import { KeepInside } from '../kit/keep-inside';
@@ -13,6 +14,7 @@ interface Pos {
 
 interface DayStep {
   from: Pos;
+  via?: Pos; // nodo que atraviesa en el camino
   to: Pos;
   text: string;
   color?: string;
@@ -21,13 +23,21 @@ interface DayStep {
   static?: boolean;
 }
 
-const NB: Pos = { x: 8, y: 74 };
-const SW: Pos = { x: 26, y: 74 };
-const GW: Pos = { x: 44, y: 74 };
-const DNS: Pos = { x: 44, y: 22 };
-const JER: Pos = { x: 78, y: 22 };
-const SRV: Pos = { x: 78, y: 74 };
-
+const NB: Pos = { x: 10, y: 74 };
+const SW: Pos = { x: 30, y: 74 };
+const GW: Pos = { x: 50, y: 74 };
+const DNS: Pos = { x: 50, y: 22 };
+const JER: Pos = { x: 84, y: 22 };
+const SRV: Pos = { x: 84, y: 74 };
+/** on a phone: the LAN at the bottom, and the Internet above it */
+const SLIM = new Map<Pos, Pos>([
+  [NB, { x: 15, y: 80 }],
+  [SW, { x: 49, y: 80 }],
+  [GW, { x: 84, y: 80 }],
+  [DNS, { x: 49, y: 47 }],
+  [JER, { x: 19, y: 16 }],
+  [SRV, { x: 84, y: 16 }],
+]);
 
 const STEPS: DayStep[] = [
   {
@@ -59,7 +69,7 @@ const STEPS: DayStep[] = [
     msg: 'El router responde por unicast con su MAC; la notebook la <strong>cachea</strong> (~20 min). Ya puede encapsular tramas con destino al gateway.',
   },
   {
-    from: NB, to: DNS, text: 'UDP/53: ¿A de www.google.com?', layer: 'Aplicación · DNS/UDP',
+    from: NB, via: GW, to: DNS, text: 'UDP/53: ¿A de www.google.com?', layer: 'Aplicación · DNS/UDP',
     msg: 'La <strong>query DNS</strong> viaja en una trama con <strong>MAC del gateway</strong> pero <strong>IP del DNS local</strong> (¡dos capas, dos destinos!). Al cruzar el router, <strong>NAT</strong> reescribe el origen privado → público y anota su tabla.',
   },
   {
@@ -71,36 +81,36 @@ const STEPS: DayStep[] = [
     msg: 'El authoritative responde, y la IP <strong>la eligió la CDN para vos</strong>: el cluster más cercano a tu resolver (a veces con IP anycast). DNS haciendo, de paso, balanceo de carga global.',
   },
   {
-    from: DNS, to: NB, text: 'respuesta (queda cacheada)', layer: 'Aplicación · DNS',
+    from: DNS, via: GW, to: NB, text: 'respuesta (queda cacheada)', layer: 'Aplicación · DNS',
     msg: 'El Local <strong>cachea con TTL</strong> y responde. La notebook ya tiene la <strong>IP destino</strong>. Recién ahora puede empezar HTTP… pero antes: conexión y seguridad.',
   },
   {
-    from: NB, to: SRV, text: 'TCP SYN (seq=x) → :443', layer: 'Transporte · TCP',
+    from: NB, via: GW, to: SRV, text: 'TCP SYN (seq=x) → :443', layer: 'Transporte · TCP',
     msg: '<strong>Three-way handshake</strong> contra el puerto 443: SYN con ISN aleatorio. La notebook queda en SYN_SENT.',
   },
   {
-    from: SRV, to: NB, text: 'SYN-ACK (seq=y, ack=x+1)', layer: 'Transporte · TCP',
+    from: SRV, via: GW, to: NB, text: 'SYN-ACK (seq=y, ack=x+1)', layer: 'Transporte · TCP',
     msg: 'El server responde SYN-ACK y <strong>reserva buffers y variables</strong> (SYN_RCVD): el estado que explota un SYN flood, mitigado con SYN cookies.',
   },
   {
-    from: NB, to: SRV, text: 'ACK: ESTABLISHED', layer: 'Transporte · TCP',
+    from: NB, via: GW, to: SRV, text: 'ACK: ESTABLISHED', layer: 'Transporte · TCP',
     msg: 'ACK final: conexión <strong>ESTABLISHED</strong> en ambos extremos. La red del medio no guarda NADA: el estado vive solo en los hosts.',
   },
   {
-    from: NB, to: SRV, text: 'TLS handshake', color: 'var(--st-dead)', layer: 'Seguridad · TLS',
+    from: NB, via: GW, to: SRV, text: 'TLS handshake', layer: 'Seguridad · TLS',
     msg: '<strong>Handshake TLS</strong> sobre la conexión: el server presenta su <strong>certificado</strong> (validado contra una CA raíz del trust store, esto frena el MITM), la notebook manda el <strong>PMS cifrado</strong> con la clave pública del server, y ambos derivan las <strong>4 claves de sesión</strong>.',
   },
   {
-    from: NB, to: SRV, text: 'GET / (cifrado)', layer: 'Todas las capas juntas',
+    from: NB, via: GW, to: SRV, text: 'GET / (cifrado)', layer: 'Todas las capas juntas',
     msg: 'El <strong>GET</strong> baja por la pila: segmento TCP → datagrama IP → trama Ethernet. En <strong>CADA router</strong>: lookup por <strong>LPM</strong>, <strong>TTL−1</strong> (si llega a 0: ICMP Time Exceeded), <strong>MAC reescrita</strong> por enlace. La IP no cambia, salvo en el NAT del router de tu casa. La ruta ya estaba armada por el control plane: <strong>OSPF</strong> adentro de cada AS, <strong>BGP</strong> entre ASes.',
   },
   {
-    from: SRV, to: NB, text: '200 OK · HTML', color: 'var(--st-ok)', layer: 'Todas las capas juntas',
+    from: SRV, via: GW, to: NB, text: '200 OK · HTML', color: 'var(--st-ok)', layer: 'Todas las capas juntas',
     msg: 'La respuesta vuelve: <strong>TCP</strong> garantiza orden y repone pérdidas (con su control de congestión regulando la tasa), <strong>NAT</strong> deshace la traducción, <strong>TLS</strong> descifra y verifica integridad.',
   },
   {
     from: NB, to: NB, text: 'renderizando…', static: true, layer: 'Aplicación · HTTP',
-    msg: 'El navegador <strong>renderiza la página</strong>. Pasaron unos ~200 ms, y usaste literalmente <strong>todo el programa de la materia</strong>.',
+    msg: 'El navegador <strong>renderiza la página</strong>. Pasó <strong>menos de un segundo</strong>, y usaste literalmente <strong>todo el programa de la materia</strong>.',
   },
 ];
 
@@ -140,7 +150,7 @@ const ES = {
   phasesLabel: 'Fases',
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
-  done: '<strong>Checklist completo</strong>: DHCP, switch, ARP, DNS con caché, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP y HTTP. En 30 segundos de navegación pasó el programa entero. Si contás este relato de corrido, nombrando en cada paso <strong>la capa y el protocolo</strong>, demostraste que entendés cómo encaja TODO: exactamente lo que busca un oral integrador.',
+  done: '<strong>Checklist completo</strong>: DHCP, switch, ARP, DNS con caché, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP y HTTP. En menos de un segundo pasó el programa entero. Si contás este relato de corrido, nombrando en cada paso <strong>la capa y el protocolo</strong>, demostraste que entendés cómo encaja TODO: exactamente lo que busca un oral integrador.',
   idle: 'Presioná Reproducir (o saltá de fase con los botones). Consejo para el oral: en cada paso, decí en voz alta la CAPA y el PROTOCOLO. La etiqueta de capa te marca cuál toca.',
 };
 
@@ -206,9 +216,9 @@ const EN: typeof ES = {
     '<strong>TLS handshake</strong> over the connection: the server presents its <strong>certificate</strong> (validated against a root CA in the trust store, this stops MITM), the laptop sends the <strong>encrypted PMS</strong> with the server’s public key, and both derive the <strong>4 session keys</strong>.',
     'The <strong>GET</strong> goes down the stack: TCP segment → IP datagram → Ethernet frame. At <strong>EVERY router</strong>: <strong>LPM</strong> lookup, <strong>TTL−1</strong> (if it hits 0: ICMP Time Exceeded), <strong>MAC rewritten</strong> per link. The IP doesn’t change, except at your home router’s NAT. The route was already set up by the control plane: <strong>OSPF</strong> inside each AS, <strong>BGP</strong> between ASes.',
     'The response comes back: <strong>TCP</strong> guarantees order and recovers losses (with its congestion control regulating the rate), <strong>NAT</strong> undoes the translation, <strong>TLS</strong> decrypts and checks integrity.',
-    'The browser <strong>renders the page</strong>. About ~200 ms went by, and you used literally <strong>the whole course syllabus</strong>.',
+    'The browser <strong>renders the page</strong>. <strong>Less than a second</strong> went by, and you used literally <strong>the whole course syllabus</strong>.',
   ],
-  done: '<strong>Checklist complete</strong>: DHCP, switch, ARP, DNS with caching, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP and HTTP. 30 seconds of browsing covered the entire syllabus. If you can tell this story straight through, naming <strong>the layer and the protocol</strong> at each step, you have shown you understand how EVERYTHING fits together: exactly what a comprehensive oral exam is looking for.',
+  done: '<strong>Checklist complete</strong>: DHCP, switch, ARP, DNS with caching, NAT, CDN, TCP, TLS, IP (LPM+TTL), OSPF/BGP and HTTP. The entire syllabus went by in less than a second. If you can tell this story straight through, naming <strong>the layer and the protocol</strong> at each step, you have shown you understand how EVERYTHING fits together: exactly what a comprehensive oral exam is looking for.',
   idle: 'Press Play (or jump between phases with the buttons). Tip for the oral exam: at each step, say the LAYER and the PROTOCOL out loud. The layer tag tells you which one applies.',
 };
 
@@ -234,41 +244,37 @@ const EN: typeof ES = {
             <button type="button" [class.on]="currentPhase() === ph.i" [attr.aria-pressed]="currentPhase() === ph.i" (click)="jump(ph.i)">{{ ph.label }}</button>
           }
         </div>
-        @if (index() >= 0 && !finished()) {
-          <span class="chip act layer">{{ word(curLayer()) }}</span>
-        }
+        <span class="chip act layer" [class.off]="index() < 0 || finished()">{{ word(curLayer()) }}</span>
       </div>
 
       <div class="board">
         <div class="canvas">
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line [attr.x1]="nb.x" [attr.y1]="nb.y" [attr.x2]="sw.x" [attr.y2]="sw.y" />
-            <line [attr.x1]="sw.x" [attr.y1]="sw.y" [attr.x2]="gw.x" [attr.y2]="gw.y" />
-            <line [attr.x1]="gw.x" [attr.y1]="gw.y" [attr.x2]="dns.x" [attr.y2]="dns.y" />
-            <line [attr.x1]="dns.x" [attr.y1]="dns.y" [attr.x2]="jer.x" [attr.y2]="jer.y" />
-            <line [attr.x1]="gw.x" [attr.y1]="gw.y" [attr.x2]="srv.x" [attr.y2]="srv.y" />
+            @for (w of wires; track $index) {
+              <line [attr.x1]="at(w[0]).x" [attr.y1]="at(w[0]).y" [attr.x2]="at(w[1]).x" [attr.y2]="at(w[1]).y" />
+            }
           </svg>
 
           <div class="cloud">{{ t().cloud }}</div>
           <div class="lan">{{ t().lan }}</div>
 
-          <div class="node nbn" [class.active]="active(nb)" [style.left.%]="nb.x" [style.top.%]="nb.y">
+          <div class="node nbn" [class.active]="active(nb)" [style.left.%]="at(nb).x" [style.top.%]="at(nb).y">
             <strong>{{ t().laptop }}</strong><small>{{ nbSub() }}</small>
           </div>
-          <div class="node swn" [class.active]="active(sw)" [style.left.%]="sw.x" [style.top.%]="sw.y">
+          <div class="node swn" [class.active]="active(sw)" [style.left.%]="at(sw).x" [style.top.%]="at(sw).y">
             <strong>Switch</strong><small>{{ t().layer2 }}</small>
           </div>
-          <div class="node gwn" [class.active]="active(gw)" [style.left.%]="gw.x" [style.top.%]="gw.y">
+          <div class="node gwn" [class.active]="active(gw)" [style.left.%]="at(gw).x" [style.top.%]="at(gw).y">
             <strong>Gateway</strong><small>DHCP + NAT</small>
           </div>
-          <div class="node dnsn" [class.active]="active(dns)" [style.left.%]="dns.x" [style.top.%]="dns.y">
+          <div class="node dnsn" [class.active]="active(dns)" [style.left.%]="at(dns).x" [style.top.%]="at(dns).y">
             <strong>{{ t().localDns }}</strong><small>{{ t().ispResolver }}</small>
           </div>
-          <div class="node jern" [class.active]="active(jer)" [style.left.%]="jer.x" [style.top.%]="jer.y">
+          <div class="node jern" [class.active]="active(jer)" [style.left.%]="at(jer).x" [style.top.%]="at(jer).y">
             <strong>{{ t().dnsTree }}</strong><small>root → TLD → auth</small>
           </div>
-          <div class="node srvn" [class.active]="active(srv)" [style.left.%]="srv.x" [style.top.%]="srv.y">
-            <strong>Google</strong><small>cluster CDN · :443</small>
+          <div class="node srvn" [class.active]="active(srv)" [style.left.%]="at(srv).x" [style.top.%]="at(srv).y">
+            <strong>Google</strong><small>CDN · :443</small>
           </div>
 
           @if (card(); as c) {
@@ -297,6 +303,7 @@ const EN: typeof ES = {
   styles: `
     .phases { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
     .phases .layer { margin-left: auto; }
+    .phases .layer.off { visibility: hidden; }
 
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas {
@@ -308,12 +315,12 @@ const EN: typeof ES = {
     .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
     .cloud, .lan { position: absolute; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); padding: 2px 10px; border-radius: 10px; }
     .cloud { right: 10px; top: 45%; border-style: dashed; }
-    .lan { left: 10px; bottom: 8px; }
+    .lan { left: 10px; top: 57%; }
 
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 7px 10px; min-width: 92px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
+      border-radius: 10px; padding: 7px 10px; width: max-content; min-width: 92px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.76rem; color: var(--text); }
@@ -325,13 +332,15 @@ const EN: typeof ES = {
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text);
       white-space: nowrap;
+      /* below the line, so it doesn't cover the node it reaches */
+      margin-top: 46px;
     }
 
     .checklist { width: 252px; flex-shrink: 0; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; overflow-y: auto; }
     .chead { font-weight: 700; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--st-idle); }
     .citem {
       display: grid; grid-template-columns: 20px 1fr; grid-template-rows: auto auto; column-gap: 7px;
-      padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; opacity: 0.45;
+      padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; opacity: 0.8;
       transition: opacity 0.3s, background 0.3s;
     }
     .citem.done { opacity: 1; }
@@ -348,9 +357,15 @@ const EN: typeof ES = {
     .chint { font-size: 0.62rem; color: var(--st-idle); }
 
 
-    @media (max-width: 720px) {
+    @media (max-width: 1024px) {
       .board { flex-direction: column; }
-      .checklist { width: 100%; }
+      .checklist { width: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+      .chead { grid-column: 1 / -1; }
+    }
+    @media (max-width: 640px) {
+      .checklist { display: block; }
+      .cloud { top: 6px; right: auto; left: 50%; translate: -50%; white-space: nowrap; }
+      .lan { top: 65%; }
     }
   `,
 })
@@ -363,6 +378,13 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
   readonly dns = DNS;
   readonly jer = JER;
   readonly srv = SRV;
+  readonly wires = [[NB, SW], [SW, GW], [GW, DNS], [DNS, JER], [GW, SRV]];
+  private readonly narrow = injectNarrow();
+
+  /** where a node goes on this screen */
+  at(p: Pos): Pos {
+    return (this.narrow() && SLIM.get(p)) || p;
+  }
 
   readonly phases = [
     { i: 0, label: 'DHCP' },
@@ -376,7 +398,8 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
     return STEPS.length;
   }
   protected override stepTravel(i: number): number {
-    return STEPS[i].static ? 500 : 1400;
+    const s = STEPS[i];
+    return s.static ? 500 : s.via ? 2200 : 1400;
   }
   protected override stepDwell(i: number): number {
     return 3000;
@@ -384,7 +407,7 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
 
   readonly currentPhase = computed(() => {
     const i = this.index();
-    let cur = 0;
+    let cur = -1;
     for (const ph of this.phases) if (i >= ph.i) cur = ph.i;
     return cur;
   });
@@ -393,20 +416,22 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return null;
     const s = STEPS[i];
-    const p = this.ease(this.progress());
+    const q = this.ease(this.progress());
+    const [from, to, p] = !s.via ? [s.from, s.to, q] : q < 0.5 ? [s.from, s.via, q * 2] : [s.via, s.to, q * 2 - 1];
+    const [a, b] = [this.at(from), this.at(to)];
     return {
       text: s.text,
       color: s.color ?? 'var(--st-act)',
-      x: s.from.x + (s.to.x - s.from.x) * p,
-      y: s.from.y + (s.to.y - s.from.y) * p,
+      x: a.x + (b.x - a.x) * p,
+      y: a.y + (b.y - a.y) * p,
     };
   });
 
   readonly nbSub = computed(() => {
     const i = this.index();
-    // la IP es suya recién con el ACK (paso 4)
-    if (i < 4) return this.t().unconfigured;
-    return '192.168.1.10';
+    // la IP es suya recién cuando llega el ACK (paso 4)
+    const mine = i > 4 || (i === 4 && this.progress() >= 1);
+    return mine ? '192.168.1.10' : this.t().unconfigured;
   });
 
   readonly checkStates = computed(() => {
@@ -424,12 +449,11 @@ export class DayDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return false;
     const s = STEPS[i];
-    return (s.from.x === p.x && s.from.y === p.y) || (s.to.x === p.x && s.to.y === p.y);
+    return s.from === p || s.via === p || s.to === p;
   }
 
   curLayer(): string {
-    const i = this.index();
-    return i >= 0 ? STEPS[i].layer : '';
+    return STEPS[Math.max(this.index(), 0)].layer;
   }
 
   word(s: string): string {

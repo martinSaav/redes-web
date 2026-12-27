@@ -177,7 +177,11 @@ const EN: typeof ES = {
           </div>
           <!-- nube / red -->
           <div class="node cloud" [style.left.%]="cloud.x" [style.top.%]="cloud.y">
-            <strong>{{ t().net }}</strong><small>routers</small>
+            @if (mode() === 'broadcast') {
+              <strong>switch</strong><small>LAN</small>
+            } @else {
+              <strong>{{ t().net }}</strong><small>routers</small>
+            }
           </div>
 
           <!-- dots de los beams -->

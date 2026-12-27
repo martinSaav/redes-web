@@ -23,7 +23,7 @@ function thr(sc: Sc, sub: Sub, x: number): number {
     if (sub === 'b') return x - (2 / 3) * x * x; // llega a R/3 en x = R/2
     return x / 2; // cada paquete viaja 2 veces → R/4 en x = R/2
   }
-  return 1.6 * x * Math.exp(-Math.pow(x / 0.45, 4)); // sube, pico < R/2, colapsa a 0
+  return x * Math.exp(-Math.pow(x / 0.5, 4)); // sube con pendiente 1, pico < R/2, colapsa a 0
 }
 
 /** demora relativa del escenario 1 (crece sin cota al acercarse a R/2) */
@@ -134,14 +134,18 @@ const EN: typeof ES = {
             @if (sc() !== 3) {
               <text x="20" y="22" class="hn">A</text>
               <text x="20" y="74" class="hn">B</text>
-              <line x1="32" y1="18" x2="128" y2="46" class="ln a" />
-              <line x1="32" y1="70" x2="128" y2="46" class="ln b" />
-              <rect x="128" y="32" width="44" height="28" rx="6" class="rtr" />
-              <text x="150" y="44" class="rl">router</text>
-              <text x="150" y="55" class="rs">{{ sc() === 1 ? t().bufInf : t().bufFin }}</text>
-              <line x1="172" y1="46" x2="268" y2="18" class="ln a" />
-              <line x1="172" y1="46" x2="268" y2="70" class="ln b" />
-              <text x="220" y="40" class="cap">{{ t().link }}</text>
+              <line x1="32" y1="18" x2="88" y2="46" class="ln a" />
+              <line x1="32" y1="70" x2="88" y2="46" class="ln b" />
+              <!-- un solo enlace de salida para las dos conexiones; se separan recién del otro lado -->
+              <line x1="138" y1="43.5" x2="208" y2="43.5" class="ln a" />
+              <line x1="138" y1="48.5" x2="208" y2="48.5" class="ln b" />
+              <text x="173" y="36" class="cap">{{ t().link }}</text>
+              <rect x="86" y="32" width="52" height="28" rx="6" class="rtr" />
+              <text x="112" y="44" class="rl">router</text>
+              <text x="112" y="55" class="rs">{{ sc() === 1 ? t().bufInf : t().bufFin }}</text>
+              <line x1="224" y1="46" x2="268" y2="18" class="ln a" />
+              <line x1="224" y1="46" x2="268" y2="70" class="ln b" />
+              <rect x="208" y="37" width="18" height="18" rx="5" class="rtr" />
               <text x="282" y="22" class="hn">C</text>
               <text x="282" y="74" class="hn">D</text>
             } @else {

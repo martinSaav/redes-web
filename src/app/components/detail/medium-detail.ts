@@ -253,7 +253,7 @@ export class MediumDetail extends SteppedAnim implements OnDestroy {
     }];
     if (st.multipath) {
       // eco reflejado: recorre AP→pared→rx, llega retrasado
-      const pe = Math.max(0, p - 0.18);
+      const pe = Math.max(0, p - 0.18) / 0.82;
       const total = 1;
       // dos tramos de igual "peso"
       let ex: number, ey: number;

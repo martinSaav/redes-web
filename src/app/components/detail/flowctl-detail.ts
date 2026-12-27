@@ -9,6 +9,7 @@ interface Flight {
   bytes: number; // tamaño en "celdas"
   kind: 'data' | 'ack';
   ackRwnd?: number; // rwnd anunciado (para acks)
+  ackNo?: number; // hasta dónde confirma (para acks)
   probe?: boolean;
   p: number;
   seq: number;
@@ -32,8 +33,9 @@ const ES = {
   read: 'leer',
   sender: 'emisor',
   slowApp: 'app lenta',
-  rwnd: 'rwnd anunciado',
-  freeInBuf: 'libre en buffer',
+  rwnd: 'rwnd que conoce el emisor',
+  rwndSub: 'del último ACK',
+  free: 'libre',
   rcvBuf: 'buffer del receptor',
   used: 'ocupado',
   inFlight: 'en vuelo (sin ACK)',
@@ -52,11 +54,11 @@ const ES = {
   appReading: 'app leyendo lento',
   appIdle: 'app sin leer',
   intro:
-    'Prendé el <strong>emisor</strong> y dejá la <strong>app lenta</strong>: vas a ver el buffer llenarse y rwnd caer a 0. Después apretá <strong>leer</strong> para reabrir la ventana.',
+    'Prendé el <strong>emisor</strong> y dejá la <strong>app lenta</strong>: vas a ver el buffer llenarse y rwnd caer a 0. Después apretá <strong>leer</strong>: la ventana se reabre cuando la próxima sonda trae la noticia.',
   probeMsg:
     'rwnd = 0 → el emisor manda una <strong>sonda de ventana (1 byte)</strong>. Si no lo hiciera, cuando el receptor libere espacio no tendría cómo avisar (no manda ACKs sin datos) → <strong>bloqueo eterno</strong>.',
   reopened: (n: number, rwnd: number) =>
-    'La app leyó ' + n + ' bytes → se libera espacio → el receptor anunciará <strong>rwnd = ' + rwnd + '</strong> en su próximo ACK y el emisor <strong>vuelve a arrancar</strong>.',
+    'La app leyó ' + n + ' bytes → se libera espacio → el receptor anunciará <strong>rwnd = ' + rwnd + '</strong> en su próximo ACK. El emisor todavía no lo sabe: se entera con la próxima <strong>sonda</strong>, y ahí vuelve a arrancar.',
   consumed: (n: number, rwnd: number) => 'La app consumió ' + n + ' bytes del buffer → rwnd sube a ' + rwnd + '.',
   partial: (rwnd: number) =>
     'Receptor: el segmento no entra entero (buffer casi lleno). Guarda lo que puede y anuncia <strong>rwnd = ' + rwnd + '</strong>.',
@@ -79,8 +81,9 @@ const EN: typeof ES = {
   read: 'read',
   sender: 'sender',
   slowApp: 'slow app',
-  rwnd: 'advertised rwnd',
-  freeInBuf: 'free in buffer',
+  rwnd: 'rwnd the sender knows',
+  rwndSub: 'from the last ACK',
+  free: 'free',
   rcvBuf: 'receiver buffer',
   used: 'used',
   inFlight: 'in flight (not ACKed)',
@@ -99,11 +102,11 @@ const EN: typeof ES = {
   appReading: 'app reading slowly',
   appIdle: 'app not reading',
   intro:
-    'Turn on the <strong>sender</strong> and leave the <strong>slow app</strong>: you will see the buffer fill up and rwnd drop to 0. Then press <strong>read</strong> to reopen the window.',
+    'Turn on the <strong>sender</strong> and leave the <strong>slow app</strong>: you will see the buffer fill up and rwnd drop to 0. Then press <strong>read</strong>: the window reopens when the next probe brings the news.',
   probeMsg:
     'rwnd = 0 → the sender sends a <strong>window probe (1 byte)</strong>. Otherwise, when the receiver frees up space it would have no way to say so (it does not send ACKs without data) → <strong>deadlock forever</strong>.',
   reopened: (n, rwnd) =>
-    'The app read ' + n + ' bytes → space is freed → the receiver will advertise <strong>rwnd = ' + rwnd + '</strong> in its next ACK and the sender <strong>starts again</strong>.',
+    'The app read ' + n + ' bytes → space is freed → the receiver will advertise <strong>rwnd = ' + rwnd + '</strong> in its next ACK. The sender doesn’t know yet: it finds out with the next <strong>probe</strong>, and then it starts again.',
   consumed: (n, rwnd) => 'The app consumed ' + n + ' bytes from the buffer → rwnd goes up to ' + rwnd + '.',
   partial: (rwnd) =>
     'Receiver: the segment does not fit whole (buffer almost full). It keeps what it can and advertises <strong>rwnd = ' + rwnd + '</strong>.',
@@ -153,11 +156,11 @@ type Text = typeof ES;
       <div class="metrics">
         <div class="metric">
           <span class="mlab">{{ t().rwnd }}</span>
-          <span class="mval" [class.zero]="rwnd() === 0">{{ rwnd() }} <small>{{ t().freeInBuf }}</small></span>
+          <span class="mval" [class.zero]="rwndSeen() === 0">{{ rwndSeen() }} <small>{{ t().rwndSub }}</small></span>
         </div>
         <div class="metric">
           <span class="mlab">{{ t().rcvBuf }}</span>
-          <span class="mval">{{ occupied() }} / {{ rcvbuf }} <small>{{ t().used }}</small></span>
+          <span class="mval">{{ occupied() }} / {{ rcvbuf }} <small>{{ t().used }} · {{ rwnd() }} {{ t().free }}</small></span>
         </div>
         <div class="metric">
           <span class="mlab">{{ t().inFlight }}</span>
@@ -174,8 +177,8 @@ type Text = typeof ES;
         <div class="endp sender">
           <div class="ehead">{{ t().senderHead }}</div>
           <div class="esub" [innerHTML]="t().senderSub"></div>
-          <span class="chip ebadge" [class.act]="autoSend() && rwnd() > 0" [class.want]="rwnd() === 0">
-            {{ rwnd() === 0 ? t().blocked : autoSend() ? t().sending : t().stopped }}
+          <span class="chip ebadge" [class.act]="autoSend() && rwndSeen() > 0" [class.want]="rwndSeen() === 0">
+            {{ rwndSeen() === 0 ? t().blocked : autoSend() ? t().sending : t().stopped }}
           </span>
         </div>
 
@@ -265,6 +268,8 @@ export class FlowctlDetail implements OnDestroy {
   // emisor
   readonly lastByteSent = signal(0);
   readonly lastByteAcked = signal(0);
+  /** el último rwnd que le llegó al emisor en un ACK: lo único que sabe del receptor */
+  readonly rwndSeen = signal(RCVBUF);
 
   readonly flights = signal<Flight[]>([]);
   /** each line is kept as a function of the texts, so the whole log follows the language */
@@ -314,7 +319,7 @@ export class FlowctlDetail implements OnDestroy {
   }
 
   private canSend(): boolean {
-    return this.inFlight() + SEG <= this.rwnd() && this.rwnd() > 0;
+    return this.inFlight() + SEG <= this.rwndSeen();
   }
 
   private doSend(): void {
@@ -353,6 +358,7 @@ export class FlowctlDetail implements OnDestroy {
       this.logEv((t) => t.again(BATCH));
     }
     this.probes = 0;
+    this.probeAcc = PROBE_GAP; // si seguía frenado, sondea enseguida
     this.sendAcc = AUTO_GAP;
     this.ensureLoop();
   }
@@ -386,7 +392,7 @@ export class FlowctlDetail implements OnDestroy {
       return next;
     });
     for (const f of arrData) this.onData(f);
-    if (arrAck.length) this.onAck();
+    for (const f of arrAck) this.onAck(f);
 
     // emisor automático
     if (this.autoSend()) {
@@ -395,8 +401,8 @@ export class FlowctlDetail implements OnDestroy {
         this.sendAcc = 0;
         if (this.batchLeft > 0 && this.canSend()) this.doSend();
       }
-      // window probes while rwnd = 0
-      if (this.rwnd() === 0 && this.inFlight() === 0 && this.batchLeft > 0) {
+      // window probes while the last rwnd received is 0
+      if (this.rwndSeen() === 0 && this.inFlight() === 0 && this.batchLeft > 0) {
         this.probeAcc += dt;
         if (this.probeAcc >= PROBE_GAP) {
           this.probeAcc = 0;
@@ -410,7 +416,7 @@ export class FlowctlDetail implements OnDestroy {
         }
       } else {
         this.probeAcc = 0;
-        if (this.rwnd() > 0) this.probes = 0;
+        if (this.rwndSeen() > 0) this.probes = 0;
       }
       // batch sent and acknowledged: the sender stops; a reading app empties the buffer first
       const drained = !this.autoRead() || this.occupied() === 0;
@@ -457,12 +463,13 @@ export class FlowctlDetail implements OnDestroy {
   }
 
   private spawnAck(): void {
-    this.flights.update((a) => [...a, { id: this.nextId++, bytes: 0, kind: 'ack', p: 0, seq: 0, ackRwnd: this.rwnd() }]);
+    this.flights.update((a) => [...a, { id: this.nextId++, bytes: 0, kind: 'ack', p: 0, seq: 0, ackRwnd: this.rwnd(), ackNo: this.lastByteRcvd() }]);
   }
 
-  private onAck(): void {
-    // el ACK confirma lo recibido y comunica rwnd (que el emisor lee en canSend)
-    this.lastByteAcked.set(this.lastByteRcvd());
+  private onAck(f: Flight): void {
+    // el ACK confirma hasta su número y trae el rwnd de cuando salió
+    this.lastByteAcked.set(f.ackNo!);
+    this.rwndSeen.set(f.ackRwnd!);
   }
 
   reset(): void {
@@ -474,6 +481,7 @@ export class FlowctlDetail implements OnDestroy {
     this.lastByteRead.set(0);
     this.lastByteSent.set(0);
     this.lastByteAcked.set(0);
+    this.rwndSeen.set(RCVBUF);
     this.flights.set([]);
     this.nextSeq = 0;
     this.batchLeft = BATCH;

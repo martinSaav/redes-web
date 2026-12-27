@@ -28,6 +28,7 @@ const OUT_Y = [26, 50, 74];
 const OUT_X = [38, 55, 72];   // columnas del crossbar
 const X_IN = 16;
 const X_OUT = 86;
+const XBAR_OUT_Y = 90;        // en el crossbar, las salidas están al pie de cada columna
 
 const MEM: FStep[] = [
   {
@@ -231,10 +232,10 @@ const EN: typeof ES = {
           @if (mode() === 'xbar') {
             <!-- buses horizontales (entradas) y verticales (salidas) -->
             @for (y of inY; track $index) {
-              <line [attr.x1]="xIn" [attr.y1]="y" [attr.x2]="82" [attr.y2]="y" class="wire grid" />
+              <line [attr.x1]="xIn" [attr.y1]="y" [attr.x2]="outX[2]" [attr.y2]="y" class="wire grid" />
             }
             @for (x of outX; track $index) {
-              <line [attr.x1]="x" [attr.y1]="14" [attr.x2]="x" [attr.y2]="92" class="wire grid" />
+              <line [attr.x1]="x" [attr.y1]="inY[0]" [attr.x2]="x" [attr.y2]="xbarOutY" class="wire grid" />
             }
             <!-- puntos de cruce -->
             @for (y of inY; track 'r' + $index; let i = $index) {
@@ -273,7 +274,7 @@ const EN: typeof ES = {
           <div class="port in" [style.top.%]="y" [style.left.%]="xIn">{{ t().inPort }}{{ i + 1 }}</div>
         }
         @for (y of outY; track 'o' + $index; let i = $index) {
-          <div class="port out" [style.top.%]="y" [style.left.%]="xOut">{{ t().outPort }}{{ i + 1 }}</div>
+          <div class="port out" [style.top.%]="mode() === 'xbar' ? xbarOutY : y" [style.left.%]="mode() === 'xbar' ? outX[i] : xOut">{{ t().outPort }}{{ i + 1 }}</div>
         }
 
         @for (p of moving(); track p.id) {
@@ -327,7 +328,7 @@ const EN: typeof ES = {
     .buslbl ::ng-deep b { color: var(--text); }
     .buslbl.bus2 { left: 50%; top: 58%; transform: translateX(-50%); text-align: center; }
     .buslbl.hi { border-color: var(--st-act); background: var(--st-act-bg); }
-    .xlbl { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); z-index: 2; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; }
+    .xlbl { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); z-index: 2; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; }
     .xlbl ::ng-deep b { color: var(--text); }
 
     /* a packet crossing the fabric is active; one stuck at its input port is waiting */
@@ -365,12 +366,14 @@ export class FabricDetail extends SteppedAnim implements OnDestroy {
   readonly outX = OUT_X;
   readonly xIn = X_IN;
   readonly xOut = X_OUT;
+  readonly xbarOutY = XBAR_OUT_Y;
 
   protected stepCount(): number {
     return this.steps().length;
   }
   protected override stepTravel(i: number): number {
-    return this.steps()[i].pkts?.length ? 1300 : 500;
+    if (!this.steps()[i].pkts?.length) return 500;
+    return this.mode() === 'xbar' ? 2000 : 1300;
   }
   protected override stepDwell(): number {
     return 4200;
@@ -422,13 +425,11 @@ export class FabricDetail extends SteppedAnim implements OnDestroy {
 
     return st.pkts.map((p) => {
       if (m === 'xbar') {
-        // tramo 1: por el bus horizontal hasta la columna; tramo 2: baja por el vertical
+        // por el bus horizontal hasta la columna, y baja por el vertical hasta la salida
         const y0 = IN_Y[p.inp];
         const cx = OUT_X[p.out];
-        if (p.seg === 0) {
-          return { id: p.id, x: X_IN + (cx - X_IN) * t, y: y0 };
-        }
-        return { id: p.id, x: cx, y: y0 + (OUT_Y[p.out] - y0) * t };
+        if (t < 0.5) return { id: p.id, x: X_IN + (cx - X_IN) * t * 2, y: y0 };
+        return { id: p.id, x: cx, y: y0 + (XBAR_OUT_Y - 7 - y0) * (t - 0.5) * 2 };
       }
       if (m === 'bus') {
         // entrada → bus → salida, en un solo trayecto

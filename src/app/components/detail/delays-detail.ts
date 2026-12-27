@@ -159,7 +159,7 @@ const EN: typeof ES = {
                             <span class="ra-lab">router A</span>
             </div>
             <div class="ra-buf" [class.lit]="active() === 'queue'">
-              @for (s of [0, 1, 2]; track s) {
+              @for (s of [2, 1, 0]; track s) {
                 <span class="slot" [class.ahead]="aheadFull(s)" [class.mine]="mineSlot() === s"></span>
               }
             </div>
@@ -361,7 +361,7 @@ export class DelaysDetail extends SteppedAnim implements OnDestroy {
 
   /** los 2 slots de adelante: llenos hasta que la cola drena */
   aheadFull(slot: number): boolean {
-    if (slot >= 2) return false;
+    if (slot >= 2 || this.finished()) return false;
     const act = this.active();
     if (act === 'proc' || act === null) return true;
     if (act === 'queue') {

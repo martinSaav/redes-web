@@ -32,7 +32,7 @@ export const FUNDAMENTOS: Section = {
     {
       title: 'Core: forwarding vs routing',
       html: `
-<p>Two words that sound almost the same and that you are <strong>always</strong> asked to tell apart. The difference is one of <strong>scope</strong> and <strong>timescale</strong>:</p>
+<p>Two words that you are <strong>always</strong> asked to tell apart. The difference is one of <strong>scope</strong> and <strong>timescale</strong>:</p>
 <ul>
 <li><strong>Forwarding</strong>: a <strong>LOCAL</strong> action of <strong>a single router</strong>: a packet arrives on an input interface, the table is looked up and the packet leaves through the right output interface. It happens in <strong>nanoseconds</strong>, in <strong>hardware</strong>, for <em>every</em> packet. It is the <strong>data plane</strong>.</li>
 <li><strong>Routing</strong>: a <strong>GLOBAL</strong> process over <strong>the whole network</strong>: deciding which end-to-end path packets will follow. It happens in <strong>seconds</strong>, in <strong>software</strong>, and only when the topology changes. It is the <strong>control plane</strong>.</li>
@@ -105,7 +105,7 @@ export const FUNDAMENTOS: Section = {
 <h4>The tools</h4>
 <ul>
 <li><code>ping</code>: RTT and loss, with <strong>ICMP Echo</strong>. If it doesn't answer, the host may be down… or a <strong>firewall may be blocking ICMP</strong>.</li>
-<li><code>httpping</code>, like ping, but measuring the time of a <strong>full HTTP request</strong> (connection + request + response). Useful when ICMP is blocked and to see the latency a web application perceives, not just the network's.</li>
+<li><code>httping</code>, like ping, but measuring the time of a <strong>full HTTP request</strong> (connection + request + response). Useful when ICMP is blocked and to see the latency a web application perceives, not just the network's.</li>
 <li><code>traceroute</code>: the path hop by hop, sending packets with <strong>increasing TTL</strong> and collecting the <strong>ICMP Time Exceeded</strong> that each router sends back.</li>
 <li><code>dig</code> / <code>nslookup</code>: DNS queries: what each server answers, which records exist, how much TTL they have left.</li>
 <li><code>whois</code>: who owns a domain or an IP block (useful to see the RIR → ISP allocation).</li>

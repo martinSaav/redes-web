@@ -53,6 +53,8 @@ code {
 .topic-body li { margin-bottom: 7px; }
 .topic-body strong { color: #fff; }
 .topic-body em { color: var(--text-dim); }
+/* the blue of what changed in a diagram, to point at it from the text (inline styles are stripped) */
+.topic-body strong.hl { color: var(--st-act-fg); }
 
 /* Subtítulos dentro de un tema (componentes, fases, etc.) */
 .topic-body h4 {

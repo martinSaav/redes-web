@@ -30,7 +30,7 @@ export const WIRELESS: Section = {
 <p><strong>CDMA</strong> (Code Division Multiple Access) is a <strong>channel partitioning</strong> protocol, like TDMA and FDMA. But instead of dividing <em>time</em> or <em>frequency</em>, it divides the <strong>code space</strong>: everyone transmits <strong>at the same time and in the same band</strong>, and each sender uses a different code. It was widely used in cellular networks (3G) and wireless LANs.</p>
 <h4>Encoding (eq. 7.1)</h4>
 <p>Each data bit <strong>d<sub>i</sub></strong> (representing 0 as <strong>−1</strong>) is multiplied by a <strong>code of M ±1 values</strong>, the <em>chips</em>. The code changes much faster than the data: that's the <strong>chipping rate</strong>. In the book's example M = 8 and the code is (1, 1, 1, −1, 1, −1, −1, −1):</p>
-<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span> &nbsp;: chip m of bit i.</p>
+<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span>: chip m of bit i.</p>
 <h4>Decoding (eq. 7.2)</h4>
 <p>The receiver multiplies what it receives by <strong>the same code</strong>, adds up the M products and divides by M: <span class="formula">d<sub>i</sub> = (1/M) · Σ<sub>m</sub> Z<sub>i,m</sub> · c<sub>m</sub></span>. Since c<sub>m</sub> · c<sub>m</sub> = 1 on every chip, the sum comes to exactly <strong>±M</strong> and the bit is recovered.</p>
 <h4>Several senders at once (eq. 7.3)</h4>
@@ -201,7 +201,7 @@ export const WIRELESS: Section = {
 <li><strong>MME</strong> (Mobility Management Entity): the <strong>control plane</strong>. It authenticates the user by querying the <strong>HSS</strong>, manages mobility and sets up the session's tunnels (<em>bearers</em>). <strong>It doesn't touch user data</strong>: it's pure signaling.</li>
 <li><strong>HSS</strong> (Home Subscriber Server): the subscriber database: who you are, what plan you have, your authentication keys.</li>
 <li><strong>S-GW</strong> (Serving Gateway): the <strong>anchor</strong> of the data plane. It's the fixed point that <strong>survives handovers</strong>: the base station changes, but the S-GW stays the same, and that's why the session doesn't drop.</li>
-<li><strong>PDN-GW</strong> (Packet Data Network Gateway): the edge towards the Internet: it assigns the device's IP, acts as gateway and applies policies/billing.</li>
+<li><strong>PDN-GW</strong> (Packet Data Network Gateway): the edge towards the Internet. It assigns the device's IP, acts as gateway and applies policies/billing.</li>
 </ul>
 <h4>Mobility in 4G/5G: the 4 steps (§7.6.1, Fig. 7.28)</h4>
 <p>The book's scenario: a passenger with a phone enters a <strong>visited</strong> network, starts watching a video and moves from one cell to another.</p>

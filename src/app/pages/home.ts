@@ -86,7 +86,7 @@ const EN: typeof ES = {
     h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 14px; line-height: 1.15; }
     .hi { color: var(--accent); }
     .sub { color: var(--text-dim); font-size: 1.05rem; max-width: 640px; margin: 0 auto 28px; }
-    .sub strong { color: var(--text); }
+    .sub ::ng-deep strong { color: var(--text); } /* it comes in through innerHTML */
 
     .stack { display: flex; flex-direction: column; gap: 6px; max-width: 480px; margin: 0 auto; }
     .layer {
@@ -154,7 +154,8 @@ export class Home {
   private static readonly STACK = ['aplicacion', 'transporte', 'red-data', 'red-control', 'enlace', 'wireless', 'seguridad'];
   readonly layers = computed(() => Home.STACK.map((slug) => this.sections().find((s) => s.slug === slug)!));
 
+  /** the quiz is a widget too, but not an animation */
   animCount(s: Section): number {
-    return s.topics.filter((t) => t.widget).length;
+    return s.topics.filter((t) => t.widget && t.widget !== 'quiz-detail').length;
   }
 }

@@ -25,7 +25,7 @@ export const RED_CONTROL: Section = {
 <p>The three properties that define it: it is <strong>iterative</strong> (repeated until nobody changes anything), <strong>asynchronous</strong> (nobody waits for anybody, there's no common clock) and <strong>distributed</strong> (no node has the full picture). <strong>No router knows the topology</strong>: it only knows, for each destination, how much it costs and which neighbor to go out through.</p>
 <h4>"Good news travels fast; bad news, slowly"</h4>
 <p>The phrase sums up DV's asymmetric behavior. If a link <strong>improves</strong>, the news spreads in a few exchanges. If a link <strong>goes down</strong>, <strong>count-to-infinity</strong> may start: a loop in which two routers each believe the other is the path to an unreachable destination and costs go up <strong>one by one</strong>, very slowly, until it's considered infinite.</p>
-<p>The classic mitigation is <strong>poisoned reverse</strong>: "if I route to <em>x</em> through you, I tell you my distance to <em>x</em> is <strong>∞</strong>", so the neighbor will never try to send me traffic back. <strong>It solves 2-node loops, but NOT those of 3 or more</strong> (it's in the next topic's diagram).</p>
+<p>The classic mitigation is <strong>poisoned reverse</strong>: "if I route to <em>x</em> through you, I tell you my distance to <em>x</em> is <strong>∞</strong>", so the neighbor will never try to send me traffic back. <strong>It solves 2-node loops, but NOT those of 3 or more</strong> (it's in the count-to-infinity diagram, under "Bad news").</p>
 <h4>The comparison (this is what's asked)</h4>
 <ul>
 <li><strong>Messages</strong>: LS sends <strong>more</strong> (a network-wide flood for each link change) · DV sends <strong>fewer</strong> and <strong>only to neighbors</strong>, but may need many rounds.</li>
@@ -43,12 +43,12 @@ export const RED_CONTROL: Section = {
 
 <p><strong>What is a "distance vector"?</strong> It's the row of costs a router estimates to each destination. x's is written <span class="formula">D<sub>x</sub> = [ D<sub>x</sub>(x), D<sub>x</sub>(y), D<sub>x</sub>(z) ]</span>, where <strong>D<sub>x</sub>(z)</strong> reads "the best cost x currently believes it takes to reach z". Each router has its own vector: it's its row in the diagram.</p>
 
-<p class="reading"><strong>How to read each table in the diagram:</strong></p>
+<p><strong>How to read each table in the diagram:</strong></p>
 <ul>
 <li>There's <strong>one table per router</strong> (one for x, one for y, one for z): it represents what <em>that</em> router believes it knows right now.</li>
 <li>The <code>to →</code> row lists the <strong>destinations</strong> (x, y, z). The <code>cost</code> row is the minimum cost it currently estimates to each destination.</li>
 <li><strong>0</strong> is the cost to itself; <strong>∞</strong> means "I don't know how to get there yet".</li>
-<li>A cell <strong style="color:var(--st-act-fg)">highlighted in blue</strong> is a value that <strong>changed (improved) in that round</strong>. The blue dot traveling along the links is a router sending its vector to its neighbors.</li>
+<li>A cell <strong class="hl">highlighted in blue</strong> is a value that <strong>changed (improved) in that round</strong>. The blue dot traveling along the links is a router sending its vector to its neighbors.</li>
 </ul>
 
 <p><strong>How it progresses (Bellman-Ford):</strong> in each round, each router receives its neighbors' vectors and recomputes each destination with <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span>: that is, "the minimum, trying each neighbor <em>w</em>, of <em>(what it costs me to reach w)</em> + <em>(what w says it costs to reach the destination)</em>". If the result <strong>changes</strong>, for better or worse, it updates it and notifies its neighbors again. It's <strong>iterative, asynchronous and distributed</strong>, and it <strong>converges</strong> when a whole round changes no cell. It's the engine of <strong>RIP</strong>.</p>
@@ -132,7 +132,7 @@ export const RED_CONTROL: Section = {
 <li><strong>NEXT-HOP</strong>: the IP of the entry into the first AS on the path. The anchor with intra-AS routing.</li>
 </ul>
 <p><strong>Route selection (the order is asked)</strong>: 1) <strong>local preference</strong> (the administrator's policy: overrides everything), 2) <strong>shortest AS-PATH</strong>, 3) <strong>hot-potato</strong> (closest NEXT-HOP according to MY IGP: "get the packet off your hands right away"), 4) tie-break by identifiers.</p>
-<p class="reading"><strong>How to read the diagram's route table</strong>: these are the candidate routes AS1 has to 138.16/16, one per row:</p>
+<p><strong>How to read the diagram's route table</strong>: these are the candidate routes AS1 has to 138.16/16, one per row:</p>
 <ul>
 <li><strong>via</strong>: through which <em>neighbor AS</em> the route goes (AS2 or AS3). It's the first ASN in the AS-PATH.</li>
 <li><strong>AS-PATH</strong>: the sequence of ASes to the destination. Here both routes are 2 ASes long → <strong>they tie</strong>, and that's why the decision falls to hot-potato.</li>

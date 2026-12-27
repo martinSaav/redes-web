@@ -180,7 +180,7 @@ export const SECTIONS: Section[] = [
         html: `
 <h4>Las cuatro métricas</h4>
 <ul>
-<li><strong>Latencia / RTT</strong>: el RTT es el tiempo de <strong>ida y vuelta</strong>. Se mide con <code>ping</code> (ICMP Echo request/reply). Ojo: <strong>no es la mitad del RTT necesariamente</strong>, porque los caminos de ida y vuelta pueden ser <strong>asimétricos</strong>. Tiene un piso <strong>físico</strong> insalvable: la velocidad de la luz. Buenos Aires–Madrid son ~10.000 km, así que ni con fibra perfecta bajás de ~100 ms de RTT: <strong>por eso las CDNs acercan el contenido</strong>, no hay optimización de software que gane a la distancia.</li>
+<li><strong>Latencia / RTT</strong>: el RTT es el tiempo de <strong>ida y vuelta</strong>. Se mide con <code>ping</code> (ICMP Echo request/reply). Ojo: <strong>la demora de ida no es necesariamente la mitad del RTT</strong>, porque los caminos de ida y vuelta pueden ser <strong>asimétricos</strong>. Tiene un piso <strong>físico</strong> insalvable: la velocidad de la luz. Buenos Aires–Madrid son ~10.000 km, así que ni con fibra perfecta bajás de ~100 ms de RTT: <strong>por eso las CDNs acercan el contenido</strong>, no hay optimización de software que gane a la distancia.</li>
 <li><strong>Throughput</strong>: la tasa <strong>efectiva</strong> de transferencia (distinta del ancho de banda nominal). En un camino de varios enlaces lo fija el <strong>cuello de botella</strong>: <span class="formula">min(R₁, R₂, …, Rₙ)</span>. Poner un enlace más rápido en cualquier otro lado <strong>no cambia nada</strong>. Hoy el cuello suele estar en el <strong>acceso</strong> (tu conexión de casa), no en el core.</li>
 <li><strong>Jitter</strong>: la <strong>variación</strong> de la latencia entre paquetes. Nace del <strong>retardo de cola</strong>, que cambia según la congestión instantánea. Es <strong>crítico en tiempo real</strong>: para una llamada, 100 ms constantes son mejores que un promedio de 50 ms que salta entre 10 y 200. Se compensa con un <strong>playout buffer</strong> (el del diagrama): se acumulan unos milisegundos antes de reproducir, cambiando <em>un poco</em> de latencia por reproducción pareja.</li>
 <li><strong>Packet loss</strong>: la fracción de paquetes descartados, casi siempre por <strong>buffers llenos</strong> en los routers. No es una anomalía rara: es la <strong>señal</strong> con la que TCP detecta congestión.</li>
@@ -189,7 +189,7 @@ export const SECTIONS: Section[] = [
 <h4>Las herramientas</h4>
 <ul>
 <li><code>ping</code>: RTT y pérdida, con <strong>ICMP Echo</strong>. Si no responde, puede ser que el host esté caído… o que un <strong>firewall bloquee ICMP</strong>.</li>
-<li><code>httpping</code>, como ping, pero midiendo el tiempo de un <strong>pedido HTTP completo</strong> (conexión + request + respuesta). Sirve cuando ICMP está bloqueado y para ver la latencia que percibe una aplicación web, no solo la de la red.</li>
+<li><code>httping</code>, como ping, pero midiendo el tiempo de un <strong>pedido HTTP completo</strong> (conexión + request + respuesta). Sirve cuando ICMP está bloqueado y para ver la latencia que percibe una aplicación web, no solo la de la red.</li>
 <li><code>traceroute</code>: el camino salto a salto, mandando paquetes con <strong>TTL creciente</strong> y juntando los <strong>ICMP Time Exceeded</strong> que devuelve cada router.</li>
 <li><code>dig</code> / <code>nslookup</code>: consultas DNS: qué responde cada servidor, qué registros hay, cuánto TTL les queda.</li>
 <li><code>whois</code>: a quién le pertenece un dominio o un bloque de IPs (útil para ver la asignación RIR → ISP).</li>
@@ -828,7 +828,7 @@ export const SECTIONS: Section[] = [
 <li>TCP vive en el <strong>kernel</strong>: cambiarlo implica que <strong>todo el mundo actualice su sistema operativo</strong>. Décadas, como pasó con IPv6. Una biblioteca en el browser se actualiza en <strong>semanas</strong>.</li>
 </ul>
 <p>Es <strong>ossification</strong> (osificación) de la red: el núcleo de Internet está tan cementado que la única forma de innovar en transporte es <strong>hacerlo arriba, disfrazado de UDP</strong>.</p>
-<span class="tip"><strong>La pregunta trampa</strong>: "¿UDP no era no confiable? ¿Cómo puede HTTP/3 correr sobre UDP?": La respuesta: <strong>la confiabilidad la pone QUIC, no UDP</strong>. QUIC implementa <strong>encima</strong> de UDP sus propios números de secuencia, ACKs, retransmisiones, control de flujo, control de congestión y cifrado. Usa UDP <strong>solo como envoltorio</strong> para atravesar la red: le interesan sus puertos y su capacidad de pasar por cualquier lado, no su (inexistente) servicio. Es el ejemplo perfecto de que <strong>si el transporte no te da lo que necesitás, lo construís vos arriba</strong>.</span>`,
+<span class="tip"><strong>La pregunta trampa</strong>: "¿UDP no era no confiable? ¿Cómo puede HTTP/3 correr sobre UDP?". La respuesta: <strong>la confiabilidad la pone QUIC, no UDP</strong>. QUIC implementa <strong>encima</strong> de UDP sus propios números de secuencia, ACKs, retransmisiones, control de flujo, control de congestión y cifrado. Usa UDP <strong>solo como envoltorio</strong> para atravesar la red: le interesan sus puertos y su capacidad de pasar por cualquier lado, no su (inexistente) servicio. Es el ejemplo perfecto de que <strong>si el transporte no te da lo que necesitás, lo construís vos arriba</strong>.</span>`,
       },
     ],
   },
@@ -1095,7 +1095,7 @@ export const SECTIONS: Section[] = [
 <p>Las tres propiedades que lo definen: es <strong>iterativo</strong> (se repite hasta que nadie cambia nada), <strong>asincrónico</strong> (nadie espera a nadie, no hay reloj común) y <strong>distribuido</strong> (ningún nodo tiene la foto completa). <strong>Ningún router sabe la topología</strong>: solo conoce, para cada destino, cuánto le cuesta y por cuál vecino salir.</p>
 <h4>"Las buenas noticias viajan rápido; las malas, lento"</h4>
 <p>La frase resume el comportamiento asimétrico de DV. Si un enlace <strong>mejora</strong>, la novedad se propaga en pocos intercambios. Si un enlace <strong>se cae</strong>, puede arrancar el <strong>count-to-infinity</strong>: un bucle en el que dos routers se creen mutuamente el camino hacia un destino inalcanzable y los costos suben <strong>de a uno</strong>, muy lentamente, hasta considerarlo infinito.</p>
-<p>La mitigación clásica es el <strong>poisoned reverse</strong>: "si yo ruteo hacia <em>x</em> pasando por vos, te digo que mi distancia a <em>x</em> es <strong>∞</strong>", así el vecino nunca intentará mandarme tráfico de vuelta. <strong>Resuelve los bucles de 2 nodos, pero NO los de 3 o más</strong> (está en el diagrama del tema siguiente).</p>
+<p>La mitigación clásica es el <strong>poisoned reverse</strong>: "si yo ruteo hacia <em>x</em> pasando por vos, te digo que mi distancia a <em>x</em> es <strong>∞</strong>", así el vecino nunca intentará mandarme tráfico de vuelta. <strong>Resuelve los bucles de 2 nodos, pero NO los de 3 o más</strong> (está en el diagrama de count-to-infinity, en "Mala noticia").</p>
 <h4>La comparación (esto es lo que se pregunta)</h4>
 <ul>
 <li><strong>Mensajes</strong>: LS manda <strong>más</strong> (un flooding a toda la red por cada cambio de enlace) · DV manda <strong>menos</strong> y <strong>solo a vecinos</strong>, pero puede necesitar muchas rondas.</li>
@@ -1114,12 +1114,12 @@ export const SECTIONS: Section[] = [
 
 <p><strong>¿Qué es un "vector de distancias"?</strong> Es la fila de costos que un router estima hacia cada destino. El de x se escribe <span class="formula">D<sub>x</sub> = [ D<sub>x</sub>(x), D<sub>x</sub>(y), D<sub>x</sub>(z) ]</span>, donde <strong>D<sub>x</sub>(z)</strong> se lee "el mejor costo que x cree hoy que le sale llegar hasta z". Cada router tiene su propio vector: es su fila en el gráfico.</p>
 
-<p class="reading"><strong>Cómo leer cada tabla del diagrama:</strong></p>
+<p><strong>Cómo leer cada tabla del diagrama:</strong></p>
 <ul>
 <li>Hay <strong>una tabla por router</strong> (una para x, otra para y, otra para z): representa lo que <em>ese</em> router cree saber en este momento.</li>
 <li>La fila <code>a →</code> son los <strong>destinos</strong> (x, y, z). La fila <code>costo</code> es el costo mínimo que hoy estima hacia cada destino.</li>
 <li>El <strong>0</strong> es el costo a sí mismo; un <strong>∞</strong> significa "todavía no sé cómo llegar".</li>
-<li>Una celda <strong style="color:var(--st-act-fg)">resaltada en azul</strong> es un valor que <strong>cambió (mejoró) en esa ronda</strong>. El punto azul que viaja por los enlaces es un router mandándole su vector a los vecinos.</li>
+<li>Una celda <strong class="hl">resaltada en azul</strong> es un valor que <strong>cambió (mejoró) en esa ronda</strong>. El punto azul que viaja por los enlaces es un router mandándole su vector a los vecinos.</li>
 </ul>
 
 <p><strong>Cómo avanza (Bellman-Ford):</strong> en cada ronda, cada router recibe los vectores de sus vecinos y recalcula cada destino con <span class="formula">D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</span>. Es decir, "el mínimo, probando cada vecino <em>w</em>, de <em>(lo que me cuesta llegar a w)</em> + <em>(lo que w dice que le cuesta llegar al destino)</em>". Si el resultado <strong>cambia</strong>, para mejor o para peor, lo actualiza y vuelve a avisarle a sus vecinos. Es <strong>iterativo, asincrónico y distribuido</strong>, y <strong>converge</strong> cuando una ronda entera no cambia ninguna celda. Es el motor de <strong>RIP</strong>.</p>
@@ -1208,7 +1208,7 @@ export const SECTIONS: Section[] = [
 <li><strong>NEXT-HOP</strong>: la IP de entrada al primer AS del camino. El ancla con el ruteo intra-AS.</li>
 </ul>
 <p><strong>Selección de ruta (el orden se pregunta)</strong>: 1) <strong>local preference</strong> (política del administrador. Pisa todo), 2) <strong>AS-PATH más corto</strong>, 3) <strong>hot-potato</strong> (NEXT-HOP más cercano según MI IGP: "sacate el paquete de encima ya"), 4) desempate por identificadores.</p>
-<p class="reading"><strong>Cómo leer la tabla de rutas del diagrama</strong>: son las rutas candidatas que AS1 tiene hacia 138.16/16, una por fila:</p>
+<p><strong>Cómo leer la tabla de rutas del diagrama</strong>: son las rutas candidatas que AS1 tiene hacia 138.16/16, una por fila:</p>
 <ul>
 <li><strong>vía</strong>: por cuál <em>AS vecino</em> se va la ruta (AS2 o AS3). Es el primer ASN del AS-PATH.</li>
 <li><strong>AS-PATH</strong>: la secuencia de ASes hasta el destino. Acá las dos rutas miden 2 ASes → <strong>empatan</strong>, y por eso la decisión baja al hot-potato.</li>
@@ -1227,7 +1227,7 @@ export const SECTIONS: Section[] = [
 <p>Cómo un prefijo <strong>se propaga</strong> por Internet. La mecánica es simple y todo gira alrededor de un atributo: el <strong>AS-PATH</strong>.</p>
 <h4>El AS-PATH crece en cada frontera</h4>
 <p>El AS <strong>dueño</strong> del prefijo lo anuncia a sus vecinos. En cada frontera (<strong>eBGP</strong>), el AS que <strong>reanuncia</strong> la ruta <strong>prepende su propio ASN</strong> al AS-PATH. Así el camino va creciendo: <code>[AS4]</code> → <code>[AS3 AS4]</code> → <code>[AS2 AS3 AS4]</code>. Leído de izquierda a derecha, el AS-PATH es <strong>la lista completa de ASes por los que pasó el anuncio</strong>, del más cercano al origen.</p>
-<span class="warn">Distinguí bien las dos direcciones, que se confunden: los <strong>anuncios</strong> viajan <em>desde</em> el dueño del prefijo <em>hacia</em> el resto; el <strong>tráfico</strong> después viaja <strong>en sentido contrario</strong>, siguiendo el camino que los anuncios dejaron marcado. Anunciar un prefijo es decir "<strong>por acá se llega hasta mí</strong>".</p>
+<span class="warn">Distinguí bien las dos direcciones, que se confunden: los <strong>anuncios</strong> viajan <em>desde</em> el dueño del prefijo <em>hacia</em> el resto; el <strong>tráfico</strong> después viaja <strong>en sentido contrario</strong>, siguiendo el camino que los anuncios dejaron marcado. Anunciar un prefijo es decir "<strong>por acá se llega hasta mí</strong>".</span>
 <h4>Para qué sirve el AS-PATH</h4>
 <ul>
 <li><strong>Detección de bucles</strong>: es su función principal. Si un AS recibe una ruta y <strong>ve su propio ASN</strong> en el path, sabe que aceptarla crearía un bucle y la <strong>descarta al instante</strong>. Esto es lo que hace a BGP un <strong>path-vector</strong> y no un simple distance-vector: como conoce <em>el camino completo</em> y no solo una distancia, <strong>no sufre count-to-infinity</strong>. El TTL de IP igual hace falta: mientras BGP converge puede haber bucles pasajeros.</li>
@@ -1612,7 +1612,7 @@ export const SECTIONS: Section[] = [
 <p><strong>CDMA</strong> (Code Division Multiple Access) es un protocolo de <strong>particionado del canal</strong>, como TDMA y FDMA. Pero en vez de repartir el <em>tiempo</em> o la <em>frecuencia</em>, reparte el <strong>espacio de códigos</strong>: todos transmiten <strong>a la vez y en la misma banda</strong>, y cada emisor usa un código distinto. Se usó mucho en redes celulares (3G) y en LANs inalámbricas.</p>
 <h4>Codificar (ec. 7.1)</h4>
 <p>Cada bit de datos <strong>d<sub>i</sub></strong> (representando el 0 como <strong>−1</strong>) se multiplica por un <strong>código de M valores ±1</strong>, los <em>chips</em>. El código cambia mucho más rápido que los datos: es la <strong>tasa de chipping</strong>. En el ejemplo del libro M = 8 y el código es (1, 1, 1, −1, 1, −1, −1, −1):</p>
-<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span> &nbsp;: el chip m del bit i.</p>
+<p><span class="formula">Z<sub>i,m</sub> = d<sub>i</sub> · c<sub>m</sub></span>: el chip m del bit i.</p>
 <h4>Decodificar (ec. 7.2)</h4>
 <p>El receptor multiplica lo que recibe por <strong>el mismo código</strong>, suma los M productos y divide por M: <span class="formula">d<sub>i</sub> = (1/M) · Σ<sub>m</sub> Z<sub>i,m</sub> · c<sub>m</sub></span>. Como c<sub>m</sub> · c<sub>m</sub> = 1 en cada chip, la suma da exactamente <strong>±M</strong> y se recupera el bit.</p>
 <h4>Varios emisores a la vez (ec. 7.3)</h4>
@@ -1791,7 +1791,7 @@ export const SECTIONS: Section[] = [
 <li><strong>MME</strong> (Mobility Management Entity): el <strong>plano de control</strong>. Autentica al usuario consultando la <strong>HSS</strong>, gestiona la movilidad y arma los túneles (<em>bearers</em>) de la sesión. <strong>No toca los datos del usuario</strong>: es puro señalamiento.</li>
 <li><strong>HSS</strong> (Home Subscriber Server): la base de datos de suscriptores: quién sos, qué plan tenés, tus claves de autenticación.</li>
 <li><strong>S-GW</strong> (Serving Gateway): el <strong>ancla</strong> del plano de datos. Es el punto fijo que <strong>sobrevive a los handovers</strong>: cambia la estación base, pero el S-GW sigue siendo el mismo, y por eso la sesión no se corta.</li>
-<li><strong>PDN-GW</strong> (Packet Data Network Gateway): el borde hacia Internet: asigna la IP al dispositivo, hace de gateway y aplica políticas/facturación.</li>
+<li><strong>PDN-GW</strong> (Packet Data Network Gateway): el borde hacia Internet. Asigna la IP al dispositivo, hace de gateway y aplica políticas/facturación.</li>
 </ul>
 <h4>Movilidad en 4G/5G: los 4 pasos (§7.6.1, Fig. 7.28)</h4>
 <p>El escenario del libro: un pasajero con el celular entra a una red <strong>visitada</strong>, empieza a ver un video y se mueve de una celda a otra.</p>

@@ -130,7 +130,7 @@ const ES = {
   unknown: 'aún no sabe',
   changed: 'cambió esta ronda',
   traveling: 'vector viajando',
-  init: 'Ronda 0: inicialización: cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
+  init: 'Ronda 0 (inicialización): cada nodo conoce SOLO el costo directo a sus vecinos. Todo lo demás lo estima con esa info. Ahora cada uno le manda su vector de distancias a sus vecinos.',
   round: (n: number, ch: string, who: string) =>
     'Ronda ' + n + ': cada nodo aplica <strong>Bellman-Ford</strong> con los vectores que recibió: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +
@@ -157,7 +157,7 @@ const EN: typeof ES = {
   unknown: 'not known yet',
   changed: 'changed this round',
   traveling: 'vector in transit',
-  init: 'Round 0: initialization: each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
+  init: 'Round 0 (initialization): each node knows ONLY the direct cost to its neighbors. Everything else is estimated from that info. Now each one sends its distance vector to its neighbors.',
   round: (n, ch, who) =>
     'Round ' + n + ': each node applies <strong>Bellman-Ford</strong> to the vectors it received: ' +
     '<code>D<sub>v</sub>(dest) = min<sub>w</sub> [ c(v,w) + D<sub>w</sub>(dest) ]</code>. ' +

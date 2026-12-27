@@ -338,7 +338,7 @@ export const TRANSPORTE: Section = {
 <li>TCP lives in the <strong>kernel</strong>: changing it means <strong>everyone has to update their operating system</strong>. Decades, as happened with IPv6. A library in the browser is updated in <strong>weeks</strong>.</li>
 </ul>
 <p>That's network <strong>ossification</strong>: the Internet's core is so cemented that the only way to innovate in transport is <strong>to do it on top, disguised as UDP</strong>.</p>
-<span class="tip"><strong>The trick question</strong>: "Wasn't UDP unreliable? How can HTTP/3 run over UDP?": The answer: <strong>reliability is provided by QUIC, not UDP</strong>. QUIC implements <strong>on top</strong> of UDP its own sequence numbers, ACKs, retransmissions, flow control, congestion control and encryption. It uses UDP <strong>only as a wrapper</strong> to get across the network: it cares about its ports and its ability to pass anywhere, not its (nonexistent) service. It's the perfect example of <strong>if the transport doesn't give you what you need, you build it yourself on top</strong>.</span>`,
+<span class="tip"><strong>The trick question</strong>: "Wasn't UDP unreliable? How can HTTP/3 run over UDP?" The answer: <strong>reliability is provided by QUIC, not UDP</strong>. QUIC implements <strong>on top</strong> of UDP its own sequence numbers, ACKs, retransmissions, flow control, congestion control and encryption. It uses UDP <strong>only as a wrapper</strong> to get across the network: it cares about its ports and its ability to pass anywhere, not its (nonexistent) service. It's the perfect example of <strong>if the transport doesn't give you what you need, you build it yourself on top</strong>.</span>`,
     },
   ],
 };

@@ -213,7 +213,7 @@ const EN: typeof ES = {
         <div class="channel">
           <div class="chline"></div>
           @if (wire(); as w) {
-            <div class="wire" [class]="'w-' + w.kind" [style.left.%]="w.x">{{ word(w.text) }}</div>
+            <div class="wire" [class]="'w-' + w.kind" [style.--p]="w.p">{{ word(w.text) }}</div>
           }
           @if (bulkOn()) {
             <div class="bulk">{{ t().bulk }}</div>
@@ -256,7 +256,8 @@ const EN: typeof ES = {
 
     .channel { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center; }
     .chline { position: absolute; left: 0; right: 0; top: 38%; height: 0; border-top: 2px dashed var(--st-idle-line); }
-    .wire { position: absolute; top: 38%; transform: translate(-50%,-50%); z-index: 3; font-family: Consolas, monospace; font-size: 0.68rem; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: var(--w-card); border: 1.5px solid var(--st-act); color: var(--text); white-space: nowrap; }
+    /* --p goes from 0 (Alice) to 1 (Bob); at both ends the message is still inside the channel */
+    .wire { position: absolute; top: 38%; left: calc(var(--p) * 100%); transform: translate(calc(var(--p) * -100%), -50%); z-index: 3; font-family: Consolas, monospace; font-size: 0.68rem; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: var(--w-card); border: 1.5px solid var(--st-act); color: var(--text); white-space: nowrap; }
     /* encrypted: safe; a key on the wire: at risk; plaintext: exposed */
     .wire.w-cipher { border-color: var(--st-ok); color: var(--st-ok-fg); }
     .wire.w-key { border-color: var(--st-wait); color: var(--st-wait-fg); }
@@ -280,7 +281,13 @@ const EN: typeof ES = {
 
     @media (max-width: 760px) {
       .canvas { flex-direction: column; } .party { width: 100%; }
-      .channel { min-height: 120px; }
+      /* Bob is below Alice: the channel goes down, with Trudy at its side */
+      .channel { min-height: 130px; }
+      .chline { left: 50%; right: auto; top: 0; bottom: 0; height: auto; border-top: none; border-left: 2px dashed var(--st-idle-line); }
+      .wire { left: 50%; top: calc(var(--p) * 100%); transform: translate(-50%, calc(var(--p) * -100%)); }
+      .trudy, .trudy.danger { left: auto; right: 0; top: 50%; transform: translateY(-50%); }
+      .tsees { max-width: 88px; white-space: normal; }
+      .bulk { top: 50%; left: 0; transform: translateY(-50%); }
       .crow { grid-template-columns: 1fr; gap: 2px; } .crow.ch { display: none; }
     }
   `,
@@ -338,8 +345,7 @@ export class CryptoDetail extends SteppedAnim implements OnDestroy {
     const st = this.steps()[i];
     if (!st.wire) return null;
     const p = this.ease(this.progress());
-    const x = st.wire.dir === 'ab' ? p * 100 : 100 - p * 100;
-    return { text: st.wire.text, kind: st.wire.kind, x };
+    return { text: st.wire.text, kind: st.wire.kind, p: st.wire.dir === 'ab' ? p : 1 - p };
   });
 
   word(s: string): string {

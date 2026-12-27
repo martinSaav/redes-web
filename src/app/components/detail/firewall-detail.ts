@@ -337,7 +337,7 @@ const EN: typeof ES = {
         }
       </div>
 
-      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" [bad]="mode() === 'stateless'" />
     </div>
   `,
   styles: `

@@ -22,10 +22,10 @@ interface MitmStep {
   rejected?: boolean; // Alice rechaza (grande)
 }
 
-const ALICE: Pos = { x: 12, y: 58 };
-const TRUDY: Pos = { x: 50, y: 58 };
-const BOB: Pos = { x: 88, y: 58 };
-const CA: Pos = { x: 50, y: 13 };
+const ALICE: Pos = { x: 16, y: 56 };
+const TRUDY: Pos = { x: 50, y: 56 };
+const BOB: Pos = { x: 84, y: 56 };
+const CA: Pos = { x: 50, y: 15 };
 
 const SIN_STEPS: MitmStep[] = [
   {
@@ -210,10 +210,10 @@ const EN: typeof ES = {
 
         <div class="node alicen" [class.active]="active(alice)" [style.left.%]="alice.x" [style.top.%]="alice.y">
           <strong>Alice</strong><small>{{ t().aliceSub }}</small>
-          @if (showReject()) {
-            <span class="chip dead">{{ t().rejected }}</span>
-          }
         </div>
+        @if (showReject()) {
+          <span appKeepInside class="chip dead sign" [style.left.%]="alice.x" [style.top.%]="alice.y">{{ t().rejected }}</span>
+        }
         <div class="node trudyn" [class.evil]="evil()" [class.active]="active(trudy)" [style.left.%]="trudy.x" [style.top.%]="trudy.y">
           <strong>Trudy</strong><small>{{ t().trudySub }}</small>
         </div>
@@ -253,15 +253,20 @@ const EN: typeof ES = {
     .node small { font-size: 0.62rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
     .node.evil { border-color: var(--st-dead); background: var(--st-dead-bg); }
-    .node .chip { margin-top: 3px; font-size: 0.56rem; padding: 1px 8px; }
+    .sign { position: absolute; transform: translate(-50%, -50%); margin-top: -46px; z-index: 2; font-size: 0.62rem; padding: 1px 8px; white-space: nowrap; }
 
+    /* it travels below the line, so it doesn't cover the node it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); margin-top: 56px; z-index: 3;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
     }
 
+    @media (max-width: 640px) {
+      .node { width: max-content; min-width: 0; max-width: 118px; padding: 8px 6px; }
+      .node.can { max-width: 190px; }
+    }
   `,
 })
 export class MitmDetail extends SteppedAnim implements OnDestroy {

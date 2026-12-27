@@ -203,7 +203,7 @@ const EN: typeof ES = {
 
       <div class="alert warn" [innerHTML]="t().warn"></div>
 
-      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" />
+      <app-step-footer [anim]="this" [total]="steps().length" [msg]="statusMsg()" [bad]="mode() === 'ecb'" />
     </div>
   `,
   styles: `
@@ -220,8 +220,8 @@ const EN: typeof ES = {
     /* not yet encrypted: idle; encrypted: plain text colour; the block the step is on: active; a repeated block that leaks: dead */
     .blk.cipher { background: var(--w-stage); color: var(--st-idle-line); }
     .blk.cipher.on { background: var(--w-stage); color: var(--text); border-color: var(--st-idle-line); }
-    .blk.hi { border-color: var(--st-act); background: var(--st-act-bg); }
-    .blk.cipher.leak { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
+    .blk.plain.hi, .blk.cipher.on.hi { border-color: var(--st-act); background: var(--st-act-bg); }
+    .blk.cipher.on.leak { background: var(--st-dead-bg); color: var(--st-dead-fg); border-color: var(--st-dead); }
 
     .row.arrows { margin: 4px 0; }
     .arrow { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.7rem; color: var(--st-idle); }

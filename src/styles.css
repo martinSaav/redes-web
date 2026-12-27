@@ -118,6 +118,7 @@ code {
 :root {
   --st-idle: #8b97a6;
   --st-idle-line: #2f3a48;
+  --st-link: #6b7a90; /* a link between devices, at rest: it has to be seen (4:1 on the stage) */
   --st-wait: #e0a43a;
   --st-wait-fg: #f0c674;
   --st-wait-bg: #241c0c;

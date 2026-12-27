@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -204,7 +205,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-day-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -261,7 +262,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ word(c.text) }}
             </div>
@@ -294,7 +295,7 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
     .cloud, .lan { position: absolute; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); padding: 2px 10px; border-radius: 10px; }
     .cloud { right: 10px; top: 45%; border-style: dashed; }
     .lan { left: 10px; bottom: 8px; }

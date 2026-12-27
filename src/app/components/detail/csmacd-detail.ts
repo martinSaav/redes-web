@@ -341,7 +341,7 @@ const MARKS: Mark[] = [
     .board > .stage { flex: 1; min-width: 0; }
     svg { display: block; width: 100%; height: auto; }
 
-    .bus { stroke: var(--st-idle-line); stroke-width: 6; stroke-linecap: round; }
+    .bus { stroke: var(--st-link); stroke-width: 6; stroke-linecap: round; }
     .sig { stroke-width: 10; stroke-linecap: butt; }
     .sig[data-st='act'] { stroke: var(--st-act); }
     .sig[data-st='dead'] { stroke: var(--st-dead); }

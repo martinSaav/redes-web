@@ -259,7 +259,7 @@ const PKT_PITCH = 40; // a packet on the belt
     .stage { flex: 1; min-width: 0; }
     svg { display: block; width: 100%; height: auto; }
 
-    .wire { fill: none; stroke: var(--st-idle-line); stroke-width: 2; transition: stroke 0.2s; }
+    .wire { fill: none; stroke: var(--st-link); stroke-width: 2; transition: stroke 0.2s; }
     .node { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 2; transition: fill 0.2s, stroke 0.2s; }
     .u-name { fill: var(--text); font: 800 11px Consolas, monospace; text-anchor: middle; }
     /* a halo in the stage colour masks the wires that bend up behind the label */

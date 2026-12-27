@@ -248,8 +248,8 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wires line.tree { stroke: var(--st-ok); stroke-width: 1.6; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line.tree { stroke: var(--st-ok); stroke-width: 2.4; }
     .wlabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       font-size: 0.66rem; font-weight: 700; color: var(--text-dim);

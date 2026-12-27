@@ -225,8 +225,8 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wire.lit { stroke: var(--st-ok); stroke-width: 1.1; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wire.lit { stroke: var(--st-ok); stroke-width: 2.4; }
     .beam { stroke: var(--st-act); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.7; }
 
     .node {

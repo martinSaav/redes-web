@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Asociación 802.11 (Kurose cap. 7): scanning PASIVO (beacons) vs ACTIVO (probe request/response),
    luego association request/response y DHCP. Dos APs en canales distintos. */
@@ -159,7 +160,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-assoc-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -201,7 +202,7 @@ const EN: typeof ES = {
           </div>
 
           @for (m of msgs(); track $index) {
-            <div class="qcard" [style.left.%]="m.x" [style.top.%]="m.y" [style.border-color]="m.color">{{ m.text }}</div>
+            <div appKeepInside class="qcard" [style.left.%]="m.x" [style.top.%]="m.y" [style.border-color]="m.color">{{ m.text }}</div>
           }
         </div>
 
@@ -237,11 +238,11 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 290px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wire.dash { stroke-dasharray: 3 2; opacity: 0.6; }
-    .wire.lan { stroke: var(--st-idle-line); }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wire.dash { stroke-dasharray: 4 3; opacity: 0.6; }
+    .wire.lan { stroke: var(--st-link); }
     /* the association just made: the link is up */
-    .wire.assoc { stroke: var(--st-ok); stroke-width: 1.8; }
+    .wire.assoc { stroke: var(--st-ok); stroke-width: 2.4; }
 
     .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; min-width: 84px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: border-color 0.3s, box-shadow 0.3s; }
     .node strong { font-size: 0.76rem; color: var(--text); } .node small { font-size: 0.56rem; color: var(--st-idle); }

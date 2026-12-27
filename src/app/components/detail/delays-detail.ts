@@ -223,8 +223,8 @@ const EN: typeof ES = {
       background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.9; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wire.out.lit { stroke: var(--st-act); stroke-width: 1.4; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wire.out.lit { stroke: var(--st-act); stroke-width: 2.4; }
     .ptr { stroke: var(--w-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
     .ptr.on { stroke: var(--st-act); stroke-width: 0.9; }
 

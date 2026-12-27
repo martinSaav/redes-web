@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -129,7 +130,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-wpa-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -160,7 +161,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ t().words[c.text] ?? c.text }}
             </div>
@@ -190,7 +191,7 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.7; stroke-dasharray: 1.5 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
     /* the link once the 4-way handshake installed the keys: protected */
     .wires line.sec { stroke: var(--st-ok); stroke-dasharray: none; stroke-width: 1.4; }
     .secband {

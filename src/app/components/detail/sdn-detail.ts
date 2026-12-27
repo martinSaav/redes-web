@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -169,7 +170,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-sdn-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -213,7 +214,7 @@ const EN: typeof ES = {
           <div class="node swn dst" [class.active]="activeN(s4)" [style.left.%]="s4.x" [style.top.%]="s4.y"><strong>s4</strong><small>→ 10.0.4/24</small></div>
 
           @for (c of cards(); track $index) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -265,10 +266,10 @@ const EN: typeof ES = {
     .app.hot { color: var(--st-act-fg); border-color: var(--st-act); }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wires line.sb { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 2 2; }
-    .wires line.hp { stroke: var(--st-act); stroke-width: 1.6; }
-    .wires line.down { stroke: var(--st-dead); stroke-dasharray: 1.5 2.5; stroke-width: 1; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line.sb { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .wires line.hp { stroke: var(--st-act); stroke-width: 2.4; }
+    .wires line.down { stroke: var(--st-dead); stroke-dasharray: 4 3; stroke-width: 2.4; }
 
     .downmark {
       position: absolute; transform: translate(-50%, -50%); z-index: 4;

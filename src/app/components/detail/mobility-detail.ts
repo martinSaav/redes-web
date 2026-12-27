@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Gestión de la movilidad (Kurose cap. 7): indirect routing (triángulo) vs direct routing.
    Corresponsal ↔ Home Agent (red hogar) ↔ Foreign Agent + COA (red visitada) ↔ Móvil. */
@@ -139,7 +140,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-mobility-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -185,7 +186,7 @@ const EN: typeof ES = {
         </div>
 
         @for (card of cards(); track $index) {
-          <div class="qcard" [class.tunnel]="card.tunnel" [style.left.%]="card.x" [style.top.%]="card.y"
+          <div appKeepInside class="qcard" [class.tunnel]="card.tunnel" [style.left.%]="card.x" [style.top.%]="card.y"
                [style.border-color]="card.color">
             {{ card.text }}
           </div>
@@ -210,10 +211,10 @@ const EN: typeof ES = {
     .netbox.foreign { right: 3%; top: 30%; width: 30%; height: 66%; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wire.dash { stroke-dasharray: 3 2; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wire.dash { stroke-dasharray: 4 3; }
     /* triangle routing: the detour every packet takes, a cost to watch */
-    .wire.tri { stroke: var(--st-wait); stroke-width: 1.6; stroke-dasharray: none; }
+    .wire.tri { stroke: var(--st-wait); stroke-width: 2.4; stroke-dasharray: none; }
 
     .trilbl { position: absolute; transform: translate(-50%,-50%); z-index: 2; text-align: center; font-size: 0.66rem; font-weight: 800; color: var(--st-wait-fg); background: var(--st-wait-bg); border: 1px solid var(--st-wait); border-radius: 8px; padding: 3px 8px; line-height: 1.2; }
     .trilbl small { font-weight: 600; color: var(--text-dim); font-size: 0.56rem; }

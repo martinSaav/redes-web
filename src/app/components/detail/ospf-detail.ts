@@ -263,7 +263,7 @@ const EN: typeof ES = {
     .lnote { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--w-line); font-size: 0.64rem; color: var(--text-dim); line-height: 1.4; }
     .lnote ::ng-deep b { color: var(--text); } .lnote.done { color: var(--st-ok-fg); } .lnote.done ::ng-deep b { color: var(--st-ok-fg); }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .beam { stroke: var(--st-act); stroke-width: 1.1; vector-effect: non-scaling-stroke; opacity: 0.7; }
 
     .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--w-card); border: 2px solid var(--st-idle-line); border-radius: 10px; padding: 7px 11px; min-width: 40px; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; }

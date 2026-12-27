@@ -248,7 +248,7 @@ function roundMsg(t: Text, r: RoundState): string {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .graph { position: relative; width: 260px; flex-shrink: 0; background: var(--w-stage); border: 1px solid var(--border); border-radius: 10px; min-height: 240px; }
     .graph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .edge { stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+    .edge { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .beam { stroke: var(--st-act); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.6; }
     .elabel { position: absolute; transform: translate(-50%,-50%); font-family: Consolas, monospace; font-size: 0.66rem; color: var(--text-dim); background: var(--w-stage); padding: 0 5px; border-radius: 5px; border: 1px solid var(--w-line); white-space: nowrap; }
     .gnode { position: absolute; transform: translate(-50%,-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', system-ui, Arial, sans-serif; font-size: 1.4rem; font-style: italic; font-weight: 800; color: var(--text); border: 2px solid var(--st-idle-line); transition: box-shadow 0.3s, border-color 0.3s; }

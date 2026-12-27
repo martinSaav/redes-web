@@ -167,8 +167,8 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 240px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .rays { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .direct { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
-    .reflect { stroke: var(--st-idle-line); stroke-width: 0.7; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+    .direct { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .reflect { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 
     .wall { position: absolute; transform: translate(-50%,-50%); z-index: 2; font-size: 0.62rem; color: var(--text-dim); background: var(--w-card); border: 1px solid var(--st-idle-line); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
     .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; border-radius: 10px; padding: 7px 10px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: left 0.2s linear; }

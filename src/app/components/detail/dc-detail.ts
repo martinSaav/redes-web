@@ -149,7 +149,7 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
     .net { flex: 1 1 340px; min-width: 0; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 6px; }
     .net svg { width: 100%; height: auto; display: block; }
-    .lk { stroke: var(--st-idle-line); stroke-width: 1.2; }
+    .lk { stroke: var(--st-link); stroke-width: 1.2; }
     /* links that carry the inter-rack flows */
     .lk.hot { stroke: var(--st-act); stroke-width: 2; }
     /* switch tiers and the load balancer are told apart by their label, not by colour */

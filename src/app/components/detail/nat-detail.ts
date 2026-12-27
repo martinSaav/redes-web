@@ -262,7 +262,7 @@ const EN: typeof ES = {
     .z-l { fill: var(--st-idle); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
     .z-l.end { text-anchor: end; }
 
-    .link { stroke: var(--st-idle-line); stroke-width: 2.5; transition: stroke 0.2s; }
+    .link { stroke: var(--st-link); stroke-width: 2.5; transition: stroke 0.2s; }
     .link[data-st='act'] { stroke: var(--st-act); }
 
     .node rect { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.5; transition: fill 0.2s, stroke 0.2s; }

@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 /* Redes celulares 4G/LTE: arquitectura all-IP (eNodeB, MME, S-GW, PDN-GW, HSS)
    con separación control/datos; y handover entre estaciones base sin cortar. */
@@ -132,7 +133,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-cellular-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -164,7 +165,7 @@ const EN: typeof ES = {
             </div>
           }
           @for (p of pkts(); track $index) {
-            <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
+            <div appKeepInside class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
           }
         } @else {
           <div class="cell ca" [class.dim]="hoIndex() >= 3"></div>
@@ -179,7 +180,7 @@ const EN: typeof ES = {
           <div class="node a-enb" [class.hi]="isHi('enbB')" [style.left.%]="hpos.enbB.x" [style.top.%]="hpos.enbB.y"><strong>eNodeB-B</strong><small>{{ t().cell }} B</small></div>
           <div class="node a-ue" [style.left.%]="ueX()" [style.top.%]="hpos.ueStart.y"><strong>UE</strong></div>
           @for (p of pkts(); track $index) {
-            <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
+            <div appKeepInside class="pkt" [style.left.%]="p.x" [style.top.%]="p.y" [style.border-color]="p.color">{{ p.text }}</div>
           }
         }
       </div>
@@ -190,8 +191,8 @@ const EN: typeof ES = {
   styles: `
     .canvas { position: relative; min-height: 320px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wire.dash { stroke-dasharray: 3 2; } .wire.hot { stroke: var(--st-act); stroke-width: 1.6; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wire.dash { stroke-dasharray: 4 3; } .wire.hot { stroke: var(--st-act); stroke-width: 2.4; }
 
     .planelbl { position: absolute; z-index: 1; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
     .planelbl.ctrl { right: 4%; top: 5%; }

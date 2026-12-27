@@ -172,7 +172,7 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 230px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .rt { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; background: var(--w-card); border: 2px solid var(--st-idle-line); border-radius: 10px; padding: 7px 12px; transition: background 0.3s, border-color 0.3s; }
     .rt strong { font-size: 0.9rem; color: var(--text); } .rt small { font-size: 0.58rem; color: var(--st-idle); }
     .rt.sending { border-color: var(--st-act); background: var(--st-act-bg); }

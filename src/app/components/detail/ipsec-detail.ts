@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -167,7 +168,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-ipsec-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -210,7 +211,7 @@ const EN: typeof ES = {
           </div>
 
           @if (pkt(); as p) {
-            <div class="pkt" [style.left.%]="p.x" [style.top.%]="p.y">
+            <div appKeepInside class="pkt" [style.left.%]="p.x" [style.top.%]="p.y">
               @for (ch of p.chips; track $index) {
                 <span class="fld" [class]="ch.kind">{{ t().words[ch.text] ?? ch.text }}</span>
               }
@@ -254,7 +255,7 @@ const EN: typeof ES = {
     .zone.net { left: 50%; transform: translateX(-50%); top: auto; bottom: 8px; border-style: dashed; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     /* the tunnel: protected traffic */
     .wires line.inet.tun { stroke: var(--st-ok); stroke-width: 2.4; opacity: 0.6; }
 
@@ -266,12 +267,13 @@ const EN: typeof ES = {
     }
     .node strong { font-size: 0.78rem; color: var(--text); }
     .node small { font-size: 0.6rem; color: var(--st-idle); font-family: Consolas, monospace; }
-    .node.gwn.dim { opacity: 0.4; }
+    /* only the text fades: the wires must not show through the box */
+    .node.gwn.dim strong, .node.gwn.dim small { opacity: 0.45; }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
     .pkt {
       position: absolute; transform: translate(-50%, -50%); z-index: 4;
-      display: flex; gap: 0; border-radius: 8px; overflow: hidden;
+      display: flex; flex-wrap: wrap; width: max-content; max-width: calc(100% - 12px); border-radius: 8px; overflow: hidden;
       border: 1.5px solid var(--st-act); background: var(--w-card);
     }
     /* header fields are neutral; the encrypted part is the protected (ok) one */

@@ -310,10 +310,10 @@ const EN: typeof ES = {
     .canvas.conflict { border-color: var(--st-dead); }
     .canvas.parallel { border-color: var(--st-ok); }
     .canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.5; vector-effect: non-scaling-stroke; }
-    .wire.grid { stroke: var(--st-idle-line); stroke-width: 0.7; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .wire.grid { stroke: var(--st-link); stroke-width: 1.5; }
     .wire.bus { stroke: var(--text-dim); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
-    .wire.feed { stroke: var(--w-line); stroke-dasharray: 2 2; }
+    .wire.feed { stroke: var(--st-link); stroke-dasharray: 4 3; }
     .xp { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 0.4; transition: fill 0.25s, r 0.25s; }
     .xp.on { fill: var(--st-act); stroke: var(--st-act); r: 2.6; }
 

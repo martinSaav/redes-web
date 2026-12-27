@@ -243,9 +243,9 @@ const EN: typeof ES = {
 
     .canvas { position: relative; min-height: 150px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+    .wire { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     /* air is dashed, cable is solid: the medium is in the line style and the label, not the colour */
-    .wire.air { stroke: var(--st-idle-line); stroke-dasharray: 3 2; } .wire.cable { stroke: var(--st-idle-line); }
+    .wire.air { stroke: var(--st-link); stroke-dasharray: 4 3; } .wire.cable { stroke: var(--st-link); }
     .medlbl { position: absolute; top: 12%; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 1px 7px; border-radius: 7px; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--w-line); }
     .medlbl.air { left: 20%; border-style: dashed; }
     .medlbl.cable { left: 60%; }

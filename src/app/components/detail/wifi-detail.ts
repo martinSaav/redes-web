@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -127,7 +128,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-wifi-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -165,7 +166,7 @@ const EN: typeof ES = {
         </div>
 
         @for (card of cards(); track $index) {
-          <div class="qcard" [style.left.%]="card.x" [style.top.%]="card.y"
+          <div appKeepInside class="qcard" [style.left.%]="card.x" [style.top.%]="card.y"
                [style.border-color]="card.color">
             {{ card.text }}
           </div>

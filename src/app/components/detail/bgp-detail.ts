@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -178,7 +179,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-bgp-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -233,7 +234,7 @@ const EN: typeof ES = {
           </div>
 
           @for (c of cards(); track $index) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -287,11 +288,11 @@ const EN: typeof ES = {
     .as1box span { position: absolute; top: 4px; left: 8px; font-size: 0.6rem; color: var(--text-dim); font-weight: 700; }
 
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke-width: 0.6; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
-    .wires line.peer { stroke: var(--st-idle-line); stroke-dasharray: 2 1.5; }
+    .wires line { stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s, stroke-width 0.3s; }
+    .wires line.peer { stroke: var(--st-link); stroke-dasharray: 4 3; }
     .wires line.cust { stroke: var(--st-idle); }
-    .wires line.igp { stroke: var(--st-idle-line); }
-    .wires line.hot { stroke: var(--st-act); stroke-width: 1.8; stroke-dasharray: none; }
+    .wires line.igp { stroke: var(--st-link); }
+    .wires line.hot { stroke: var(--st-act); stroke-width: 2.4; stroke-dasharray: none; }
 
     .llabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;

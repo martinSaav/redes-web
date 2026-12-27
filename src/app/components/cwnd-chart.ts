@@ -10,6 +10,8 @@ import { COMMON_EN, COMMON_ES } from './kit/text';
 import { Icon } from './kit/icon';
 
 interface CwndPoint {
+  /** what gave the loss away: Tahoe goes to 1 with both, so cwnd alone doesn't tell */
+  loss?: 'dup' | 'timeout';
   cwnd: number;
   ssthresh: number;
   phase: 'ss' | 'ca' | 'fr';
@@ -26,12 +28,12 @@ const RENO: CwndPoint[] = [
   { cwnd: 18, ssthresh: 16, phase: 'ca' },
   { cwnd: 19, ssthresh: 16, phase: 'ca' },
   { cwnd: 20, ssthresh: 16, phase: 'ca' },
-  { cwnd: 10, ssthresh: 10, phase: 'fr', event: '3 ACKs duplicados = congestión LEVE (los ACKs siguen fluyendo). Reno: ssthresh = cwnd/2 = 10, cwnd = 10 → FAST RECOVERY, sin pasar por slow start.' },
+  { cwnd: 10, ssthresh: 10, loss: 'dup', phase: 'fr', event: '3 ACKs duplicados = congestión LEVE (los ACKs siguen fluyendo). Reno: ssthresh = cwnd/2 = 10, cwnd = 10 → FAST RECOVERY, sin pasar por slow start.' },
   { cwnd: 11, ssthresh: 10, phase: 'ca' },
   { cwnd: 12, ssthresh: 10, phase: 'ca' },
   { cwnd: 13, ssthresh: 10, phase: 'ca' },
   { cwnd: 14, ssthresh: 10, phase: 'ca' },
-  { cwnd: 1, ssthresh: 7, phase: 'ss', event: 'TIMEOUT = congestión GRAVE (no llega nada). ssthresh = cwnd/2 = 7, cwnd = 1 → slow start desde cero.' },
+  { cwnd: 1, ssthresh: 7, loss: 'timeout', phase: 'ss', event: 'TIMEOUT = congestión GRAVE (no llega nada). ssthresh = cwnd/2 = 7, cwnd = 1 → slow start desde cero.' },
   { cwnd: 2, ssthresh: 7, phase: 'ss' },
   { cwnd: 4, ssthresh: 7, phase: 'ss' },
   { cwnd: 7, ssthresh: 7, phase: 'ca', event: 'ssthresh (7) alcanzado → lineal de nuevo. Este patrón es el "diente de sierra" AIMD.' },
@@ -49,7 +51,7 @@ const TAHOE: CwndPoint[] = [
   { cwnd: 18, ssthresh: 16, phase: 'ca' },
   { cwnd: 19, ssthresh: 16, phase: 'ca' },
   { cwnd: 20, ssthresh: 16, phase: 'ca' },
-  { cwnd: 1, ssthresh: 10, phase: 'ss', event: '3 ACKs duplicados. Tahoe NO distingue la señal: TODA pérdida → ssthresh = 10, cwnd = 1 MSS y slow start desde cero. Castiga de más el caso leve.' },
+  { cwnd: 1, ssthresh: 10, loss: 'dup', phase: 'ss', event: '3 ACKs duplicados. Tahoe NO distingue la señal: TODA pérdida → ssthresh = 10, cwnd = 1 MSS y slow start desde cero. Castiga de más el caso leve.' },
   { cwnd: 2, ssthresh: 10, phase: 'ss' },
   { cwnd: 4, ssthresh: 10, phase: 'ss' },
   { cwnd: 8, ssthresh: 10, phase: 'ss' },
@@ -58,7 +60,7 @@ const TAHOE: CwndPoint[] = [
   { cwnd: 12, ssthresh: 10, phase: 'ca' },
   { cwnd: 13, ssthresh: 10, phase: 'ca' },
   { cwnd: 14, ssthresh: 10, phase: 'ca' },
-  { cwnd: 1, ssthresh: 7, phase: 'ss', event: 'Timeout: ssthresh = 7, cwnd = 1 y slow start (acá Tahoe y Reno coinciden).' },
+  { cwnd: 1, ssthresh: 7, loss: 'timeout', phase: 'ss', event: 'Timeout: ssthresh = 7, cwnd = 1 y slow start (acá Tahoe y Reno coinciden).' },
   { cwnd: 2, ssthresh: 7, phase: 'ss' },
 ];
 
@@ -88,12 +90,14 @@ const ES = {
   legSsth: 'ssthresh (umbral)',
   legDrop: 'caída por pérdida',
   timeoutBadge: 'TIMEOUT → cwnd = 1',
+  dupBadge: '3 dup → cwnd = 1',
   head: { ss: 'crecimiento EXPONENCIAL', ca: 'crecimiento LINEAL', drop: 'CAÍDA por pérdida' },
-  rule: { ss: 'cwnd se DUPLICA cada RTT', ca: 'cwnd suma +1 MSS cada RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
+  rule: { ss: 'cwnd se DUPLICA cada RTT', ca: 'cwnd suma +1 MSS cada RTT', timeout: 'timeout → cwnd = 1', dup1: '3 ACKs dup → cwnd = 1', half: 'ssthresh = cwnd/2' },
   note: {
     ss: 'los saltos se agrandan: +1, +2, +4, +8… hasta chocar ssthresh.',
     ca: 'saltos siempre iguales de +1: la subida "aditiva" del AIMD.',
     timeout: 'Tahoe y Reno reaccionan igual al timeout: reinician en 1 (slow start).',
+    dup1: 'solo Tahoe: trata los 3 ACKs duplicados como un timeout. Reno bajaría a la mitad.',
     half: 'la bajada "multiplicativa" del AIMD: a la mitad.',
   },
   events: { reno: events(RENO), tahoe: events(TAHOE) },
@@ -122,12 +126,14 @@ const EN: typeof ES = {
   legSsth: 'ssthresh (threshold)',
   legDrop: 'drop due to loss',
   timeoutBadge: 'TIMEOUT → cwnd = 1',
+  dupBadge: '3 dup → cwnd = 1',
   head: { ss: 'EXPONENTIAL growth', ca: 'LINEAR growth', drop: 'DROP due to loss' },
-  rule: { ss: 'cwnd DOUBLES every RTT', ca: 'cwnd adds +1 MSS every RTT', timeout: 'timeout → cwnd = 1', half: 'ssthresh = cwnd/2' },
+  rule: { ss: 'cwnd DOUBLES every RTT', ca: 'cwnd adds +1 MSS every RTT', timeout: 'timeout → cwnd = 1', dup1: '3 dup ACKs → cwnd = 1', half: 'ssthresh = cwnd/2' },
   note: {
     ss: 'the jumps grow: +1, +2, +4, +8… until hitting ssthresh.',
     ca: 'always equal jumps of +1: the "additive" increase of AIMD.',
     timeout: 'Tahoe and Reno react the same way to a timeout: they restart at 1 (slow start).',
+    dup1: 'only Tahoe: it treats 3 duplicate ACKs like a timeout. Reno would cut to half.',
     half: 'the "multiplicative" decrease of AIMD: cut in half.',
   },
   events: {
@@ -369,9 +375,14 @@ export class CwndChart implements OnDestroy {
 
   phaseLabel(): string {
     const k = this.growthKind();
-    const cw = this.curPoint()?.cwnd ?? 0;
-    if (k === 'drop') return cw === 1 ? this.t().timeoutBadge : '3 dup → fast recovery';
+    if (k === 'drop') return { timeout: this.t().timeoutBadge, dup1: this.t().dupBadge, half: '3 dup → fast recovery' }[this.dropKind()];
     return k === 'ss' ? 'SLOW START' : 'CONGESTION AVOIDANCE';
+  }
+  /** the three cuts: by timeout, or by 3 duplicate ACKs down to 1 (Tahoe) or to half (Reno) */
+  private dropKind(): 'timeout' | 'dup1' | 'half' {
+    const p = this.curPoint();
+    if (p?.loss === 'timeout') return 'timeout';
+    return p?.cwnd === 1 ? 'dup1' : 'half';
   }
   badgeClass(): string {
     const k = this.growthKind();
@@ -399,13 +410,13 @@ export class CwndChart implements OnDestroy {
   growthRule(): string {
     const r = this.t().rule;
     const k = this.growthKind();
-    if (k === 'drop') return this.curPoint()!.cwnd === 1 ? r.timeout : r.half;
+    if (k === 'drop') return r[this.dropKind()];
     return r[k];
   }
   growthNote(): string {
     const n = this.t().note;
     const k = this.growthKind();
-    if (k === 'drop') return this.curPoint()!.cwnd === 1 ? n.timeout : n.half;
+    if (k === 'drop') return n[this.dropKind()];
     return n[k];
   }
 

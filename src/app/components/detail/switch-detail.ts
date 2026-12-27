@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -146,7 +147,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-switch-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -187,7 +188,7 @@ const EN: typeof ES = {
           </div>
 
           @for (card of cards(); track $index) {
-            <div class="frame" [style.left.%]="card.x" [style.top.%]="card.y" [style.border-color]="card.color">
+            <div appKeepInside class="frame" [style.left.%]="card.x" [style.top.%]="card.y" [style.border-color]="card.color">
               {{ card.text }}
             </div>
           }
@@ -219,7 +220,7 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.5; stroke-dasharray: 1 1.6; vector-effect: non-scaling-stroke; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
     .port { position: absolute; transform: translate(-50%, -50%); font-size: 0.6rem; color: var(--st-idle); background: var(--w-stage); padding: 1px 6px; border-radius: 8px; border: 1px solid var(--w-line); z-index: 1; }
 
     .node {

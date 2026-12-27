@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 type As = 'AS1' | 'AS2' | 'AS3' | 'AS4';
 
@@ -120,7 +121,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-bgppropag-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -153,7 +154,7 @@ const EN: typeof ES = {
           }
 
           @for (c of cards(); track $index) {
-            <div class="card" [class.reject]="c.reject" [style.left.%]="c.x" [style.top.%]="c.y">
+            <div appKeepInside class="card" [class.reject]="c.reject" [style.left.%]="c.x" [style.top.%]="c.y">
               <span class="cpfx">138.16/16</span>
               <span class="cpath">[{{ c.path.join(' ') }}]</span>
               @if (c.reject) { <span class="cx">loop</span> }
@@ -193,7 +194,7 @@ const EN: typeof ES = {
     .board { display: flex; gap: 12px; align-items: stretch; }
     .canvas { position: relative; flex: 1; min-width: 0; min-height: 300px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden; }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wire { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .wire { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
     .asn { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--w-card); border: 1.5px solid var(--st-idle-line); border-radius: 10px; padding: 7px 12px; min-width: 74px; transition: border-color 0.3s, background 0.3s; }
     .asn strong { font-size: 0.82rem; color: var(--text); } .asn small { font-size: 0.6rem; color: var(--text); font-family: Consolas, monospace; }

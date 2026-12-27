@@ -337,7 +337,7 @@ const EN: typeof ES = {
     .cell.hot { fill: var(--st-act-bg); stroke: var(--st-act); }
     .cell-t { fill: var(--text-dim); font-size: 3.4px; }
 
-    .flow { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .flow { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .ahead { fill: var(--st-idle-line); }
 
     .qslot { fill: var(--w-stage); stroke: var(--w-line); stroke-width: 0.4; vector-effect: non-scaling-stroke; transition: fill 0.35s, stroke 0.35s; }

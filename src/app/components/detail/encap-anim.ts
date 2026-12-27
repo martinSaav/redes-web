@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 type Wrapper = 'eth' | 'ip' | 'tcp';
 
@@ -208,7 +209,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-encap-anim',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -224,7 +225,7 @@ const EN: typeof ES = {
       <div class="canvas">
         <!-- paquete anidado -->
         @if (index() >= 0 && !finished()) {
-          <div class="pkt" [style.left.%]="pktX()">
+          <div appKeepInside class="pkt" [style.left.%]="pktX()">
             <div class="wrap eth" [class.on]="wrapOn('eth')">
               <div class="whead">{{ curEthText() }}</div>
               <div class="wrap ip" [class.on]="wrapOn('ip')">

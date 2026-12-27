@@ -4,6 +4,7 @@ import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
+import { KeepInside } from '../kit/keep-inside';
 
 interface Pos {
   x: number;
@@ -175,7 +176,7 @@ const EN: typeof ES = {
 @Component({
   selector: 'app-dv-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StepControls, StepFooter],
+  imports: [StepControls, StepFooter, KeepInside],
   template: `
     <div class="anim">
       <div class="head">
@@ -222,7 +223,7 @@ const EN: typeof ES = {
           <div class="gnode" [style.left.%]="z.x" [style.top.%]="z.y"><span class="nid">z</span><span class="nsub">Dz(x)={{ curDz() }}</span></div>
 
           @if (card(); as c) {
-            <div class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
+            <div appKeepInside class="qcard" [style.left.%]="c.x" [style.top.%]="c.y"
                  [style.border-color]="c.color">
               {{ c.text }}
             </div>
@@ -256,10 +257,10 @@ const EN: typeof ES = {
       border: 1px solid var(--w-line); border-radius: 10px; overflow: hidden;
     }
     .wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .wires line { stroke: var(--st-idle-line); stroke-width: 0.8; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
-    .wires line.flash { stroke: var(--st-act); stroke-width: 1.6; }
-    .wires line.looping { stroke: var(--st-dead); stroke-width: 1.4; stroke-dasharray: 3 2; }
-    .wires .arc { stroke: var(--st-idle-line); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-dasharray: 2 2; }
+    .wires line { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke 0.3s; }
+    .wires line.flash { stroke: var(--st-act); stroke-width: 2.4; }
+    .wires line.looping { stroke: var(--st-dead); stroke-width: 2.4; stroke-dasharray: 4 3; }
+    .wires .arc { stroke: var(--st-link); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; }
 
     .wlabel {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;

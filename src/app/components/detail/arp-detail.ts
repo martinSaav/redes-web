@@ -46,7 +46,7 @@ const STEPS: ArpStep[] = [
       { from: SW, to: GW, text: 'ARP query (flood)' },
       { from: SW, to: B, text: 'copia →', color: 'var(--st-idle-line)' },
     ],
-    msg: 'El switch <strong>floodea</strong> el broadcast por todos los puertos (y de paso aprende dónde vive A). Le llega al gateway… y también a B.',
+    msg: 'El switch <strong>floodea</strong> el broadcast por todos los puertos menos el de entrada (y de paso aprende dónde vive A). Le llega al gateway… y también a B.',
   },
   {
     cards: [{ from: B, to: B, text: 'no es mi IP' }], static: true,
@@ -121,7 +121,7 @@ const EN: typeof ES = {
   steps: [
     'A wants to send to an IP <strong>OUTSIDE its subnet</strong> (93.184.216.34). To build the frame it needs a destination MAC… but <strong>NOT the remote server’s</strong>: the ARP broadcast doesn’t leave the LAN. It needs its <strong>GATEWAY</strong>’s MAC. Its ARP table is empty →',
     '<strong>ARP query as a broadcast</strong> (destination MAC FF:FF:FF:FF:FF:FF): "who has IP 192.168.1.1? tell me your MAC".',
-    'The switch <strong>floods</strong> the broadcast out of every port (and learns where A lives along the way). It reaches the gateway… and B too.',
+    'The switch <strong>floods</strong> the broadcast out of every port except the incoming one (and learns where A lives along the way). It reaches the gateway… and B too.',
     'B looks at the query: "192.168.1.1? that’s not me" → it <strong>discards it silently</strong>. Only the owner of the IP replies.',
     'The gateway replies by <strong>UNICAST</strong> (it already knows A’s MAC: it came in the query) with its own MAC.',
     'A <strong>caches</strong> the mapping in its ARP table (TTL ~20 min, with aging, look at the table). The next frames to the gateway go out without asking. ARP is <strong>plug-and-play</strong>: the table builds itself.',

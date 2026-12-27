@@ -40,7 +40,7 @@ const SIM: CStep[] = [
   },
   {
     msg: '<strong>El problema difícil: distribuir la clave.</strong> ¿Cómo le hacés llegar K a Bob si nunca lo viste? Si la mandás por el mismo canal, Trudy la agarra. Y con <strong>N usuarios</strong> hacen falta <strong>N(N−1)/2</strong> claves distintas: no escala.',
-    alice: ['K'], bob: ['K'], wire: { text: 'K … ¿cómo?', kind: 'key', dir: 'ab' }, trudy: '¡se roba la clave!', danger: true,
+    alice: ['K'], bob: [], wire: { text: 'K … ¿cómo?', kind: 'key', dir: 'ab' }, trudy: '¡se roba la clave!', danger: true,
   },
 ];
 
@@ -59,11 +59,11 @@ const ASIM: CStep[] = [
   },
   {
     msg: 'Solo Bob puede abrirlo, con <strong>su clave privada</strong>: <span class="f">m = priv-B(c)</span>. Trudy tiene la pública y aun así no puede.',
-    alice: ['pub-B'], bob: ['priv-B', 'm'], trudy: 'no puede abrir',
+    alice: ['pub-B'], bob: ['pub-B', 'priv-B', 'm'], trudy: 'no puede abrir',
   },
   {
     msg: '<strong>Resuelve la distribución de claves</strong> y con <strong>N usuarios</strong> solo hacen falta <strong>2N</strong> claves. Pero es <strong>MUY LENTA</strong> (~1000× más que AES): cifrar un video entero con RSA sería inviable.',
-    alice: ['pub-B'], bob: ['priv-B', 'm'], danger: true,
+    alice: ['pub-B'], bob: ['pub-B', 'priv-B', 'm'],
   },
 ];
 
@@ -82,15 +82,15 @@ const HIB: CStep[] = [
   },
   {
     msg: '3. Bob la abre con su <strong>privada</strong> y recupera Ks. <strong>Ahora los dos comparten una clave simétrica</strong>, y Trudy, que vio todo pasar, <strong>no la tiene</strong>.',
-    alice: ['Ks'], bob: ['Ks'], trudy: 'vio pasar algo cifrado',
+    alice: ['Ks'], bob: ['pub-B', 'priv-B', 'Ks'], trudy: 'vio pasar algo cifrado',
   },
   {
     msg: '4. De acá en más, <strong>todo el tráfico va con AES usando Ks</strong>: rápido y seguro. Los datos van y vienen a máxima velocidad.',
-    alice: ['Ks'], bob: ['Ks'], wire: { text: 'AES-Ks(datos)', kind: 'cipher', dir: 'ab' }, bulk: true,
+    alice: ['Ks'], bob: ['pub-B', 'priv-B', 'Ks'], wire: { text: 'AES-Ks(datos)', kind: 'cipher', dir: 'ab' }, bulk: true,
   },
   {
     msg: '<strong>Es el esquema de TLS/HTTPS</strong> cada vez que entrás a una web (TLS 1.3 acuerda Ks con Diffie-Hellman en vez de mandarla cifrada). Y como Ks es distinta por sesión, si alguien rompiera una, las otras siguen a salvo. La <strong>autenticidad</strong> de la pública de Bob la garantiza su <strong>certificado</strong>. Sin eso, MITM.',
-    alice: ['Ks'], bob: ['Ks'], bulk: true,
+    alice: ['Ks'], bob: ['pub-B', 'priv-B', 'Ks'], bulk: true,
   },
 ];
 

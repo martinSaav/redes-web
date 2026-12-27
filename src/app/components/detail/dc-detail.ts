@@ -53,7 +53,7 @@ const ES = {
   paths: '4 caminos entre T2 izq. y T2 der. = 400 Gbps',
   racks: 'racks de servidores (ToR arriba de cada uno)',
   flows: 'flujos simultáneos entre racks:',
-  cap: 'capacidad entre las dos mitades',
+  cap: { hier: 'capacidad del enlace A–B', clos: 'capacidad entre un T2 izq. y uno der.' },
   share: 'reparto:',
   nic: 'placa de red de cada host',
   rate: 'le llega a cada flujo',
@@ -73,7 +73,7 @@ const EN: typeof ES = {
   paths: '4 paths between left T2 and right T2 = 400 Gbps',
   racks: 'server racks (a ToR on top of each one)',
   flows: 'simultaneous flows between racks:',
-  cap: 'capacity between the two halves',
+  cap: { hier: 'capacity of the A–B link', clos: 'capacity from a left T2 to a right one' },
   share: 'share:',
   nic: 'each host’s network card',
   rate: 'each flow gets',
@@ -131,7 +131,7 @@ const EN: typeof ES = {
               <input type="range" min="1" max="40" step="1" [value]="flows()" (input)="onFlows($event)" />
             </label>
             <div class="calc">
-              <div class="kv"><span>{{ t().cap }}</span><b>{{ cap() }} Gbps</b></div>
+              <div class="kv"><span>{{ t().cap[topo()] }}</span><b>{{ cap() }} Gbps</b></div>
               <div class="kv"><span>{{ t().share }} {{ cap() }} / {{ flows() }}</span><b>{{ share() }} Gbps</b></div>
               <div class="kv"><span>{{ t().nic }}</span><b>{{ nic }} Gbps</b></div>
               <div class="kv big"><span>{{ t().rate }}</span><b [class.bad]="rate() < nic">{{ rate() }} Gbps</b></div>

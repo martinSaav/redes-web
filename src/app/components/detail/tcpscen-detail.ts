@@ -118,7 +118,7 @@ const PREMATURE: Step[] = [
       { y0: 150, y1: 194, label: 'timeout ×2', tone: 'stop' },
     ],
     marks: [{ side: 'A', y: 194, text: 'SendBase = 120', tone: 'good' }],
-    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '1,5 s' },
+    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: 'vuelve a EstimatedRTT + 4·DevRTT' },
     msg: 'Llegan <strong>ACK=100</strong> y enseguida <strong>ACK=120</strong> → <strong>SendBase = 120</strong>. Como el ACK=120 llegó <strong>antes del nuevo timeout</strong>, el <strong>segmento 100 NO se retransmite</strong> (es justo el título de la figura).',
   },
   {
@@ -128,7 +128,7 @@ const PREMATURE: Step[] = [
       { y0: 36, y1: 150, label: 'timeout seq 92', tone: 'fired' },
       { y0: 150, y1: 194, label: 'timeout ×2', tone: 'stop' },
     ],
-    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: '1,5 s' },
+    state: { sendBase: '120', nextSeq: '120', timer: 'apagado', timeout: 'vuelve a EstimatedRTT + 4·DevRTT' },
     msg: 'A B le llega el 92 duplicado: lo descarta y contesta con el <strong>ACK acumulativo que ya tenía, ACK=120</strong>. A lo ignora: no avanza nada. Costo total del timeout prematuro: <strong>8 bytes retransmitidos de gusto</strong>, no toda la ventana.',
   },
 ];

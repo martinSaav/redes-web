@@ -19,12 +19,14 @@ interface TlsStep {
   msg: string;
   static?: boolean;
   keys?: number; // cuántas filas del panel de claves quedan visibles al completar el paso
+  both?: boolean; // lo hacen los dos extremos: se iluminan ambos
   caCheck?: boolean; // la CA se ilumina (verificación de cadena)
 }
 
 const CLI: Pos = { x: 13, y: 62 };
 const SRV: Pos = { x: 87, y: 62 };
 const CA: Pos = { x: 50, y: 14 };
+const MID: Pos = { x: 50, y: 62 };
 
 const STEPS: TlsStep[] = [
   {
@@ -48,7 +50,7 @@ const STEPS: TlsStep[] = [
     msg: '4. El cliente genera el <strong>Pre-Master Secret</strong> y lo manda cifrado con la <strong>clave pública del server</strong>: solo él, con su privada, puede descifrarlo. Trudy en el medio solo ve ruido.',
   },
   {
-    from: SRV, to: SRV, text: 'derivando claves…', static: true, keys: 8,
+    from: MID, to: MID, text: 'derivando claves…', static: true, both: true, keys: 8,
     msg: '5. AMBOS derivan el <strong>Master Secret = f(PMS, nonce_C, nonce_S)</strong>: los nonces evitan reusar material de sesiones viejas (anti-replay entre sesiones). Del MS salen <strong>4 claves</strong>: cifrado + MAC, para CADA sentido. Panel completo →',
   },
   {
@@ -307,6 +309,7 @@ export class TlsDetail extends SteppedAnim implements OnDestroy {
     const i = this.index();
     if (i < 0 || this.finished()) return false;
     const s = STEPS[i];
+    if (s.both) return p === CLI || p === SRV;
     return (s.from.x === p.x && s.from.y === p.y) || (s.to.x === p.x && s.to.y === p.y);
   }
 

@@ -41,8 +41,8 @@ const MSGS: SeqMsg[] = [
   { from: 's', t0: 19200, t1: 20700, label: 'ACK · ack=1601', ack: true },
   { from: 'c', t0: 21600, t1: 23100, label: 'FIN · seq=1601' },
   { from: 's', t0: 23700, t1: 25200, label: 'ACK · ack=1602', ack: true },
-  { from: 's', t0: 25800, t1: 27300, label: 'FIN · seq=801' },
-  { from: 'c', t0: 27900, t1: 29400, label: 'ACK · ack=802', ack: true },
+  { from: 's', t0: 25800, t1: 27300, label: 'FIN · seq=301' },
+  { from: 'c', t0: 27900, t1: 29400, label: 'ACK · ack=302', ack: true },
 ];
 
 const STATES: SeqState[] = [
@@ -64,7 +64,7 @@ const ANNS: SeqAnn[] = [
   { t: 0, text: '<strong>Fase 1: Three-way handshake</strong>: sincronizar los números de secuencia iniciales (ISN) de ambos lados.' },
   { t: 500, text: '1. <strong>SYN</strong> con ISN aleatorio (seq=100). El cliente pasa a <strong>SYN_SENT</strong>. El ISN aleatorio dificulta que un atacante inyecte segmentos.' },
   { t: 2600, text: '2. <strong>SYN-ACK</strong>: seq=300 (ISN del server), ack=101. El server reserva buffers y variables → <strong>SYN_RCVD</strong> (esto es lo que explota el SYN flood).' },
-  { t: 4700, text: '3. <strong>ACK</strong> (ack=301): ambos <strong>ESTABLISHED</strong>. ¿Por qué 3 vías? Cada lado confirma que el otro recibió su ISN, y un SYN viejo duplicado no crea conexiones fantasma.' },
+  { t: 4700, text: '3. <strong>ACK</strong> (ack=301): el cliente ya está <strong>ESTABLISHED</strong>, y el server lo estará cuando le llegue. ¿Por qué 3 vías? Cada lado confirma que el otro recibió su ISN, y un SYN viejo duplicado no crea conexiones fantasma.' },
   { t: 6800, text: '<strong>Fase 2: Datos</strong>: TCP numera <strong>BYTES</strong>, no segmentos. Dos segmentos de 500 bytes salen pipelined: seq=101 y seq=601.' },
   { t: 9100, text: 'ACKs <strong>acumulativos</strong>: ack=601 significa "recibí todo hasta el byte 600, espero el 601". ack=1101 confirma los dos de una.' },
   { t: 11900, text: '<strong>Fase 3: Pérdida</strong>: sale seq=1101 y el <strong>timer RTO</strong> arranca a correr (barra ámbar a la izquierda). RTO = EstimatedRTT + 4·DevRTT.' },
@@ -112,7 +112,7 @@ const EN: typeof ES = {
     '<strong>Phase 1: Three-way handshake</strong>: synchronize the initial sequence numbers (ISN) of both sides.',
     '1. <strong>SYN</strong> with a random ISN (seq=100). The client moves to <strong>SYN_SENT</strong>. A random ISN makes it harder for an attacker to inject segments.',
     '2. <strong>SYN-ACK</strong>: seq=300 (the server’s ISN), ack=101. The server allocates buffers and variables → <strong>SYN_RCVD</strong> (this is what a SYN flood exploits).',
-    '3. <strong>ACK</strong> (ack=301): both <strong>ESTABLISHED</strong>. Why 3 ways? Each side confirms that the other received its ISN, and an old duplicate SYN does not create ghost connections.',
+    '3. <strong>ACK</strong> (ack=301): the client is already <strong>ESTABLISHED</strong>, and the server will be when it arrives. Why 3 ways? Each side confirms that the other received its ISN, and an old duplicate SYN does not create ghost connections.',
     '<strong>Phase 2: Data</strong>: TCP numbers <strong>BYTES</strong>, not segments. Two 500-byte segments go out pipelined: seq=101 and seq=601.',
     '<strong>Cumulative</strong> ACKs: ack=601 means "I got everything up to byte 600, I expect 601". ack=1101 confirms both at once.',
     '<strong>Phase 3: Loss</strong>: seq=1101 goes out and the <strong>RTO timer</strong> starts running (amber bar on the left). RTO = EstimatedRTT + 4·DevRTT.',

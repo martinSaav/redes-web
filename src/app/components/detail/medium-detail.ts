@@ -35,11 +35,11 @@ const STEPS: MedStep[] = [
     msg: 'Nos alejamos: la señal se <strong>atenúa</strong> con la distancia y los obstáculos → <strong>baja la SNR</strong>. WiFi hace <strong>modulación adaptativa</strong>: baja a 16-QAM (menos bits/símbolo) para no llenarse de errores. Menos tasa, pero robusto.',
   },
   {
-    rxX: 78, snr: 34, snrDb: '~11 dB', mod: 'BPSK', rate: '6 Mbps', ber: '≈ 10⁻³', err: [4, 9],
+    rxX: 78, snr: 34, snrDb: '~7 dB', mod: 'BPSK', rate: '6 Mbps', ber: '≈ 10⁻³', err: [4, 9],
     msg: 'Al borde de la cobertura, SNR baja: cae a la modulación <strong>más robusta y lenta</strong> (BPSK, 1 bit/símbolo). Aun así <strong>aparecen errores de bit</strong> (los rojos). Este es el trade-off central: <strong>tasa ↔ distancia/potencia ↔ BER</strong>.',
   },
   {
-    rxX: 78, snr: 22, snrDb: '~7 dB', mod: 'BPSK', rate: '6 Mbps', ber: '≈ 10⁻²', err: [1, 4, 7, 9], multipath: true,
+    rxX: 78, snr: 22, snrDb: '~4 dB', mod: 'BPSK', rate: '6 Mbps', ber: '≈ 10⁻²', err: [1, 4, 7, 9], multipath: true,
     msg: '<strong>Multipath</strong>: la señal rebota en obstáculos y llega por <strong>varios caminos con distinto retardo</strong>. Las copias se <strong>superponen desfasadas</strong> (interferencia entre símbolos) → la BER empeora aunque no te alejes más. Por todo esto en wireless <strong>no se puede CSMA/CD</strong>: el canal es impredecible y tu propia señal tapa la del otro.',
   },
 ];

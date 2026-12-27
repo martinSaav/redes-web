@@ -147,7 +147,7 @@ const TCP: Step[] = [
     msg: 'El servidor lee del <strong>connectionSocket</strong> (no del welcoming), lo pasa a mayúsculas y lo devuelve por el mismo socket. Los datos viajan como <strong>flujo de bytes</strong>, confiable y en orden.',
   },
   {
-    c: [5], s: [8, 3, 4], show: ['w', 'c', 'c2', 's2'], hs2: true, pipe2: true,
+    c: [5], s: [8, 3, 4], show: ['w', 'c2', 's2'], hs2: true, pipe2: true,
     table: [
       ['serverSocket', ':12000', '-', 'LISTEN'],
       ['connectionSocket', ':12000', '192.168.1.7:60001', 'ESTABLISHED'],

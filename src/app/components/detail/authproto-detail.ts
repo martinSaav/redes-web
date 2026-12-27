@@ -59,7 +59,7 @@ const STEPS: AStep[] = [
     lines: [{ who: 'A', text: '"Soy Alice" · password: hunter2' }],
     broken: true, attack: 'sniffing',
     verdict: 'accepts',
-    msg: '<strong>ap3.0</strong>: usemos un <strong>secreto</strong> que solo Alice conoce: una <strong>contraseña</strong>. Ahora sí Trudy no debería poder…',
+    msg: '<strong>ap3.0</strong>: usemos un <strong>secreto</strong> que solo conocen Alice y Bob: una <strong>contraseña</strong>. Ahora sí Trudy no debería poder…',
   },
   {
     ver: 'ap3.0', idea: 'Agregar una contraseña secreta',
@@ -134,7 +134,7 @@ const STEPS: AStep[] = [
 const ES = {
   ...COMMON_ES,
   title: 'La escalera de autenticación: ap1.0 → ap5.0',
-  caption: 'Cada versión ingenua y el ataque exacto que la rompe.',
+  caption: 'Cada versión y el ataque exacto que la rompe (ap4.0 resiste).',
   broken: 'ROTO: ',
   resists: 'resiste',
   pressPlay: '(presioná Reproducir)',
@@ -159,13 +159,13 @@ const ES = {
   words: {} as Record<string, string>,
   steps: STEPS.map((s) => s.msg),
   done: '<strong>La moraleja de la escalera</strong>: cada arreglo intuitivo cae por un ataque distinto. Las dos ideas que quedan: <strong>(1) el nonce</strong>, que obliga a probar que estás vivo AHORA y mata el <strong>replay</strong>; <strong>(2) los certificados</strong>, porque sin ellos la clave pública se puede sustituir y todo cae por <strong>MITM</strong>. Cifrar, por sí solo, <strong>no autentica</strong>.',
-  idle: 'Presioná Reproducir: vas a ver cinco intentos de autenticar a Alice, y cómo se rompe cada uno.',
+  idle: 'Presioná Reproducir: vas a ver seis intentos de autenticar a Alice, y cuál resiste.',
 };
 
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'The authentication ladder: ap1.0 → ap5.0',
-  caption: 'Each naive version and the exact attack that breaks it.',
+  caption: 'Each version and the exact attack that breaks it (ap4.0 holds up).',
   broken: 'BROKEN: ',
   resists: 'holds up',
   pressPlay: '(press Play)',
@@ -218,7 +218,7 @@ const EN: typeof ES = {
     '<strong>Broken</strong>. Trudy says exactly the same thing and Bob has no way to tell them apart. We need something Trudy <em>can’t</em> produce.',
     '<strong>ap2.0</strong>: let’s add the <strong>source IP</strong>. Bob checks that it comes from Alice’s known IP. Sounds reasonable…',
     '<strong>Broken by IP spoofing</strong>: Trudy crafts packets <strong>putting Alice’s IP in the source field</strong>. Nothing in IP prevents writing a fake source IP.',
-    '<strong>ap3.0</strong>: let’s use a <strong>secret</strong> only Alice knows: a <strong>password</strong>. Now Trudy shouldn’t be able to…',
+    '<strong>ap3.0</strong>: let’s use a <strong>secret</strong> only Alice and Bob know: a <strong>password</strong>. Now Trudy shouldn’t be able to…',
     '<strong>Broken by sniffing</strong>: the password travels <strong>in the clear</strong>. Trudy listens to the channel once, reads it, and then uses it whenever she wants.',
     '<strong>ap3.1</strong>: obviously, <strong>we encrypt the password</strong>. Now Trudy hears it but can’t read it. Looks solved… <strong>and here is the oral exam trap</strong>.',
     '<strong>Broken by REPLAY</strong>: Trudy <strong>doesn’t need to decrypt anything</strong>. She records the encrypted bytes as they are and <strong>resends them later</strong>. Bob decrypts them, they check out, and he lets her in. <strong>Encrypting isn’t enough if the message is always the same.</strong>',
@@ -228,7 +228,7 @@ const EN: typeof ES = {
     'But ap5.0 <strong>falls to MITM</strong> if Bob can’t confirm whose public key that is: Trudy claims to be Alice, <strong>signs R with her own private key</strong> and sends <strong>her own public key</strong> as if it were Alice’s. The signature checks out, and Bob believes her. <strong>The solution is certificates</strong>: that’s why asymmetric crypto <strong>always comes with a PKI</strong>.',
   ],
   done: '<strong>The moral of the ladder</strong>: every intuitive fix falls to a different attack. The two ideas that remain: <strong>(1) the nonce</strong>, which forces you to prove you are alive NOW and kills <strong>replay</strong>; <strong>(2) certificates</strong>, because without them the public key can be swapped and everything falls to <strong>MITM</strong>. Encryption, on its own, <strong>doesn’t authenticate</strong>.',
-  idle: 'Press Play: you’ll see five attempts to authenticate Alice, and how each one breaks.',
+  idle: 'Press Play: you’ll see six attempts to authenticate Alice, and which one holds up.',
 };
 
 /* SVG geometry: three lifelines, Trudy between Alice and Bob (she sits on the wire) */

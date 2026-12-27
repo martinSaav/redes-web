@@ -61,12 +61,12 @@ const DIRECT: MStep[] = [
     msg: '2. El Home Agent le responde la COA. Ahora el corresponsal <strong>sabe dónde está</strong> el móvil de verdad.',
   },
   {
-    cards: [{ from: 'corr', to: 'fa', text: 'datos DIRECTO a la COA' }],
-    msg: '3. Manda los datos <strong>directo</strong> a la red foránea, <strong>sin pasar por el hogar</strong>. No hay triángulo → camino óptimo.',
+    cards: [{ from: 'corr', to: 'fa', text: 'túnel DIRECTO a la COA' }],
+    msg: '3. <strong>Encapsula</strong> los datos hacia la COA y los manda <strong>directo</strong> a la red foránea, <strong>sin pasar por el hogar</strong>. No hay triángulo → camino óptimo.',
   },
   {
     cards: [{ from: 'fa', to: 'mob', text: 'entrega', color: 'var(--st-ok)' }],
-    msg: '4. Entrega al móvil. <strong>Eficiente</strong>, pero <strong>más complejo</strong>: hay que resolver qué pasa si el móvil <strong>se muda de nuevo</strong> (handoff) mientras el corresponsal usa una COA vieja.',
+    msg: '4. El Foreign Agent desencapsula y entrega al móvil. <strong>Eficiente</strong>, pero <strong>más complejo</strong>: hay que resolver qué pasa si el móvil <strong>se muda de nuevo</strong> (handoff) mientras el corresponsal usa una COA vieja.',
   },
 ];
 
@@ -116,7 +116,7 @@ const EN: typeof ES = {
     entrega: 'delivery',
     'respuesta DIRECTA': 'DIRECT reply',
     '¿cuál es la COA?': 'what is the COA?',
-    'datos DIRECTO a la COA': 'data DIRECTLY to the COA',
+    'túnel DIRECTO a la COA': 'tunnel DIRECTLY to the COA',
   },
   indirectSteps: [
     'The <strong>mobile</strong> has left its <strong>home network</strong> and is now visiting a <strong>foreign network</strong>. There it got a <strong>COA</strong> (care-of address: a temporary IP) and <strong>registered it with its Home Agent</strong>. Its permanent <strong>home address</strong> does NOT change.',
@@ -129,8 +129,8 @@ const EN: typeof ES = {
     'Same scenario: the mobile is in a foreign network with its <strong>COA</strong> registered with the Home Agent. The idea now: avoid the triangle.',
     '1. In <strong>direct routing</strong>, the correspondent (or its agent) asks the Home Agent <strong>just once</strong> for the mobile’s <strong>current COA</strong>.',
     '2. The Home Agent replies with the COA. Now the correspondent <strong>knows where</strong> the mobile really is.',
-    '3. It sends the data <strong>straight</strong> to the foreign network, <strong>without going through home</strong>. No triangle → optimal path.',
-    '4. Delivery to the mobile. <strong>Efficient</strong>, but <strong>more complex</strong>: you have to handle what happens if the mobile <strong>moves again</strong> (handoff) while the correspondent is using a stale COA.',
+    '3. It <strong>encapsulates</strong> the data towards the COA and sends it <strong>straight</strong> to the foreign network, <strong>without going through home</strong>. No triangle → optimal path.',
+    '4. The Foreign Agent decapsulates and delivers to the mobile. <strong>Efficient</strong>, but <strong>more complex</strong>: you have to handle what happens if the mobile <strong>moves again</strong> (handoff) while the correspondent is using a stale COA.',
   ],
   indirectDone: '<strong>Indirect routing</strong>: everything comes in through the Home Agent, which tunnels to the COA. Simple and transparent for the correspondent, but the outbound trip detours through home → an inefficient <strong>triangle</strong>. Try the <strong>Direct</strong> view.',
   directDone: '<strong>Direct routing</strong>: the correspondent asks for the COA once and sends directly → no triangle, optimal path. In exchange: more complex, and the <strong>handoff</strong> has to be handled if the mobile moves. <strong>Mobile IP</strong> standardizes the agents, COA registration and tunneling.',

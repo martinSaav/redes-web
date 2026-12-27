@@ -65,7 +65,7 @@ const SIN_STEPS: MitmStep[] = [
 const CON_STEPS: MitmStep[] = [
   {
     from: CA, to: BOB, text: 'cert X.509: [Bob, K_B] firmado', color: 'var(--st-ok)',
-    msg: '<strong>Antes de todo</strong>: Bob fue a una <strong>CA</strong> (Certificate Authority), probó su identidad, y la CA le <strong>firmó un certificado X.509</strong>: la dupla (identidad de Bob + K_B) cifrada-hash con la <strong>clave privada de la CA</strong>.',
+    msg: '<strong>Antes de todo</strong>: Bob fue a una <strong>CA</strong> (Certificate Authority), probó su identidad, y la CA le <strong>firmó un certificado X.509</strong>: la dupla (identidad de Bob + K_B) resumida con un hash y cifrada con la <strong>clave privada de la CA</strong>.',
   },
   {
     from: ALICE, to: TRUDY, text: '¿tu certificado, Bob?',

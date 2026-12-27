@@ -47,7 +47,7 @@ const PACK_STEPS: PackStep[] = [
   },
   {
     msg: 'Como el tráfico es <strong>a ráfagas</strong> y rara vez todos transmiten a la vez, se pueden <strong>admitir MUCHOS más usuarios</strong> que slots. Acá ya hay 6 conectados y el enlace los banca porque casi nunca coinciden.',
-    active: [true, false, true, false, false, true], queue: 2, admitted: 6,
+    active: [true, false, false, false, false, true], queue: 1, admitted: 6,
   },
   {
     msg: 'De vez en cuando <strong>varios coinciden</strong>: los paquetes se <strong>encolan</strong> en el buffer del enlace y esperan su turno (aparece <strong>d_queue</strong>). Es el precio de no reservar: posible congestión y demora variable.',
@@ -55,7 +55,7 @@ const PACK_STEPS: PackStep[] = [
   },
   {
     msg: 'Si la ráfaga es muy grande y el buffer se llena, algún paquete se <strong>descarta</strong> (lo repone TCP). Pero en promedio, con tráfico a ráfagas, packet switching <strong>soporta más del triple de usuarios</strong> con la misma performance percibida.',
-    active: [true, true, true, true, true, true], queue: 6, admitted: 6, drop: true,
+    active: [true, true, true, true, true, true], queue: 8, admitted: 6, drop: true,
   },
 ];
 

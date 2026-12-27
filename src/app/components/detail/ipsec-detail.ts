@@ -42,8 +42,14 @@ const TUNNELED: Chip[] = [
   { text: 'auth', kind: 'auth' },
 ];
 
+/* host a host por Internet: hacen falta direcciones públicas */
+const CLEAR_PUB: Chip[] = [
+  { text: 'IP 198.51.100.5 → 203.0.113.9', kind: 'ip' },
+  { text: 'TCP + datos', kind: 'data' },
+];
+
 const TRANSPORTED: Chip[] = [
-  { text: 'IP 10.1.0.5 → 10.2.0.9', kind: 'ip' },
+  { text: 'IP 198.51.100.5 → 203.0.113.9', kind: 'ip' },
   { text: 'ESP · SPI 0x77F0', kind: 'esp' },
   { text: '[cifrado] TCP + datos', kind: 'enc' },
   { text: 'auth', kind: 'auth' },
@@ -87,10 +93,10 @@ const TRANSPORT_STEPS: IStep[] = [
   },
   {
     from: A, to: B, chips: TRANSPORTED,
-    msg: 'En tránsito, cualquiera puede ver <strong>QUIÉNES hablan</strong> (10.1.0.5 → 10.2.0.9: los extremos reales)… pero no <strong>QUÉ dicen</strong>. Menos privacidad de metadatos que el túnel, menos overhead.',
+    msg: 'En tránsito, cualquiera puede ver <strong>QUIÉNES hablan</strong> (198.51.100.5 → 203.0.113.9: los extremos reales)… pero no <strong>QUÉ dicen</strong>. Menos privacidad de metadatos que el túnel, menos overhead.',
   },
   {
-    from: B, to: B, chips: CLEAR, static: true, saFlash: true,
+    from: B, to: B, chips: CLEAR_PUB, static: true, saFlash: true,
     msg: 'B busca el SPI, verifica integridad y descifra. Fin: en transporte los <strong>hosts hacen el trabajo</strong>; en túnel lo hacen los <strong>gateways</strong> y los hosts ni se enteran.',
   },
 ];
@@ -157,7 +163,7 @@ const EN: typeof ES = {
   transportSteps: [
     '<strong>TRANSPORT</strong> mode: the SA is <strong>host-to-host</strong> (A ↔ B directly, no gateways involved). Typical for protecting a specific flow between two machines.',
     'A encapsulates: <strong>ONLY the payload</strong> (TCP + data) is encrypted and the ESP header is inserted. The <strong>ORIGINAL IP header stays visible</strong>: it is needed to route to B.',
-    'In transit, anyone can see <strong>WHO is talking</strong> (10.1.0.5 → 10.2.0.9: the real endpoints)… but not <strong>WHAT they say</strong>. Less metadata privacy than the tunnel, less overhead.',
+    'In transit, anyone can see <strong>WHO is talking</strong> (198.51.100.5 → 203.0.113.9: the real endpoints)… but not <strong>WHAT they say</strong>. Less metadata privacy than the tunnel, less overhead.',
     'B looks up the SPI, checks integrity and decrypts. Done: in transport mode the <strong>hosts do the work</strong>; in tunnel mode the <strong>gateways</strong> do it and the hosts don’t even notice.',
   ],
   tunnelDone: '<strong>Tunnel mode</strong> = the VPN case: the ENTIRE datagram encrypted + a new gateway→gateway header; it hides even the internal IPs and the hosts don’t notice. Compare with "Transport" to see the exact difference.',
@@ -187,8 +193,8 @@ const EN: typeof ES = {
 
       <div class="board">
         <div class="canvas">
-          <div class="zone z1">{{ t().site }} 1 · 10.1.0.0/16</div>
-          <div class="zone z2">{{ t().site }} 2 · 10.2.0.0/16</div>
+          <div class="zone z1">{{ t().site }} 1 · {{ mode() === 'tunnel' ? '10.1.0.0/16' : '198.51.100.0/24' }}</div>
+          <div class="zone z2">{{ t().site }} 2 · {{ mode() === 'tunnel' ? '10.2.0.0/16' : '203.0.113.0/24' }}</div>
           <div class="zone net">{{ t().inet }}</div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -198,7 +204,7 @@ const EN: typeof ES = {
           </svg>
 
           <div class="node hostn" [class.active]="activeN(a)" [style.left.%]="a.x" [style.top.%]="a.y">
-            <strong>Host A</strong><small>10.1.0.5</small>
+            <strong>Host A</strong><small>{{ mode() === 'tunnel' ? '10.1.0.5' : '198.51.100.5' }}</small>
           </div>
           <div class="node gwn" [class.dim]="mode() === 'transport'" [class.active]="activeN(gw1)" [style.left.%]="gw1.x" [style.top.%]="gw1.y">
             <strong>GW 1</strong><small>200.1.1.1</small>
@@ -207,7 +213,7 @@ const EN: typeof ES = {
             <strong>GW 2</strong><small>200.2.2.2</small>
           </div>
           <div class="node hostn" [class.active]="activeN(b)" [style.left.%]="b.x" [style.top.%]="b.y">
-            <strong>Host B</strong><small>10.2.0.9</small>
+            <strong>Host B</strong><small>{{ mode() === 'tunnel' ? '10.2.0.9' : '203.0.113.9' }}</small>
           </div>
 
           @if (pkt(); as p) {
@@ -223,7 +229,7 @@ const EN: typeof ES = {
           <div class="thead">{{ t().saHead(mode() === 'tunnel' ? 'gateway' : 'host') }}</div>
           <div class="sarow" [class.flash]="saFlash()">
             <span class="sk">SPI</span><span class="sv">{{ mode() === 'tunnel' ? '0x1A2B' : '0x77F0' }}</span>
-            <span class="sk">{{ t().saDest }}</span><span class="sv">{{ mode() === 'tunnel' ? '200.2.2.2' : '10.2.0.9' }}</span>
+            <span class="sk">{{ t().saDest }}</span><span class="sv">{{ mode() === 'tunnel' ? '200.2.2.2' : '203.0.113.9' }}</span>
             <span class="sk">{{ t().saProto }}</span><span class="sv">ESP</span>
             <span class="sk">{{ t().saEnc }}</span><span class="sv">AES-CBC</span>
             <span class="sk">{{ t().saInteg }}</span><span class="sv">HMAC-SHA</span>

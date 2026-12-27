@@ -74,7 +74,7 @@ const HANDOVER: CStep[] = [
   },
   {
     pkts: [{ from: 'enbB', to: 'ue', text: 'datos (sin cortar)', color: 'var(--st-ok)' }], hi: ['enbB'],
-    msg: '<strong>Handover completo</strong>: la sesión sigue viva, el usuario ni se enteró. Esta continuidad es lo que distingue a la red celular del WiFi (donde re-asociarte a otro AP suele cortar).',
+    msg: '<strong>Handover completo</strong>: la sesión sigue viva, el usuario ni se enteró. Esta continuidad es lo que distingue a la red celular del WiFi (donde pasar a un AP de otra subred te cambia la IP y corta las conexiones).',
   },
 ];
 
@@ -123,7 +123,7 @@ const EN: typeof ES = {
     'As it moves on, <strong>A’s signal weakens</strong> and <strong>B’s gets stronger</strong>. The UE <strong>measures</strong> both and reports to eNodeB-A: "I’m seeing B better".',
     '<strong>eNodeB-A decides on the handover</strong> and coordinates with <strong>eNodeB-B</strong> (it hands over the UE’s context). The new cell is prepared BEFORE letting go of the old one → no drop.',
     'The <strong>S-GW switches the data path</strong> over to eNodeB-B (that’s why it is the "anchor": it doesn’t change even when the base station does). The UE is now in <strong>cell B</strong>.',
-    '<strong>Handover complete</strong>: the session stays alive, the user didn’t even notice. This continuity is what sets the cellular network apart from WiFi (where re-associating with another AP usually drops the connection).',
+    '<strong>Handover complete</strong>: the session stays alive, the user didn’t even notice. This continuity is what sets the cellular network apart from WiFi (where moving to an AP in another subnet changes your IP and drops the connections).',
   ],
   archDone: '<strong>The LTE core (EPC)</strong>: eNodeB (radio) + MME/HSS (control) + S-GW/PDN-GW (data) → all IP. Separating control from data is what lets it scale and evolve into 5G. Try the <strong>Handover</strong> view.',
   hoDone: '<strong>Seamless handover</strong>: the key is preparing the target cell BEFORE letting go of the source one, and having the S-GW (the anchor) switch the data path. That’s why you can watch a video on the subway while switching antennas without it cutting out.',

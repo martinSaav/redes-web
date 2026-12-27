@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { I18n } from '../../i18n';
 import { Icon } from '../kit/icon';
 
@@ -10,22 +11,41 @@ export interface Question {
   explain: string;
 }
 
-const QUESTIONS: Question[] = [
+/** the Spanish bank also says which topic of its section (by position) explains each question */
+interface BankQuestion extends Question {
+  topic: number;
+}
+
+/** site section of each `sec` */
+const SLUGS: Record<string, string> = {
+  Fundamentos: 'fundamentos',
+  Aplicación: 'aplicacion',
+  Transporte: 'transporte',
+  'Red · data': 'red-data',
+  'Red · control': 'red-control',
+  Enlace: 'enlace',
+  Inalámbrica: 'wireless',
+  Seguridad: 'seguridad',
+};
+
+const QUESTIONS: BankQuestion[] = [
   /* ---------- Fundamentos ---------- */
   {
     sec: 'Fundamentos',
+    topic: 2,
     q: '¿Cuál es la diferencia entre forwarding y routing?',
     options: [
-      'Forwarding es LOCAL (mirar la tabla y sacar por la interfaz); routing es GLOBAL (armar esa tabla).',
-      'Son sinónimos.',
-      'Forwarding es global y routing es local.',
-      'Forwarding pasa en el host y routing en el switch.',
+      'Forwarding: pasar el paquete de la entrada a la salida de un router. Routing: calcular el camino completo.',
+      'Forwarding: calcular el camino completo. Routing: pasar el paquete de la entrada a la salida de un router.',
+      'Forwarding: mover paquetes dentro de un mismo AS. Routing: mover paquetes entre dos AS distintos.',
+      'Forwarding: lo que hace el host al mandar un paquete. Routing: lo que hace cada switch del camino.',
     ],
     correct: 0,
     explain: 'Forwarding = acción local en nanosegundos (data plane). Routing = proceso global que arma la tabla (control plane). El routing arma lo que el forwarding consulta.',
   },
   {
     sec: 'Fundamentos',
+    topic: 4,
     q: 'De los 4 retardos nodales, ¿cuál es el ÚNICO variable y causa del jitter?',
     options: [
       'd_queue (encolamiento).',
@@ -38,12 +58,13 @@ const QUESTIONS: Question[] = [
   },
   {
     sec: 'Fundamentos',
+    topic: 3,
     q: 'En conmutación de paquetes, "store-and-forward" significa que el router…',
     options: [
-      'Recibe el paquete COMPLETO antes de empezar a reenviarlo.',
-      'Reserva un circuito de punta a punta.',
-      'Guarda una copia permanente de cada paquete.',
-      'Descarta paquetes apenas hay congestión.',
+      'Espera a recibir el paquete completo antes de empezar a reenviarlo.',
+      'Empieza a reenviar los primeros bits mientras todavía recibe el resto.',
+      'Guarda una copia de cada paquete hasta que el destino lo confirma.',
+      'Reserva lugar para el paquete en todos los routers antes de reenviarlo.',
     ],
     correct: 0,
     explain: 'Cada salto suma un retardo L/R por esperar el paquete entero. Es lo opuesto a circuitos, que reservan recursos con FDM/TDM.',
@@ -51,36 +72,39 @@ const QUESTIONS: Question[] = [
   /* ---------- Aplicación ---------- */
   {
     sec: 'Aplicación',
+    topic: 6,
     q: '¿Qué protocolo de transporte usa DNS habitualmente y por qué?',
     options: [
-      'UDP, por rapidez y bajo overhead (consultas cortas).',
-      'TCP, por confiabilidad de conexión.',
-      'ICMP, porque es de control.',
-      'Ninguno, va directo sobre IP.',
+      'UDP: son consultas cortas y se evita el handshake.',
+      'TCP: una respuesta perdida dejaría al host sin la IP.',
+      'ICMP: DNS es un protocolo de control, igual que ping.',
+      'Ninguno: las consultas viajan directamente sobre IP.',
     ],
     correct: 0,
     explain: 'DNS usa UDP/53 (pasa a TCP para respuestas grandes o transferencias de zona). Es la pregunta trampa clásica del oral.',
   },
   {
     sec: 'Aplicación',
+    topic: 2,
     q: 'HTTP es un protocolo…',
     options: [
-      'Sin estado (stateless); el estado se simula con cookies.',
-      'Con estado guardado siempre en el servidor.',
-      'Con estado gracias a TCP.',
-      'Con estado solo en HTTP/2.',
+      'Sin estado: si hace falta recordar al cliente, se usan cookies.',
+      'Con estado: el servidor web recuerda los pedidos de cada cliente.',
+      'Con estado: lo mantiene TCP mientras dura la conexión.',
+      'Sin estado en HTTP/1.1, pero con estado a partir de HTTP/2.',
     ],
     correct: 0,
     explain: 'HTTP es stateless: el servidor no recuerda pedidos previos por sí mismo. Las cookies aportan el estado del lado de la aplicación.',
   },
   {
     sec: 'Aplicación',
+    topic: 6,
     q: 'En DNS, la diferencia entre consulta recursiva e iterativa es…',
     options: [
-      'Recursiva: delegás la resolución completa; iterativa: te devuelven referrals para seguir vos.',
-      'Recursiva usa TCP e iterativa UDP.',
-      'Son exactamente lo mismo.',
-      'La iterativa la resuelve siempre el root.',
+      'Recursiva: el servidor consultado resuelve todo. Iterativa: contesta a qué servidor preguntarle después.',
+      'Recursiva: contesta a qué servidor preguntarle después. Iterativa: el servidor consultado resuelve todo.',
+      'Recursiva: va por TCP y la contesta el root. Iterativa: va por UDP y la contesta el servidor DNS local.',
+      'Recursiva: pregunta por varios nombres a la vez. Iterativa: pregunta por un solo nombre en cada consulta.',
     ],
     correct: 0,
     explain: 'El host suele pedir de forma recursiva a su DNS local; ese local hace consultas iterativas hacia root → TLD → authoritative.',
@@ -88,48 +112,52 @@ const QUESTIONS: Question[] = [
   /* ---------- Transporte ---------- */
   {
     sec: 'Transporte',
+    topic: 0,
     q: '¿Para qué sirve el número de puerto?',
     options: [
-      'Multiplexar/demultiplexar: identificar el proceso (socket) destino.',
-      'Identificar el host dentro de la red.',
-      'Cifrar la conexión.',
-      'Detectar errores de bits.',
+      'Para identificar a qué proceso del host van los datos.',
+      'Para identificar a qué host de la red van los datos.',
+      'Para elegir por qué interfaz del router sale el paquete.',
+      'Para indicar en qué orden se entregan los segmentos.',
     ],
     correct: 0,
     explain: 'La IP identifica el host; el puerto, el proceso. UDP demultiplexa por (IP,puerto) destino; TCP por la 4-tupla completa.',
   },
   {
     sec: 'Transporte',
+    topic: 4,
     q: 'En TCP, el número de ACK indica…',
     options: [
-      'El PRÓXIMO byte que el receptor espera (ACK acumulativo).',
-      'El último byte que recibió.',
-      'La cantidad de bytes perdidos.',
-      'El tamaño de la ventana de congestión.',
+      'El próximo byte que el receptor espera.',
+      'El último byte que el receptor recibió.',
+      'El último segmento que llegó en orden.',
+      'Los bytes libres en el buffer del receptor.',
     ],
     correct: 0,
     explain: 'ACK acumulativo = próximo byte esperado. Trampa frecuente: NO es "el último byte recibido".',
   },
   {
     sec: 'Transporte',
+    topic: 7,
     q: '¿Qué controla rwnd y qué controla cwnd?',
     options: [
-      'rwnd = control de FLUJO (no saturar al receptor); cwnd = control de CONGESTIÓN (no saturar la red).',
-      'Ambos controlan la congestión de la red.',
-      'rwnd mira la red y cwnd al receptor.',
-      'Ninguno afecta la tasa de envío.',
+      'rwnd evita saturar al receptor; cwnd evita saturar la red.',
+      'rwnd evita saturar la red; cwnd evita saturar al receptor.',
+      'Las dos evitan saturar la red, una por sentido.',
+      'rwnd limita la tasa; cwnd cuenta las pérdidas.',
     ],
     correct: 0,
     explain: 'La tasa se limita por min(rwnd, cwnd). No confundir flujo (problema del receptor) con congestión (problema de la red).',
   },
   {
     sec: 'Transporte',
+    topic: 9,
     q: 'Durante slow start, cwnd crece…',
     options: [
-      'Exponencialmente (se duplica cada RTT) hasta ssthresh.',
-      'Linealmente, +1 MSS por RTT.',
-      'Se mantiene constante.',
-      'Se reduce a la mitad cada RTT.',
+      'De forma exponencial: se duplica en cada RTT.',
+      'De forma lineal: suma 1 MSS en cada RTT.',
+      'De un salto: pasa directo al valor de ssthresh.',
+      'No crece: queda fija hasta la primera pérdida.',
     ],
     correct: 0,
     explain: 'Slow start = crecimiento exponencial; superado ssthresh pasa a congestion avoidance (lineal, AIMD).',
@@ -137,122 +165,132 @@ const QUESTIONS: Question[] = [
   /* ---------- Red · data ---------- */
   {
     sec: 'Red · data',
-    q: '¿Quién reensambla un datagrama IP fragmentado?',
+    topic: 7,
+    q: '¿Qué hace un router IPv6 con un datagrama que no entra en el enlace de salida?',
     options: [
-      'Únicamente el host destino final.',
-      'Cada router intermedio del camino.',
-      'El primer router que lo fragmentó.',
-      'El switch de capa 2.',
+      'Lo descarta y le avisa al origen con un mensaje ICMPv6.',
+      'Lo fragmenta, y lo reensambla el host de destino.',
+      'Lo fragmenta, y lo reensambla el router siguiente.',
+      'Lo descarta sin avisar, y TCP lo retransmite tal como estaba.',
     ],
     correct: 0,
-    explain: 'Reensambla SOLO el destino (complejidad a los extremos). Si falta un fragmento se descarta todo el datagrama. IPv6 ni fragmenta en routers.',
+    explain: 'Manda un "Packet Too Big" y el origen reenvía los datos en datagramas más chicos. En IPv6 solo el origen puede fragmentar: sacarles ese trabajo a los routers acelera el reenvío. Trampa: en IPv4 el router sí fragmenta.',
   },
   {
     sec: 'Red · data',
-    q: 'Si en la tabla matchean 200.23.16.0/20 y 200.23.16.0/23, ¿cuál usa el router?',
+    topic: 6,
+    q: '¿En qué orden van los cuatro mensajes de DHCP?',
     options: [
-      'La más específica: /23 (Longest Prefix Match).',
-      'La menos específica: /20.',
-      'La primera que aparece en la tabla.',
-      'Ninguna: hay empate.',
+      'Discover, offer, request, ACK.',
+      'Discover, request, offer, ACK.',
+      'Request, offer, discover, ACK.',
+      'Offer, discover, request, ACK.',
     ],
     correct: 0,
-    explain: 'Longest Prefix Match: gana el prefijo más largo (la ruta más específica).',
+    explain: 'El cliente busca un servidor (discover), los servidores ofrecen una IP (offer), el cliente elige una oferta (request) y ese servidor la confirma (ACK). El discover y el request salen con IP de origen 0.0.0.0 y van por broadcast, porque el cliente todavía no tiene dirección.',
   },
   {
     sec: 'Red · data',
-    q: 'En NAT, ¿qué reescribe el router de borde?',
+    topic: 5,
+    q: 'En NAT, ¿qué reescribe el router de borde en un paquete que sale a Internet?',
     options: [
-      'La IP y el puerto de origen, manteniendo una tabla de traducción.',
-      'Solo la MAC de destino.',
-      'Únicamente el TTL.',
-      'Nada: NAT es transparente a IP.',
+      'La IP y el puerto de origen.',
+      'La IP y el puerto de destino.',
+      'La IP de origen, pero nunca el puerto.',
+      'Solo el TTL, como cualquier otro router.',
     ],
     correct: 0,
-    explain: 'NAT mapea (IP privada, puerto) ↔ (IP pública, puerto). Trampa: rompe el principio end-to-end y complica las conexiones entrantes.',
+    explain: 'También guarda el par en su tabla, para poder deshacer el cambio cuando llega la respuesta. NAT mapea (IP privada, puerto) ↔ (IP pública, puerto). Trampa: rompe el principio end-to-end y complica las conexiones entrantes.',
   },
   /* ---------- Red · control ---------- */
   {
     sec: 'Red · control',
+    topic: 0,
     q: 'En Dijkstra, cuando un nodo entra a N′, su costo D…',
     options: [
-      'Queda definitivo: es el costo de camino mínimo.',
-      'Todavía puede bajar en pasos siguientes.',
-      'Se reinicia a infinito.',
-      'Se duplica.',
+      'Ya es definitivo: es el del camino de menor costo.',
+      'Todavía puede bajar si aparece un camino mejor.',
+      'Pasa a infinito hasta la iteración siguiente.',
+      'Se recalcula cada vez que entra otro nodo a N′.',
     ],
     correct: 0,
     explain: 'Se agrega siempre el de menor D fuera de N′, y ese valor ya es óptimo; después solo se relajan los que quedan afuera.',
   },
   {
     sec: 'Red · control',
-    q: 'BGP selecciona rutas principalmente según…',
+    topic: 6,
+    q: 'En BGP, ¿para qué sirve iBGP si ya existe eBGP?',
     options: [
-      'Políticas comerciales (local-pref) y luego AS-PATH; NO el costo físico.',
-      'El camino más corto en kilómetros.',
-      'El menor número de saltos IP, siempre.',
-      'Un sorteo aleatorio.',
+      'Para pasarles a los routers internos las rutas aprendidas de otros AS.',
+      'Para calcular los caminos más cortos entre los routers internos del AS.',
+      'Para intercambiar rutas con un AS vecino sin pasar por un router de borde.',
+      'Para elegir el AS vecino que cobra menos por llevar el tráfico.',
     ],
     correct: 0,
-    explain: 'Orden: local-pref → AS-PATH más corto → hot-potato → desempate. Por eso el camino físico corto a veces "no existe" comercialmente.',
+    explain: 'eBGP conecta routers de borde de AS distintos; iBGP conecta routers del mismo AS y reparte adentro lo que se aprendió afuera. Trampa: iBGP no reemplaza a OSPF, que es el que calcula los caminos internos.',
   },
   {
     sec: 'Red · control',
+    topic: 6,
     q: '"Hot-potato routing" (papa caliente) significa…',
     options: [
-      'Sacar el paquete de MI AS por el egress de menor costo IGP.',
-      'Elegir siempre el camino global más corto.',
-      'Retener el paquete hasta que baje la congestión.',
-      'Descartar el paquete más viejo de la cola.',
+      'Sacar el paquete del AS propio por la salida de menor costo interno.',
+      'Elegir la salida que da el menor costo total, sumando todos los AS.',
+      'Retener el paquete en el AS propio hasta que baje la congestión.',
+      'Repartir los paquetes en partes iguales entre las salidas del AS propio.',
     ],
     correct: 0,
     explain: 'Papa caliente: minimizar mi costo interno, aunque el camino total termine siendo más largo.',
   },
   {
     sec: 'Red · control',
-    q: 'El "count-to-infinity" es un problema propio de…',
+    topic: 9,
+    q: 'En SDN, ¿quién calcula las tablas de reenvío de los routers?',
     options: [
-      'Distance-Vector (Bellman-Ford) cuando cae un enlace.',
-      'Link-State (Dijkstra).',
-      'BGP exclusivamente.',
-      'CSMA/CD.',
+      'Un controlador remoto, que se las instala a cada uno.',
+      'Cada router, con los LSA que recibe de sus vecinos.',
+      'El administrador, que las carga a mano en cada router.',
+      'Un router elegido entre todos, que se las copia al resto.',
     ],
     correct: 0,
-    explain: '"Las malas noticias viajan lento". Poisoned reverse lo mitiga para loops de 2 nodos, pero no de 3 o más.',
+    explain: 'El control plane sale de los routers y pasa a un controlador que ve toda la red; los routers solo hacen forwarding con lo que les instala (por ejemplo, con OpenFlow). Ojo: el controlador es uno en lo lógico, pero suele correr en varios servidores para tolerar fallas.',
   },
   /* ---------- Enlace ---------- */
   {
     sec: 'Enlace',
+    topic: 4,
     q: '¿Para qué sirve ARP?',
     options: [
-      'Traducir una IP a su MAC dentro de la MISMA subred.',
-      'Traducir nombres a IPs.',
-      'Rutear entre subredes distintas.',
-      'Asignar direcciones IP dinámicamente.',
+      'Para averiguar la MAC que corresponde a una IP de la misma subred.',
+      'Para averiguar la MAC que corresponde a una IP de cualquier red.',
+      'Para averiguar la IP que corresponde a un nombre de dominio.',
+      'Para conseguir una IP al conectarse a la red por primera vez.',
     ],
     correct: 0,
     explain: 'ARP resuelve IP→MAC en el enlace local. Trampa: la MAC destino cambia salto a salto; la IP destino final NO.',
   },
   {
     sec: 'Enlace',
+    topic: 6,
     q: 'Un switch de capa 2 arma su tabla aprendiendo…',
     options: [
-      'Las MAC de ORIGEN de las tramas que ve (self-learning).',
-      'Las IPs de destino.',
-      'Las rutas que le pasa BGP.',
-      'Los puertos TCP abiertos.',
+      'La MAC de origen de cada trama que le llega.',
+      'La MAC de destino de cada trama que le llega.',
+      'La IP de origen de cada datagrama que reenvía.',
+      'Las tablas que le mandan los switches vecinos.',
     ],
     correct: 0,
     explain: 'Aprende por MAC origen y el puerto por el que llegó; si no conoce la MAC destino, inunda (flooding) por todos los puertos menos el de entrada.',
   },
   {
     sec: 'Enlace',
+    topic: 3,
     q: 'En CSMA/CD, tras la n-ésima colisión, K se sortea en…',
     options: [
       '{0, 1, …, 2^min(n,10) − 1}.',
-      '{1, 2, …, n}.',
-      'Siempre {0, 1}.',
-      '{0, 1, …, n²}.',
+      '{1, 2, …, 2^min(n,10) + 1}.',
+      '{0, 1, …, 2·min(n,10) − 1}.',
+      '{0, 1, …, min(n,10)² − 1}.',
     ],
     correct: 0,
     explain: 'Backoff exponencial binario: se espera K×512 tiempos de bit. Tras 16 intentos se abandona la trama.',
@@ -260,24 +298,26 @@ const QUESTIONS: Question[] = [
   /* ---------- Inalámbrica ---------- */
   {
     sec: 'Inalámbrica',
+    topic: 4,
     q: 'WiFi usa CSMA/CA (avoidance) en vez de CD porque…',
     options: [
-      'No puede detectar colisiones mientras transmite (y existe el terminal oculto).',
-      'Detectar es más rápido que evitar.',
-      'El cable coaxil no lo permite.',
-      'La detección está prohibida por norma.',
+      'Mientras transmite, una estación casi no puede oír a las demás.',
+      'En el aire las colisiones son demasiado raras para detectarlas.',
+      'El AP le da un turno a cada estación y nunca hay colisiones.',
+      'Para detectar colisiones habría que mandar un ACK por cada trama.',
     ],
     correct: 0,
-    explain: 'En radio una estación no se escucha a sí misma y hay terminales ocultos → conviene EVITAR (ACKs y RTS/CTS opcional) en vez de detectar.',
+    explain: 'Su propia señal tapa a las demás, y además puede haber terminales ocultos → conviene EVITAR (ACKs y RTS/CTS opcional) en vez de detectar.',
   },
   {
     sec: 'Inalámbrica',
+    topic: 3,
     q: 'El problema del "terminal oculto" ocurre cuando…',
     options: [
-      'Dos estaciones no se escuchan entre sí, pero ambas llegan al AP y colisionan ahí.',
-      'Una estación apaga su antena.',
-      'El AP oculta su SSID.',
-      'Un atacante espía la red.',
+      'Dos estaciones que no se oyen entre sí transmiten a la vez al mismo AP.',
+      'Dos estaciones que se oyen entre sí empiezan a transmitir justo a la vez.',
+      'Una estación no encuentra la red porque el AP no difunde su SSID.',
+      'Una estación queda fuera del alcance del AP y pierde la asociación con él.',
     ],
     correct: 0,
     explain: 'A y C están fuera de alcance mutuo y colisionan EN el AP. RTS/CTS con el vector NAV reserva el medio y lo mitiga.',
@@ -285,36 +325,39 @@ const QUESTIONS: Question[] = [
   /* ---------- Seguridad ---------- */
   {
     sec: 'Seguridad',
+    topic: 2,
     q: 'En el esquema híbrido (ej. TLS), ¿para qué se usa la criptografía asimétrica?',
     options: [
-      'Para intercambiar/autenticar la clave de sesión; los datos van con simétrica.',
-      'Para cifrar TODOS los datos, porque es más rápida.',
-      'No se usa asimétrica en TLS.',
-      'Para calcular el checksum del paquete.',
+      'Para autenticar y acordar la clave de sesión.',
+      'Para cifrar todos los datos de la sesión.',
+      'Para calcular el MAC de cada registro.',
+      'Para comprimir los datos antes de cifrarlos.',
     ],
     correct: 0,
     explain: 'Asimétrica (lenta) para el handshake y la clave; simétrica (rápida) para el grueso de los datos. Lo mejor de los dos mundos.',
   },
   {
     sec: 'Seguridad',
+    topic: 5,
     q: 'Un certificado digital vincula…',
     options: [
-      'Una identidad con su clave pública, firmado por una CA.',
-      'Una IP con una MAC.',
-      'Un usuario con su contraseña.',
-      'Un puerto con un proceso.',
+      'Una identidad con su clave pública.',
+      'Una identidad con su clave privada.',
+      'Una clave pública con su clave privada.',
+      'Un nombre de dominio con su dirección IP.',
     ],
     correct: 0,
     explain: 'La CA firma el certificado; el cliente valida la cadena hasta una raíz de confianza. Es lo que frena el man-in-the-middle.',
   },
   {
     sec: 'Seguridad',
+    topic: 5,
     q: '¿Qué propiedades aporta HMAC?',
     options: [
-      'Integridad + autenticación del origen (con clave compartida).',
-      'Confidencialidad (cifra los datos).',
-      'No repudio.',
-      'Disponibilidad.',
+      'Integridad y autenticación del origen.',
+      'Integridad y confidencialidad.',
+      'Integridad y no repudio del emisor.',
+      'Confidencialidad y autenticación del origen.',
     ],
     correct: 0,
     explain: 'HMAC = hash con clave: detecta modificaciones y autentica al emisor. Trampa: NO cifra (sin confidencialidad) ni da no-repudio (eso lo da la firma con clave privada).',
@@ -325,86 +368,93 @@ const QUESTIONS: Question[] = [
   /* ---------- Fundamentos ---------- */
   {
     sec: 'Fundamentos',
+    topic: 4,
     q: 'Un enlace satelital tiene MUCHO ancho de banda pero el RTT es de ~500 ms. ¿Qué retardo domina?',
     options: [
-      'd_prop: depende de la distancia (36.000 km), no del ancho de banda.',
-      'd_trans: al ser mucha distancia, tarda más en empujar los bits.',
-      'd_proc: el satélite procesa lento.',
-      'd_queue: los satélites siempre están congestionados.',
+      'La propagación: depende de la distancia.',
+      'La transmisión: la señal tiene que llegar más lejos.',
+      'El procesamiento: el satélite regenera la señal.',
+      'El encolamiento: muchos comparten el enlace.',
     ],
     correct: 0,
     explain: 'La confusión clásica. d_trans = L/R es "cuánto tardás en meter el paquete al caño" (depende de R). d_prop = d/s es "cuánto tarda el caño en llevarlo" (depende de la distancia). Autopista ancha no es lo mismo que autopista corta.',
   },
   {
     sec: 'Fundamentos',
+    topic: 6,
     q: '¿Hasta qué capa procesa un ROUTER, y hasta cuál un SWITCH?',
     options: [
-      'Router hasta RED (capa 3); switch hasta ENLACE (capa 2).',
-      'Los dos hasta transporte (capa 4).',
-      'Router hasta transporte; switch hasta red.',
-      'Los dos implementan las 4 capas, como los hosts.',
+      'Router: hasta red. Switch: hasta enlace.',
+      'Router: hasta transporte. Switch: hasta red.',
+      'Router: hasta red. Switch: solo la capa física.',
+      'Los dos hasta red, porque los dos reenvían.',
     ],
     correct: 0,
     explain: 'Los hosts implementan las 4 capas. El router necesita la IP para rutear, así que llega a capa 3. El switch solo mira MACs: capa 2. Corolario: ningún dispositivo intermedio abre la capa de transporte (salvo los middleboxes, que por eso "violan" las capas).',
   },
   {
     sec: 'Fundamentos',
+    topic: 3,
     q: 'Enlace de 1 Mbps, usuarios de 100 kbps activos el 10% del tiempo. ¿Cuántos entran con circuitos y cuántos con paquetes?',
     options: [
-      '10 con circuitos; ~35 con paquetes (P de más de 10 activos a la vez es ínfima).',
-      '10 con los dos: el enlace es el mismo.',
-      '35 con circuitos; 10 con paquetes.',
-      'Infinitos con paquetes: no hay límite.',
+      '10 con circuitos y unos 35 con paquetes.',
+      '10 con circuitos y 10 con paquetes.',
+      '35 con circuitos y unos 10 con paquetes.',
+      '10 con circuitos y unos 100 con paquetes.',
     ],
     correct: 0,
-    explain: 'Con circuitos hay que reservar 100 kbps a cada uno todo el tiempo: entran 10. Con paquetes se aprovecha que casi nunca coinciden todos: ~35 usuarios, con probabilidad ~0,0004 de pasarse. Es EL argumento a favor de la conmutación de paquetes.',
+    explain: 'Con circuitos hay que reservar 100 kbps a cada uno todo el tiempo: entran 10. Con paquetes se aprovecha que casi nunca coinciden todos: ~35 usuarios, con probabilidad ~0,0004 de pasarse. Con 100 usuarios ya habría 10 activos en promedio y la cola explotaría. Es EL argumento a favor de la conmutación de paquetes.',
   },
 
   /* ---------- Aplicación ---------- */
   {
     sec: 'Aplicación',
+    topic: 2,
     q: '¿Por qué HTTP es stateless (sin estado)?',
     options: [
-      'Para que cualquier servidor pueda atender cualquier request: es lo que permite escalar con mil máquinas detrás de un balanceador.',
-      'Porque TCP ya guarda el estado por él.',
-      'Porque los diseñadores se olvidaron de agregarlo.',
-      'Para que las cookies sean obligatorias.',
+      'Para simplificar el servidor: no tiene que recordar a cada cliente.',
+      'Porque TCP ya recuerda los pedidos anteriores de cada cliente.',
+      'Para cuidar la privacidad: el servidor no puede identificar al cliente.',
+      'Porque cada conexión TCP lleva un solo pedido y después se cierra.',
     ],
     correct: 0,
     explain: 'Mantener estado por cliente sería caro y frágil (millones de usuarios, qué pasa si el server se cae). Sin estado, cualquier servidor sirve cualquier request. El costo: si la app necesita recordar algo, hay que agregarlo por afuera (cookies).',
   },
   {
     sec: 'Aplicación',
+    topic: 3,
     q: 'Un web cache manda un GET con If-Modified-Since y el objeto NO cambió. ¿Qué responde el servidor?',
     options: [
-      '304 Not Modified, SIN cuerpo: ahí está todo el ahorro.',
-      '200 OK con el objeto completo, por las dudas.',
-      '404 Not Found.',
-      '301 Moved Permanently.',
+      '304 Not Modified, sin el objeto.',
+      '200 OK, con el objeto completo.',
+      '304 Not Modified, con el objeto completo.',
+      '204 No Content, y el caché borra su copia.',
     ],
     correct: 0,
     explain: 'Es el conditional GET. Se transfieren unos pocos bytes en lugar del objeto entero. Si hubiera cambiado, respondería 200 OK con el contenido nuevo.',
   },
   {
     sec: 'Aplicación',
+    topic: 7,
     q: '¿Por qué se dice que P2P es "autoescalable"?',
     options: [
-      'Cada peer nuevo agrega demanda PERO también agrega capacidad de subida: el denominador crece con N.',
-      'Porque los peers tienen más ancho de banda que los servidores.',
-      'Porque el tracker reparte la carga entre servidores.',
-      'Porque no usa TCP.',
+      'Cada peer que llega suma demanda, pero también capacidad de subida.',
+      'Cada peer baja solo una parte del archivo, y no el archivo completo.',
+      'El tracker suma servidores a medida que llegan más peers.',
+      'Los peers suelen tener más ancho de banda que un servidor.',
     ],
     correct: 0,
     explain: 'En cliente-servidor D_cs crece LINEAL con N (el server sube N copias). En P2P el término es N·F/(u_s + Σu_i): N está arriba pero el denominador también crece con N, así que el tiempo se estabiliza.',
   },
   {
     sec: 'Aplicación',
+    topic: 4,
     q: 'HTTP/2 resolvió el head-of-line blocking de HTTP/1.1. ¿Qué problema le QUEDÓ sin resolver?',
     options: [
-      'El HOL de TCP: una sola pérdida frena TODOS los streams, porque comparten una única conexión TCP que entrega en orden.',
-      'Ninguno: HTTP/2 eliminó todo tipo de bloqueo.',
-      'La compresión de headers.',
-      'El cifrado del tráfico.',
+      'Una pérdida en TCP frena a todos los streams.',
+      'Un objeto grande frena a los chicos que vienen atrás.',
+      'Hace falta una conexión TCP para cada objeto.',
+      'Las respuestas salen en el orden de los pedidos.',
     ],
     correct: 0,
     explain: 'HTTP/2 intercala frames de varios streams sobre UNA conexión TCP. Pero TCP entrega en orden: si se pierde un segmento, retiene todo lo posterior. Irónicamente, con pérdidas puede andar peor que 1.1 con conexiones paralelas. Eso lo arregla HTTP/3 sobre QUIC.',
@@ -413,234 +463,253 @@ const QUESTIONS: Question[] = [
   /* ---------- Transporte ---------- */
   {
     sec: 'Transporte',
+    topic: 0,
     q: 'Un servidor web atiende miles de clientes en el puerto 80. ¿Cómo los distingue?',
     options: [
-      'Por la CUÁDRUPLA (IP org, puerto org, IP dst, puerto dst): cada cliente forma una distinta.',
-      'Por el puerto destino, que es distinto para cada cliente.',
-      'Por la dirección MAC de cada cliente.',
-      'Abre un puerto nuevo por cliente y se lo informa.',
+      'Por las IP y los puertos de origen y destino.',
+      'Por el puerto de destino, distinto para cada cliente.',
+      'Por la IP de origen, sin mirar los puertos.',
+      'Por el número de secuencia inicial de cada conexión.',
     ],
     correct: 0,
     explain: 'TCP demultiplexa por la cuádrupla completa; UDP solo por (IP destino, puerto destino). Por eso en UDP dos clientes distintos al mismo puerto caen en el MISMO socket, y en TCP en sockets distintos (uno por accept()).',
   },
   {
     sec: 'Transporte',
+    topic: 3,
     q: 'En Selective Repeat, ¿por qué la ventana debe ser MENOR O IGUAL a la mitad del espacio de números de secuencia?',
     options: [
-      'Porque los números se reciclan: con ventana mayor, el receptor no podría distinguir un paquete nuevo de la retransmisión de uno viejo.',
-      'Para ahorrar memoria en el emisor.',
-      'Porque el estándar TCP lo exige.',
-      'Para que los ACKs entren en el header.',
+      'Para no confundir un paquete nuevo con la retransmisión de uno viejo.',
+      'Para que el receptor tenga dónde guardar los paquetes desordenados.',
+      'Para que el emisor no mande más rápido de lo que aguanta la red.',
+      'Para que un solo ACK acumulativo alcance para confirmar toda la ventana.',
     ],
     correct: 0,
-    explain: 'Emisor y receptor tendrían visiones incompatibles de dónde está la ventana y se aceptaría un duplicado como dato nuevo. Con ventana ≤ mitad del espacio, esa ambigüedad es imposible.',
+    explain: 'Los números de secuencia se reciclan. Con una ventana mayor, emisor y receptor tendrían visiones incompatibles de dónde está la ventana y se aceptaría un duplicado como dato nuevo. Con ventana ≤ mitad del espacio, esa ambigüedad es imposible.',
   },
   {
     sec: 'Transporte',
+    topic: 5,
     q: '¿Por qué TCP espera TRES ACKs duplicados para hacer fast retransmit, y no uno solo?',
     options: [
-      'Porque la red puede REORDENAR paquetes: un ACK duplicado suelto puede ser un reordenamiento, no una pérdida.',
-      'Porque tres es el mínimo que entra en el header.',
-      'Porque con uno solo el emisor no sabría qué segmento retransmitir.',
-      'Por compatibilidad con Go-Back-N.',
+      'Porque uno solo puede deberse a que los paquetes llegaron desordenados.',
+      'Porque con uno solo no se sabe cuál es el segmento que hay que retransmitir.',
+      'Porque el receptor manda un solo ACK por cada tres segmentos que le llegan.',
+      'Porque esperar tres ACKs tarda lo mismo que esperar el timeout.',
     ],
     correct: 0,
     explain: 'Es el compromiso entre reaccionar rápido y no retransmitir de gusto. Tres duplicados dan bastante confianza de que hubo pérdida y no un simple reordenamiento.',
   },
   {
     sec: 'Transporte',
+    topic: 4,
     q: '¿Por qué el establecimiento de TCP necesita TRES mensajes y no dos?',
     options: [
-      'Porque es full-duplex: hay que sincronizar DOS números de secuencia (uno por sentido) y cada extremo debe saber que el otro recibió el suyo.',
-      'Porque el primer mensaje siempre se pierde.',
-      'Porque uno es para la IP y otro para el puerto.',
-      'Porque el tercero lleva los datos obligatoriamente.',
+      'Porque cada lado tiene que confirmar el número inicial del otro.',
+      'Porque el tercero lleva los primeros datos.',
+      'Porque hay que acordar la IP, el puerto y la ventana.',
+      'Porque el primero se puede perder y hay que mandarlo de nuevo.',
     ],
     correct: 0,
-    explain: 'Con dos mensajes el servidor nunca sabría si su ISN llegó. Además el tercer paso evita que un SYN viejo y demorado abra una conexión fantasma.',
+    explain: 'TCP es full-duplex: hay un número de secuencia por sentido, y cada extremo tiene que saber que el otro recibió el suyo. Con dos mensajes el servidor nunca sabría si su ISN llegó. Además el tercer paso evita que un SYN viejo y demorado abra una conexión fantasma.',
   },
   {
     sec: 'Transporte',
+    topic: 4,
     q: 'La app hace dos send() de 100 bytes por TCP. ¿Qué recibe el receptor?',
     options: [
-      'Puede recibir 200 bytes en un solo recv(): TCP es byte-stream y NO preserva los límites de los mensajes.',
-      'Exactamente dos recv() de 100 bytes cada uno.',
-      'Dos mensajes, porque TCP numera segmentos.',
-      'Un error, porque hay que mandar de a un mensaje.',
+      '200 bytes, repartidos en uno o más recv().',
+      'Dos mensajes de 100 bytes, uno por cada recv().',
+      'Dos bloques de 100 bytes, en cualquier orden.',
+      '100 bytes; el resto llega cuando los confirma.',
     ],
     correct: 0,
-    explain: 'TCP ve un flujo continuo de bytes. Si la app necesita mensajes, tiene que delimitarlos ella (por longitud o separador). Con UDP no pasa: ahí un datagrama es un mensaje.',
+    explain: 'TCP ve un flujo continuo de bytes y no conserva los límites de cada send(). Si la app necesita mensajes, tiene que delimitarlos ella (por longitud o separador). Con UDP no pasa: ahí un datagrama es un mensaje.',
   },
 
   /* ---------- Red · data ---------- */
   {
     sec: 'Red · data',
+    topic: 4,
     q: 'Una IP matchea 138.16.0.0/16 y 138.16.5.0/24 en la tabla. ¿Cuál gana y por qué existe esa regla?',
     options: [
-      'Gana el /24 (prefijo MÁS LARGO). Permite convivir agregación con excepciones, como un cliente que cambió de ISP conservando su bloque.',
-      'Gana el /16, que es el más general y seguro.',
-      'Gana el que esté primero en la tabla.',
-      'Se descarta el paquete por ambigüedad.',
+      'La /24: así una excepción convive con el bloque agregado.',
+      'La /16: así las tablas de los routers quedan más chicas.',
+      'La /24: así el paquete atraviesa menos routers en total.',
+      'La que se cargó primero: así se respeta el orden de la tabla.',
     ],
     correct: 0,
     explain: 'Longest Prefix Match: gana el más específico. El ISP viejo sigue anunciando el /16 agregado, el nuevo anuncia el /24 del cliente, y como es más largo el tráfico va al lugar correcto.',
   },
   {
     sec: 'Red · data',
+    topic: 3,
     q: 'En IPv4, ¿dónde se reensamblan los fragmentos de un datagrama?',
     options: [
-      'SOLO en el host destino, nunca en los routers intermedios.',
-      'En el primer router que los reciba después de fragmentarlos.',
-      'En cada router del camino, para verificar el contenido.',
-      'En el router de borde de la red destino.',
+      'En el host de destino.',
+      'En cada router del camino.',
+      'En el router que lo fragmentó.',
+      'En el último router.',
     ],
     correct: 0,
     explain: 'Principio de mantener la complejidad en los extremos: si cada router reensamblara, debería esperar y guardar todos los fragmentos (que pueden venir por caminos distintos). Ojo: si falta UN fragmento, el destino descarta el datagrama ENTERO.',
   },
   {
     sec: 'Red · data',
+    topic: 2,
     q: 'Se dice que un switching fabric crossbar es "no bloqueante". ¿Qué significa exactamente?',
     options: [
-      'Un paquete nunca es bloqueado por otro MIENTRAS vayan a puertos de salida DISTINTOS. Si dos van a la misma salida, uno espera igual.',
-      'Que nunca hay conflictos de ningún tipo.',
-      'Que no necesita buffers en ninguna parte.',
-      'Que puede reenviar sin consultar la tabla.',
+      'Un paquete solo espera si otro va a la misma salida.',
+      'Un paquete nunca espera, sin importar a qué salida vaya.',
+      'Un paquete solo espera si otro entró antes por el mismo puerto.',
+      'Un paquete se descarta si su salida está ocupada.',
     ],
     correct: 0,
     explain: 'El matiz que se pregunta. La matriz de 2N buses permite transferencias en paralelo, pero el bus vertical de cada salida es uno solo. Cuando ese conflicto arma colas en la entrada, aparece el HOL blocking.',
   },
   {
     sec: 'Red · data',
+    topic: 1,
     q: '¿Qué es el HOL blocking en un router?',
     options: [
-      'El paquete del FRENTE de una cola de entrada espera una salida ocupada y traba a los de atrás, aunque la salida de ellos esté libre.',
-      'Cuando el buffer de salida se llena y se descartan paquetes.',
-      'Cuando el TTL llega a cero.',
-      'Cuando dos routers anuncian la misma ruta.',
+      'El primero de la cola de entrada espera su salida y frena a los de atrás.',
+      'La cola de salida se llena y el router descarta los paquetes que siguen llegando.',
+      'Un paquete de prioridad alta pasa adelante y demora a los demás.',
+      'Un paquete grande tarda más en salir y demora a los que van a su misma salida.',
     ],
     correct: 0,
-    explain: 'Head-of-the-line: es un bloqueo "por estar atrás del equivocado". Aparece con colas de ENTRADA, es decir cuando el fabric es más lento que la suma de los puertos de entrada.',
+    explain: 'Los de atrás esperan aunque su salida esté libre. Head-of-the-line es un bloqueo "por estar atrás del equivocado". Aparece con colas de ENTRADA, es decir cuando el fabric es más lento que la suma de los puertos de entrada.',
   },
   {
     sec: 'Red · data',
+    topic: 1,
     q: '¿Por qué cada puerto de entrada de un router tiene su PROPIA copia de la tabla de reenvío?',
     options: [
-      'Para que cada puerto decida solo y en paralelo: si todos consultaran una tabla central, el procesador sería el cuello de botella.',
-      'Por si se corrompe la tabla principal.',
-      'Porque cada puerto rutea hacia una red distinta.',
-      'Para poder aplicar políticas distintas por puerto.',
+      'Para que decida solo, sin consultar al procesador central.',
+      'Para que cada puerto pueda usar rutas propias.',
+      'Para que no haya que actualizarla cuando cambia una ruta.',
+      'Para que cada puerto calcule las rutas que le tocan.',
     ],
     correct: 0,
-    explain: 'Es la shadow copy que el procesador de ruteo le baja y le mantiene actualizada. Permite reenviar a line speed. Y ojo con la distinción: tabla de RUTEO (grande, la arma el control plane) no es lo mismo que tabla de REENVÍO (compacta, la usan los puertos).',
+    explain: 'Si todos los puertos consultaran una tabla central, el procesador sería el cuello de botella. Es la shadow copy que el procesador de ruteo le baja y le mantiene actualizada. Permite reenviar a line speed. Y ojo con la distinción: tabla de RUTEO (grande, la arma el control plane) no es lo mismo que tabla de REENVÍO (compacta, la usan los puertos).',
   },
 
   /* ---------- Red · control ---------- */
   {
     sec: 'Red · control',
+    topic: 2,
     q: '¿Cuál es la RAÍZ del problema de count-to-infinity en distance-vector?',
     options: [
-      'Un router sabe el COSTO pero no el CAMINO: cuando su vecino dice "yo llego a z", no puede saber que ese camino pasaba por él mismo.',
-      'Que los enlaces tienen costos muy grandes.',
-      'Que los routers no se sincronizan con un reloj común.',
-      'Que se usan números de secuencia de 1 bit.',
+      'Un router conoce el costo de su vecino, pero no por dónde pasa ese camino.',
+      'Un router conoce la topología completa de la red, pero siempre la recibe tarde.',
+      'Un router avisa cuando un costo baja, pero nunca avisa cuando un costo sube.',
+      'Un router conoce el camino completo, pero no el costo de cada enlace.',
     ],
     correct: 0,
-    explain: 'Por eso BGP no lo sufre: es PATH-vector, anuncia el AS-PATH completo, así que un AS que ve su propio ASN sabe al instante que sería un bucle. Y link-state tampoco, porque cada router conoce la topología entera.',
+    explain: 'Cuando el vecino dice "yo llego a z", el router no puede saber que ese camino pasa por él mismo. Por eso BGP no lo sufre: es PATH-vector, anuncia el AS-PATH completo, así que un AS que ve su propio ASN sabe al instante que sería un bucle. Y link-state tampoco, porque cada router conoce la topología entera.',
   },
   {
     sec: 'Red · control',
-    q: 'El poisoned reverse resuelve los bucles de 2 nodos. ¿Y con 3 o más?',
+    topic: 2,
+    q: 'El poisoned reverse resuelve los bucles de 2 nodos. ¿Y los de 3 o más?',
     options: [
-      'NO los resuelve: siempre queda un camino indirecto por el que la información falsa vuelve a circular.',
-      'También los resuelve, con más rondas de intercambio.',
-      'Los resuelve solo si se combina con split horizon.',
-      'Los resuelve porque RIP limita a 15 saltos.',
+      'No: la información falsa puede volver por un camino indirecto.',
+      'Sí: alcanza con hacer más rondas de intercambio entre vecinos.',
+      'Sí: cada router le anuncia infinito a todos sus vecinos.',
+      'No, pero con 3 nodos o más tampoco hay count-to-infinity.',
     ],
     correct: 0,
     explain: 'El count-to-infinity es un problema ESTRUCTURAL de distance-vector, no un bug parcheable. El tope de 15 saltos de RIP no lo evita: solo hace que la cuenta termine rápido.',
   },
   {
     sec: 'Red · control',
+    topic: 7,
     q: 'En la selección de ruta de BGP, ¿qué criterio va PRIMERO y qué implica?',
     options: [
-      'La local-preference (política): implica que BGP elige por conveniencia comercial, no por el camino más corto.',
-      'El AS-PATH más corto: BGP siempre busca el camino más eficiente.',
-      'El hot-potato, para sacar el paquete rápido.',
-      'El menor router-id, para desempatar rápido.',
+      'La local-preference: decide la política de cada AS.',
+      'El AS-PATH más corto: decide el camino con menos AS.',
+      'El hot-potato: decide el menor costo dentro del AS.',
+      'El router-id más bajo: decide la identidad del router.',
     ],
     correct: 0,
     explain: 'Orden: local-preference → AS-PATH más corto → hot-potato (IGP mínimo) → router-id. Que la política vaya primera es la idea central: el resto solo se ejecuta si la política no alcanzó para decidir.',
   },
   {
     sec: 'Red · control',
+    topic: 4,
     q: 'En OSPF, ¿qué es exactamente lo que se floodea por el área?',
     options: [
-      'El LSA de cada router (sus enlaces con sus costos): el MAPA crudo. Todos terminan con la misma LSDB y recién ahí cada uno corre Dijkstra.',
-      'La tabla de reenvío ya calculada de cada router.',
-      'Las distancias mínimas hacia cada destino.',
-      'Solo los cambios de las rutas por defecto.',
+      'Los enlaces de cada router, con sus costos.',
+      'La tabla de reenvío de cada router.',
+      'El costo mínimo de cada router a cada destino.',
+      'Los caminos más cortos que calculó cada router.',
     ],
     correct: 0,
-    explain: 'La diferencia con RIP: OSPF se pasa el mapa crudo, RIP se pasa distancias ya calculadas. Por eso en OSPF un router que calcula mal solo arruina su propia tabla, mientras que en DV el error se PROPAGA por los vectores. Ojo: un costo falso anunciado en un LSA sí les llega a todos.',
+    explain: 'Es el LSA: el MAPA crudo. Todos terminan con la misma LSDB y recién ahí cada uno corre Dijkstra. La diferencia con RIP: OSPF se pasa el mapa crudo, RIP se pasa distancias ya calculadas. Por eso en OSPF un router que calcula mal solo arruina su propia tabla, mientras que en DV el error se PROPAGA por los vectores. Ojo: un costo falso anunciado en un LSA sí les llega a todos.',
   },
 
   /* ---------- Enlace ---------- */
   {
     sec: 'Enlace',
+    topic: 4,
     q: 'A quiere mandarle a B, que está en OTRA subred. ¿Por qué MAC hace ARP?',
     options: [
-      'Por la del DEFAULT GATEWAY, no por la de B: el broadcast de ARP no sale de la subred.',
-      'Por la de B, que es el destino final del paquete.',
-      'Por la del servidor DNS.',
-      'No hace ARP: usa directamente la IP de B.',
+      'Por la del default gateway.',
+      'Por la de B.',
+      'Por la del switch de su LAN.',
+      'Por ninguna: usa la de broadcast.',
     ],
     correct: 0,
-    explain: 'Error clásico. ARP solo resuelve IPs de la MISMA subred. La trama lleva MAC destino = router, pero el datagrama adentro lleva IP destino = B.',
+    explain: 'Error clásico. ARP solo resuelve IPs de la MISMA subred, porque su broadcast no sale de ella. La trama lleva MAC destino = router, pero el datagrama adentro lleva IP destino = B.',
   },
   {
     sec: 'Enlace',
-    q: 'Durante el viaje de A hasta B pasando por routers, ¿qué direcciones cambian?',
+    topic: 4,
+    q: 'Durante el viaje de A hasta B pasando por routers (sin NAT), ¿qué direcciones cambian?',
     options: [
-      'Las MAC cambian en CADA salto; las IP de origen y destino NO cambian nunca (salvo NAT).',
-      'Cambian las IP en cada salto y las MAC quedan fijas.',
-      'Cambian las dos en cada salto.',
-      'No cambia ninguna: por eso funciona el ruteo.',
+      'Cambian las MAC en cada salto; las IP no.',
+      'Cambian las IP en cada salto; las MAC no.',
+      'Cambian las MAC y las IP en cada salto.',
+      'Las MAC cambian solo en el último salto.',
     ],
     correct: 0,
     explain: 'Por eso enlace es SALTO A SALTO y red es PUNTA A PUNTA. Si preguntan cuántas tramas distintas hubo: una por enlace. ¿Y datagramas? Uno solo, viajando adentro de cada una.',
   },
   {
     sec: 'Enlace',
+    topic: 6,
     q: 'A un switch le llega una trama cuya MAC destino NO está en su tabla. ¿Qué hace?',
     options: [
-      'Flooding: la manda por todas las interfaces menos la de entrada, y de la respuesta aprende.',
-      'La descarta, porque no sabe a dónde mandarla.',
-      'Le pregunta al router.',
-      'Hace ARP para averiguar dónde está.',
+      'La manda por todas las interfaces, menos por la que llegó.',
+      'La manda por todas las interfaces, incluida la de entrada.',
+      'La descarta, porque no sabe por dónde mandarla.',
+      'La guarda y pregunta por ARP en qué puerto está el destino.',
     ],
     correct: 0,
     explain: 'Los 3 casos: en tabla por OTRA interfaz → reenvía solo por ahí; en tabla por la MISMA interfaz → descarta (filtering); no está → flooding. Y aprende siempre mirando la MAC ORIGEN de lo que le llega.',
   },
   {
     sec: 'Enlace',
+    topic: 5,
     q: '¿Por qué la trama Ethernet tiene un payload MÍNIMO de 46 bytes?',
     options: [
-      'Para que la trama dure lo suficiente como para que CSMA/CD pueda detectar una colisión antes de terminar de transmitir.',
-      'Porque el header IP mide 46 bytes.',
-      'Para que el CRC-32 tenga suficientes datos.',
-      'Es un valor arbitrario del estándar.',
+      'Para poder detectar una colisión antes de terminar de transmitir.',
+      'Para que entre completo el header de cualquier datagrama IP.',
+      'Para que el CRC tenga bits suficientes.',
+      'Para que el switch alcance a leer la MAC antes de reenviarla.',
     ],
     correct: 0,
     explain: 'Si el datagrama es más chico se rellena (padding). El máximo, 1500, es el MTU de Ethernet y de ahí sale toda la historia de la fragmentación IP.',
   },
   {
     sec: 'Enlace',
+    topic: 7,
     q: 'En un enlace trunk 802.1Q entre switches, ¿quién ve las tramas etiquetadas?',
     options: [
-      'Solo los switches: el tag se agrega al entrar al trunk y se quita al salir, es transparente para los hosts.',
-      'Todos: los hosts también reciben el tag y lo interpretan.',
-      'Solo el router que hace el ruteo entre VLANs.',
-      'Nadie: el tag es virtual y no viaja en la trama.',
+      'Los switches: el tag se agrega al entrar al trunk y se saca al salir.',
+      'Los hosts: el tag les indica a qué VLAN pertenecen.',
+      'Todos los equipos: el tag acompaña a la trama hasta el destino.',
+      'Solo el router: el tag le sirve para rutear entre las VLANs.',
     ],
     correct: 0,
     explain: 'El tag de 4 bytes lleva el VLAN ID de 12 bits (4094 VLANs posibles). Como agrega 4 bytes, la trama máxima pasa de 1518 a 1522.',
@@ -649,185 +718,200 @@ const QUESTIONS: Question[] = [
   /* ---------- Inalámbrica ---------- */
   {
     sec: 'Inalámbrica',
+    topic: 4,
     q: '¿Cuáles son las DOS razones por las que no se puede hacer CSMA/CD en el aire?',
     options: [
-      'Tu propia señal tapa la del otro mientras transmitís, Y la colisión ocurre en el RECEPTOR (terminal oculto), no donde estás vos.',
-      'Que el aire tiene más ruido y que las antenas son caras.',
-      'Que WiFi usa frecuencias muy altas y que las tramas son cortas.',
-      'Que no hay cable y que los hosts se mueven.',
+      'La señal propia tapa a las demás, y hay terminales ocultos.',
+      'El aire tiene más ruido que el cable, y las tramas son más largas.',
+      'Las estaciones se mueven, y el canal cambia todo el tiempo.',
+      'Las antenas son caras, y el AP ya evita las colisiones.',
     ],
     correct: 0,
-    explain: 'Son dos razones INDEPENDIENTES y conviene decirlas separadas. Por eso 802.11 evita (CA) en vez de detectar (CD), y confirma cada trama con ACK explícito: la ausencia del ACK es la única señal de que algo falló.',
+    explain: 'Mientras transmitís, tu señal tapa a la del otro. Y aunque pudieras oírla, la colisión ocurre en el RECEPTOR, no donde estás vos. Son dos razones INDEPENDIENTES y conviene decirlas separadas. Por eso 802.11 evita (CA) en vez de detectar (CD), y confirma cada trama con ACK explícito: la ausencia del ACK es la única señal de que algo falló.',
   },
   {
     sec: 'Inalámbrica',
+    topic: 4,
     q: 'En CSMA/CA, si el canal se ocupa mientras el backoff va contando, ¿qué pasa con el contador?',
     options: [
-      'Se CONGELA en el valor que iba y retoma después del siguiente DIFS. NO se reinicia.',
-      'Se descarta y se sortea un valor aleatorio nuevo.',
-      'Se pone en cero y transmite apenas se libere.',
-      'Se duplica, por backoff exponencial.',
+      'Se congela y sigue desde ahí cuando el canal se libera.',
+      'Se descarta y se sortea otro cuando el canal se libera.',
+      'Sigue bajando, y transmite apenas el canal se libera.',
+      'Se duplica y vuelve a empezar cuando el canal se libera.',
     ],
     correct: 0,
-    explain: 'Es LA diferencia con Ethernet, donde la espera sigue corriendo aunque el canal se ocupe y solo se sortea otro valor tras otra colisión. Congelarlo da EQUIDAD: el que ya esperó mucho no vuelve al fondo de la cola.',
+    explain: 'Retoma desde el mismo valor después de un DIFS. Es LA diferencia con Ethernet, donde la espera sigue corriendo aunque el canal se ocupe y solo se sortea otro valor tras otra colisión. Congelarlo da EQUIDAD: el que ya esperó mucho no vuelve al fondo de la cola.',
   },
   {
     sec: 'Inalámbrica',
+    topic: 4,
     q: '¿Por qué el SIFS es más corto que el DIFS?',
     options: [
-      'Para que el ACK salga ANTES de que nadie más pueda arrancar: es prioridad implementada con tiempos.',
-      'Para ahorrar tiempo de canal en general.',
-      'Porque el ACK es una trama más corta.',
-      'Es al revés: el SIFS es más largo.',
+      'Para que el ACK salga antes que cualquier otra trama.',
+      'Para que las tramas cortas ocupen menos tiempo el canal.',
+      'Para que el receptor tenga tiempo de revisar el CRC.',
+      'Para que el AP transmita antes que las estaciones.',
     ],
     correct: 0,
     explain: 'El receptor espera solo un SIFS para mandar el ACK, mientras que cualquier otro que quiera transmitir debe esperar un DIFS (más largo). Así nadie le pisa el ACK.',
   },
   {
     sec: 'Inalámbrica',
+    topic: 5,
     q: 'En modo infraestructura, ¿para qué sirve la TERCERA dirección de la trama 802.11?',
     options: [
-      'Para el destino final del otro lado del AP: sin ella el AP no sabría a quién reenviar en la LAN cableada.',
-      'Para la MAC de broadcast.',
-      'Para identificar la VLAN.',
-      'Para el checksum de la trama.',
+      'Para la MAC del otro lado del AP, en la red cableada.',
+      'Para la MAC del AP que retransmite la trama.',
+      'Para la MAC del próximo AP, por si la estación se mueve.',
+      'Para la IP del destino, que el AP necesita para rutear.',
     ],
     correct: 0,
-    explain: 'Addr1 = receptor inmediato por radio, addr2 = transmisor (para el ACK), addr3 = la otra punta. Ethernet usa 2 porque no hay puente; el AP sí lo es. Addr4 solo se usa en ad hoc.',
+    explain: 'Sin ella, el AP no sabría a quién reenviarle la trama en la LAN. Addr1 = receptor inmediato por radio, addr2 = transmisor (para el ACK), addr3 = la otra punta. Ethernet usa 2 porque no hay puente; el AP sí lo es. Addr4 solo se usa en ad hoc.',
   },
   {
     sec: 'Inalámbrica',
+    topic: 2,
     q: 'Diferencia entre scanning PASIVO y ACTIVO al asociarse a un AP:',
     options: [
-      'Pasivo: el host solo escucha beacons. Activo: el host TRANSMITE probe requests y los APs contestan.',
-      'Pasivo usa 2.4 GHz y activo usa 5 GHz.',
-      'Pasivo lo hace el AP y activo lo hace el host.',
-      'Pasivo es sin contraseña y activo es con contraseña.',
+      'Pasivo: el host escucha beacons. Activo: el host manda probes.',
+      'Pasivo: el host manda probes. Activo: el host escucha beacons.',
+      'Pasivo: el AP busca a los hosts. Activo: el host busca a los APs.',
+      'Pasivo: el host prueba un canal. Activo: el host prueba todos.',
     ],
     correct: 0,
     explain: 'Activo descubre más rápido pero gasta batería y ocupa el canal. La asociación y el DHCP posteriores son idénticos en ambos. Secuencia completa: scanning → (autenticación) → asociación → DHCP.',
   },
   {
     sec: 'Inalámbrica',
-    q: '¿Por qué en la red celular el handover no corta la conexión y en WiFi sí?',
+    topic: 9,
+    q: 'En la red celular, ¿por qué el handover no corta la conexión?',
     options: [
-      'Porque se prepara la celda destino ANTES de soltar la origen, y el S-GW (ancla) reengancha el camino de datos.',
-      'Porque las antenas celulares tienen más alcance.',
-      'Porque el celular usa dos radios a la vez siempre.',
-      'Porque en celular no hay que autenticarse de nuevo.',
+      'La celda nueva reserva recursos antes de que el celular deje la anterior.',
+      'El celular sigue conectado a las dos celdas.',
+      'El celular pide una IP nueva antes de dejar la celda anterior.',
+      'La celda anterior guarda los datos hasta que el celular vuelve a conectarse.',
     ],
     correct: 0,
-    explain: 'La red celular está diseñada alrededor de la movilidad desde el principio. En WiFi, cambiar de AP implica re-asociarse (y a menudo pedir IP de nuevo), lo que corta las conexiones.',
+    explain: 'La estación base actual le pide el handover a la nueva, que reserva recursos antes del cambio. Después el S-GW redirige el camino de datos, y el celular conserva su IP. En WiFi, pasar a otro AP de la misma subred también conserva la IP y las conexiones TCP: se cortan si el AP nuevo está en otra subred.',
   },
   {
     sec: 'Inalámbrica',
+    topic: 6,
     q: 'Te alejás del AP y la velocidad baja de 54 a 6 Mbps. ¿Qué pasó?',
     options: [
-      'Modulación adaptativa: al bajar la SNR se pasa a una modulación más robusta y lenta para no dispararse la BER.',
-      'El AP te limitó el ancho de banda a propósito.',
-      'Se llenó el buffer del AP.',
-      'Cambiaste de canal automáticamente.',
+      'Bajó la SNR y se pasó a una modulación más lenta.',
+      'Bajó la SNR y cada trama se manda varias veces.',
+      'El AP repartió el canal entre más estaciones.',
+      'Se cambió a un canal con menos ancho de banda.',
     ],
     correct: 0,
-    explain: 'Con SNR alta se meten muchos bits por símbolo (64-QAM); al caer se baja a 16-QAM y luego BPSK. Es el trade-off tasa / distancia / errores.',
+    explain: 'Es modulación adaptativa: una más lenta aguanta más ruido y la BER no se dispara. Con SNR alta se meten muchos bits por símbolo (64-QAM); al caer se baja a 16-QAM y luego BPSK. Es el trade-off tasa / distancia / errores.',
   },
 
   /* ---------- Seguridad ---------- */
   {
     sec: 'Seguridad',
+    topic: 2,
     q: '¿Por qué en la práctica se usa criptografía HÍBRIDA y no solo asimétrica?',
     options: [
-      'Porque la asimétrica es ~1000× más lenta: se la usa una vez para acordar una clave de sesión y después todo va con AES.',
-      'Porque la asimétrica no es segura para mensajes largos.',
-      'Porque la simétrica no necesita claves.',
-      'Porque los certificados solo funcionan con AES.',
+      'Porque la asimétrica es mucho más lenta.',
+      'Porque la asimétrica es menos segura.',
+      'Porque la simétrica no necesita compartir una clave.',
+      'Porque la asimétrica solo sirve para firmar.',
     ],
     correct: 0,
-    explain: 'Cada una para lo que es buena: la asimétrica resuelve la distribución de claves, la simétrica da velocidad. Es exactamente lo que hace TLS. Si preguntan cuál se usa, la respuesta es: las dos, así.',
+    explain: 'La asimétrica se usa una vez, para acordar una clave de sesión, y después todo va con AES. Cada una para lo que es buena: la asimétrica resuelve la distribución de claves, la simétrica da velocidad. Es exactamente lo que hace TLS. Si preguntan cuál se usa, la respuesta es: las dos, así.',
   },
   {
     sec: 'Seguridad',
+    topic: 3,
     q: 'Con el modo ECB, la imagen del pingüino cifrada se sigue reconociendo. ¿Por qué?',
     options: [
-      'Porque cifra cada bloque por separado: bloques de texto plano IGUALES producen bloques cifrados IGUALES, y se filtra la estructura.',
-      'Porque la clave es demasiado corta.',
-      'Porque el IV es predecible.',
-      'Porque no usa AES sino RC4.',
+      'Porque los bloques iguales dan cifrados iguales.',
+      'Porque la clave es más corta que la imagen.',
+      'Porque el mismo IV se repite en todos los bloques.',
+      'Porque deja sin cifrar uno de cada dos bloques.',
     ],
     correct: 0,
-    explain: 'CBC lo arregla encadenando: cada bloque se mezcla (XOR) con el cifrado anterior, y el primero con un IV aleatorio. Así bloques repetidos dan cifrados distintos, y el mismo mensaje cifrado dos veces se ve diferente.',
+    explain: 'ECB cifra cada bloque por separado, así que se filtra la estructura de la imagen. CBC lo arregla encadenando: cada bloque se mezcla (XOR) con el cifrado anterior, y el primero con un IV aleatorio. Así bloques repetidos dan cifrados distintos, y el mismo mensaje cifrado dos veces se ve diferente.',
   },
   {
     sec: 'Seguridad',
+    topic: 4,
     q: 'ap3.1 manda la contraseña CIFRADA. ¿Por qué igual se rompe?',
     options: [
-      'Por REPLAY: Trudy graba los bytes cifrados y los reenvía tal cual, sin necesidad de descifrarlos.',
-      'Porque el cifrado es débil y se puede romper por fuerza bruta.',
-      'Porque la contraseña viaja en claro igual.',
-      'Porque el servidor no verifica la contraseña.',
+      'Trudy graba la contraseña cifrada y la reenvía tal cual.',
+      'Trudy prueba claves hasta descifrar la contraseña.',
+      'Trudy falsifica la IP de origen y no necesita la contraseña.',
+      'Trudy intercepta la clave y descifra la contraseña.',
     ],
     correct: 0,
-    explain: 'El punto fino del tema: cifrar no alcanza si el mensaje es SIEMPRE EL MISMO. Lo arregla ap4.0 con un nonce: Bob manda un R distinto cada vez, así lo grabado no sirve. Moraleja: cifrar no es autenticar.',
+    explain: 'Es un ataque de REPLAY: Trudy no necesita descifrar nada. El punto fino del tema: cifrar no alcanza si el mensaje es SIEMPRE EL MISMO. Lo arregla ap4.0 con un nonce: Bob manda un R distinto cada vez, así lo grabado no sirve. Moraleja: cifrar no es autenticar.',
   },
   {
     sec: 'Seguridad',
+    topic: 5,
     q: '¿Cuál es la diferencia clave entre HMAC y firma digital?',
     options: [
-      'HMAC usa secreto COMPARTIDO (los dos pueden generarlo → sin no repudio); la firma usa la clave PRIVADA del emisor (solo él pudo → hay no repudio).',
-      'HMAC cifra el mensaje y la firma no.',
-      'La firma es más rápida que el HMAC.',
-      'Son lo mismo con distinto nombre.',
+      'HMAC usa una clave compartida; la firma, la privada del emisor.',
+      'HMAC usa la clave privada del emisor; la firma, una compartida.',
+      'HMAC cifra el mensaje completo; la firma, solo su hash.',
+      'HMAC da integridad y autenticación; la firma, solo integridad.',
     ],
     correct: 0,
-    explain: 'Los dos dan integridad y autenticación de origen. Solo la firma da NO REPUDIO. Y ojo: ninguno de los dos da confidencialidad, no ocultan el mensaje.',
+    explain: 'Con una clave compartida, cualquiera de los dos pudo generar el HMAC; con la privada, solo su dueño pudo firmar. Los dos dan integridad y autenticación de origen. Solo la firma da NO REPUDIO. Y ojo: ninguno de los dos da confidencialidad, no ocultan el mensaje.',
   },
   {
     sec: 'Seguridad',
+    topic: 5,
     q: '¿Qué problema resuelven los certificados que la criptografía asimétrica sola no puede?',
     options: [
-      'Garantizan que una clave pública es de quien dice ser: sin eso, Trudy sustituye la clave y hace MITM.',
-      'Aceleran el cifrado asimétrico.',
-      'Permiten cifrar mensajes más largos.',
-      'Evitan que se pierda la clave privada.',
+      'Saber que una clave pública es de quien dice ser.',
+      'Mandar una clave pública sin que nadie la lea.',
+      'Recuperar una clave privada que se perdió.',
+      'Cifrar mensajes más largos con la clave pública.',
     ],
     correct: 0,
-    explain: 'Una CA verifica la identidad y firma un certificado X.509 (identidad + clave pública + validez + firma). El navegador lo valida siguiendo la cadena de confianza hasta una CA raíz de su trust store.',
+    explain: 'Sin esa garantía, Trudy pone su propia clave en lugar de la verdadera y hace MITM. Una CA verifica la identidad y firma un certificado X.509 (identidad + clave pública + validez + firma). El navegador lo valida siguiendo la cadena de confianza hasta una CA raíz de su trust store.',
   },
   {
     sec: 'Seguridad',
+    topic: 11,
     q: 'Un atacante forja un paquete con puerto origen 80 y flag ACK, sin que exista ninguna conexión. ¿Qué firewall lo frena?',
     options: [
-      'El STATEFUL: busca la conexión en su tabla, no la encuentra y lo descarta. El stateless lo deja pasar.',
-      'El stateless, porque sus reglas son más estrictas.',
-      'Los dos por igual.',
-      'Ninguno: hace falta un IPS.',
+      'El stateful: esa conexión no está en su tabla.',
+      'El stateless: rechaza los paquetes con flag ACK.',
+      'Los dos: ninguno acepta el 80 como puerto de origen.',
+      'Ninguno: para eso hay que revisar el contenido.',
     ],
     correct: 0,
     explain: 'El stateless evalúa cada paquete AISLADO, sin memoria: para él es idéntico a una respuesta web legítima. El stateful mantiene tabla de conexiones y solo deja entrar lo que responde a algo que la red interna inició.',
   },
   {
     sec: 'Seguridad',
+    topic: 11,
     q: '¿Por qué los servidores públicos van en una DMZ y no en la red interna?',
     options: [
-      'Porque son los más expuestos: si comprometen el servidor web, el atacante queda atrapado en la DMZ con el firewall interno todavía adelante.',
-      'Porque necesitan más ancho de banda.',
-      'Porque no pueden tener IP privada.',
-      'Para que el IDS pueda verlos.',
+      'Para que, si los comprometen, la red interna siga protegida.',
+      'Para que el firewall no tenga que revisar el tráfico que les llega.',
+      'Para que los usuarios internos no puedan conectarse a ellos.',
+      'Para que tengan IP pública, que en la red interna no se puede.',
     ],
     correct: 0,
     explain: 'La DMZ va entre dos firewalls. Es defensa en capas: se asume que lo expuesto eventualmente cae, y se limita el daño.',
   },
   {
     sec: 'Seguridad',
+    topic: 9,
     q: '¿Qué rompió a WEP, y qué lección general deja?',
     options: [
-      'El IV de 24 bits se repetía en horas: reusar (clave, IV) en un cifrador de flujo permite cancelar la clave con un XOR.',
-      'Que usaba AES con claves cortas.',
-      'Que no tenía contraseña.',
-      'Que el four-way handshake era vulnerable.',
+      'El IV era corto y se repetía: nunca reusar un IV con la misma clave.',
+      'La clave viajaba en claro: nunca mandar una clave sin cifrarla antes.',
+      'Usaba AES sin encadenar los bloques: nunca cifrar por separado dos bloques iguales.',
+      'No tenía clave: nunca dejar una red inalámbrica sin contraseña.',
     ],
     correct: 0,
-    explain: 'La regla de oro: NUNCA reusar un IV con la misma clave. WEP además usaba CRC-32 (lineal, no criptográfico) como integridad, así que se podía modificar el mensaje y ajustar el CRC. Y ojo: WPA protege solo el tramo hasta el AP, no reemplaza a TLS.',
+    explain: 'El IV de 24 bits se repetía en horas, y en un cifrador de flujo eso permite cancelar la clave con un XOR. La regla de oro: NUNCA reusar un IV con la misma clave. WEP además usaba CRC-32 (lineal, no criptográfico) como integridad, así que se podía modificar el mensaje y ajustar el CRC. Y ojo: WPA protege solo el tramo hasta el AP, no reemplaza a TLS.',
   },
 ];
 
@@ -845,6 +929,10 @@ const ES = {
   next: 'Siguiente',
   correct: 'CORRECTA',
   yours: 'TU RESPUESTA',
+  missed: (n: number) => (n === 1 ? 'La que fallaste' : `Las ${n} que fallaste`),
+  answerIs: 'Respuesta:',
+  goTo: 'Repasar:',
+  newTab: '(se abre en otra pestaña)',
   /** visible label of each section (the `sec` key is the same in both languages) */
   secs: {} as Record<string, string>,
   /** result chip, by score band */
@@ -871,6 +959,10 @@ const EN: typeof ES = {
   next: 'Next',
   correct: 'CORRECT',
   yours: 'YOUR ANSWER',
+  missed: (n) => (n === 1 ? 'The one you missed' : `The ${n} you missed`),
+  answerIs: 'Answer:',
+  goTo: 'Review:',
+  newTab: '(opens in a new tab)',
   secs: {
     Fundamentos: 'Fundamentals',
     Aplicación: 'Application',
@@ -890,6 +982,25 @@ const EN: typeof ES = {
   },
 };
 
+/** a second click this soon (ms) and this close (px) to the first is a double click */
+const DOUBLE_MS = 500;
+const DOUBLE_PX = 24;
+
+/**
+ * Drops the second click of a double click. For the buttons that change what is on the screen:
+ * that click would land on whatever took their place, an option or even a link of the page.
+ */
+function dropSecondClick(first: MouseEvent): void {
+  const drop = (e: MouseEvent) => {
+    // detail is 0 for the keyboard, which clicks without a position
+    if (!e.detail || Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) > DOUBLE_PX) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener('click', drop, true);
+  setTimeout(() => document.removeEventListener('click', drop, true), DOUBLE_MS);
+}
+
 /** random permutation of 0..n-1 */
 function shuffled(n: number): number[] {
   const order = Array.from({ length: n }, (_, i) => i);
@@ -902,7 +1013,7 @@ function shuffled(n: number): number[] {
 
 @Component({
   selector: 'app-quiz-detail',
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="anim">
@@ -928,8 +1039,23 @@ function shuffled(n: number): number[] {
           <span [class]="'chip ' + resultChip().cls">{{ resultChip().text }}</span>
           <div class="rscore">{{ score() }} / {{ pool().length }}</div>
           <div class="rmsg">{{ resultMsg() }}</div>
-          <button type="button" class="btn" (click)="restart()"><app-icon name="reset" /> {{ t().retry }}</button>
+          <button type="button" class="btn" (click)="restart(); dropSecond($event)"><app-icon name="reset" /> {{ t().retry }}</button>
         </div>
+        @if (missed().length) {
+          <div class="missed">
+            <div class="mtitle">{{ t().missed(missed().length) }}</div>
+            <ol>
+              @for (m of missed(); track m.i) {
+                <li>
+                  <div class="mq">{{ m.q }}</div>
+                  <div class="ma"><b>{{ t().answerIs }}</b> {{ m.answer }}</div>
+                  <!-- in another tab: leaving this page would lose the list -->
+                  <a [routerLink]="['/s', m.slug]" [fragment]="'t' + m.topic" target="_blank" rel="noopener" [attr.aria-label]="t().goTo + ' ' + m.title + ' ' + t().newTab">{{ t().goTo }} {{ m.title }} ↗</a>
+                </li>
+              }
+            </ol>
+          </div>
+        }
       } @else {
         <div class="progress">
           <div class="pbar"><div class="pfill" [style.width.%]="((idx()) / pool().length) * 100"></div></div>
@@ -961,7 +1087,7 @@ function shuffled(n: number): number[] {
               {{ current().explain }}
             </div>
             <div class="qactions">
-              <button type="button" class="btn primary" (click)="next()">
+              <button type="button" class="btn primary" (click)="next(); dropSecond($event)">
                 {{ idx() === pool().length - 1 ? t().result : t().next }} <app-icon name="next" />
               </button>
             </div>
@@ -1003,6 +1129,12 @@ function shuffled(n: number): number[] {
     .opt.correct .oletter { background: var(--st-ok); color: #0b1220; border-color: var(--st-ok); }
     .opt.wrong .oletter { background: var(--st-dead); color: var(--text); border-color: var(--st-dead); }
     .otext { flex: 1; line-height: 1.4; }
+    /* narrow screens: the label goes under the text, which keeps its full width */
+    @media (max-width: 640px) {
+      .opt { flex-wrap: wrap; row-gap: 8px; }
+      .otext { flex-basis: calc(100% - 38px); }
+      .opt .chip { margin-left: 38px; }
+    }
 
     .explain { margin-top: 14px; background: var(--st-dead-bg); border-left: 3px solid var(--st-dead); border-radius: 0 8px 8px 0; padding: 11px 14px; font-size: 0.88rem; line-height: 1.55; color: var(--text); }
     .explain.good { background: var(--st-ok-bg); border-left-color: var(--st-ok); }
@@ -1012,6 +1144,14 @@ function shuffled(n: number): number[] {
     .result { text-align: center; padding: 30px 16px; }
     .rscore { font-size: 2rem; font-weight: 800; color: var(--text); margin: 8px 0 4px; font-family: Consolas, monospace; }
     .rmsg { color: var(--text-dim); font-size: 0.95rem; margin-bottom: 20px; }
+
+    .missed { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 12px; padding: 16px 18px; }
+    .mtitle { font-weight: 700; color: var(--text); margin-bottom: 12px; }
+    .missed ol { list-style: none; margin: 0; padding: 0; }
+    .missed li { padding: 12px 0; border-top: 1px solid var(--w-line); font-size: 0.9rem; line-height: 1.45; }
+    .mq { color: var(--text); font-weight: 600; }
+    .ma { color: var(--text-dim); margin: 4px 0 6px; }
+    .ma b { color: var(--st-ok); }
   `,
 })
 export class QuizDetail {
@@ -1027,6 +1167,8 @@ export class QuizDetail {
   readonly selected = signal<number | null>(null);
   readonly score = signal(0);
   readonly answeredCount = signal(0);
+  /** positions in the bank of the questions answered wrong */
+  private readonly missedIdx = signal<number[]>([]);
   /** cambia en cada restart para re-mezclar las opciones */
   private readonly shuffleTick = signal(0);
 
@@ -1053,9 +1195,23 @@ export class QuizDetail {
       const order = orders[i];
       return {
         ...q,
+        i,
         options: order.map((k) => q.options[k]),
         correct: order.indexOf(q.correct),
       };
+    });
+  });
+
+  /** what the result lists: each missed question, its answer and the topic that explains it */
+  readonly missed = computed(() => {
+    const bank = this.bank();
+    const sections = this.i18n.sections();
+    return this.missedIdx().map((i) => {
+      const { sec, topic } = QUESTIONS[i];
+      const q = bank[i];
+      const slug = SLUGS[sec];
+      const title = sections.find((s) => s.slug === slug)?.topics[topic]?.title ?? this.secLabel(sec);
+      return { i, q: q.q, answer: q.options[q.correct], slug, topic, title };
     });
   });
 
@@ -1065,6 +1221,8 @@ export class QuizDetail {
       void import('./quiz-questions.en').then((m) => this.enBank.set(m.QUESTIONS_EN));
     });
   }
+
+  readonly dropSecond = dropSecondClick;
 
   secLabel(s: string): string {
     return this.t().secs[s] ?? s;
@@ -1084,7 +1242,9 @@ export class QuizDetail {
     if (this.selected() !== null) return;
     this.selected.set(i);
     this.answeredCount.update((n) => n + 1);
-    if (i === this.current().correct) this.score.update((n) => n + 1);
+    const q = this.current();
+    if (i === q.correct) this.score.update((n) => n + 1);
+    else this.missedIdx.update((m) => [...m, q.i]);
   }
 
   next(): void {
@@ -1097,6 +1257,7 @@ export class QuizDetail {
     this.selected.set(null);
     this.score.set(0);
     this.answeredCount.set(0);
+    this.missedIdx.set([]);
     this.shuffleTick.update((n) => n + 1);
   }
 

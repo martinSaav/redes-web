@@ -260,11 +260,11 @@ const EN: typeof ES = {
           <text x="322" y="22" class="pname">{{ t().server }}</text>
 
           @if (on('hs')) {
-            <line [attr.x1]="pos.c.x + 14" [attr.y1]="pos.c.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" />
-            <text x="208" y="86" class="hsl" transform="rotate(-15 208 86)">three-way handshake</text>
+            <line [attr.x1]="pos.c.x + 14" [attr.y1]="pos.c.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" [class.past]="on('pipe')" />
+            <text x="208" y="86" class="hsl" [class.past]="on('pipe')" transform="rotate(-15 208 86)">three-way handshake</text>
           }
           @if (on('hs2')) {
-            <line [attr.x1]="pos.c2.x + 14" [attr.y1]="pos.c2.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" />
+            <line [attr.x1]="pos.c2.x + 14" [attr.y1]="pos.c2.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" [class.past]="on('pipe2')" />
           }
           @if (on('pipe')) {
             <rect [attr.x]="pos.c.x + 14" [attr.y]="pos.c.y - 7" [attr.width]="pos.s1.x - pos.c.x - 28" height="14" rx="7" class="pipe" />
@@ -321,9 +321,11 @@ const EN: typeof ES = {
     .viz svg { width: 100%; max-height: 330px; display: block; }
     .proc { fill: none; stroke: var(--st-idle-line); stroke-width: 1.2; }
     .pname { fill: var(--text); font-size: 11px; font-weight: 700; text-anchor: middle; }
-    /* the handshake is under way: nothing is connected yet */
+    /* amber while the handshake is under way; grey once the connection is established */
     .hs { stroke: var(--st-wait); stroke-width: 1.6; stroke-dasharray: 5 3; }
     .hsl { fill: var(--st-wait-fg); font-size: 9px; text-anchor: middle; font-family: Consolas, monospace; }
+    .hs.past { stroke: var(--st-idle-line); }
+    .hsl.past { fill: var(--st-idle); }
     .pipe { fill: var(--st-ok-bg); stroke: var(--st-ok); stroke-width: 1; }
     .sock rect { fill: var(--w-card); stroke: var(--st-idle-line); stroke-width: 1.2; }
     /* listening or blocked in recvfrom: waiting for someone */
@@ -422,7 +424,7 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
     return (st.pkts ?? []).map((k) => {
       const a = POS[k.from];
       const b = POS[k.to];
-      return { text: k.text, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 16 };
+      return { text: k.text, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 22 }; // clear of the sockets' labels
     });
   });
 

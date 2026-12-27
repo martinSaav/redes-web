@@ -187,6 +187,7 @@ const ES = {
   iter: 'Iterativa (real)',
   rec: 'Recursiva',
   zone: 'jerarquía DNS',
+  round2: '2ª',
   pc: 'Tu PC',
   stub: 'stub resolver',
   localSub: 'resolver del ISP',
@@ -221,6 +222,7 @@ const EN: typeof ES = {
   iter: 'Iterative (real)',
   rec: 'Recursive',
   zone: 'DNS hierarchy',
+  round2: '2nd',
   pc: 'Your PC',
   stub: 'stub resolver',
   localSub: "ISP’s resolver",
@@ -333,7 +335,7 @@ const EN: typeof ES = {
           </div>
 
           @if (card(); as c) {
-            <div appKeepInside class="qcard" [class.round2]="c.round2" [class]="c.kind" [style.left.%]="c.x" [style.top.%]="c.y">
+            <div appKeepInside class="qcard" [class.round2]="c.round2" [attr.data-round]="t().round2" [class]="c.kind" [style.left.%]="c.x" [style.top.%]="c.y">
               {{ c.text }}
             </div>
           }
@@ -405,8 +407,9 @@ const EN: typeof ES = {
     .node small { font-size: 0.62rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
+    /* it travels below the line, so it doesn't cover the name of the server it reaches */
     .qcard {
-      position: absolute; transform: translate(-50%, -50%); z-index: 3;
+      position: absolute; transform: translate(-50%, -50%); z-index: 3; margin-top: 43px;
       background: var(--w-card); border: 1.5px solid var(--st-act); border-radius: 8px;
       padding: 5px 9px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--text);
       white-space: nowrap;
@@ -414,7 +417,7 @@ const EN: typeof ES = {
     .qcard.query { border-color: var(--st-act); background: var(--st-act-bg); }
     .qcard.ref { border-color: var(--st-wait); border-style: dashed; background: var(--st-wait-bg); }
     .qcard.ans, .qcard.cache { border-color: var(--st-ok); background: var(--st-ok-bg); }
-    .qcard.round2::after { content: '2ª'; position: absolute; top: -9px; right: -9px; background: var(--st-idle-line); color: var(--text); font-size: 0.58rem; font-weight: 900; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; }
+    .qcard.round2::after { content: attr(data-round); position: absolute; top: -10px; right: -9px; background: var(--st-idle-line); color: var(--text); font-size: 0.58rem; font-weight: 900; border-radius: 9px; min-width: 17px; height: 17px; padding: 0 4px; display: flex; align-items: center; justify-content: center; }
 
     .side { width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
     .table { width: 100%; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
@@ -437,6 +440,12 @@ const EN: typeof ES = {
     @media (max-width: 720px) {
       .board { flex-direction: column; }
       .side { width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .zone { right: auto; left: 10px; } /* the root server is where it goes on a wide screen */
+      .canvas { min-height: 352px; }
+      .node { width: max-content; min-width: 90px; padding: 7px 8px; }
+      .qcard { margin-top: 36px; }
     }
   `,
 })

@@ -43,7 +43,7 @@ const STEPS: TrStep[] = [
   },
   {
     from: R1, to: PC, text: 'ICMP Time Exceeded (tipo 11)', color: 'var(--st-dead)', line: 0,
-    msg: '<strong>ICMP Time Exceeded</strong>, y ese mensaje viene con la <strong>IP de R1</strong>. Traceroute mide el RTT y escribe la línea 1 en la terminal →',
+    msg: '<strong>ICMP Time Exceeded</strong>, y ese mensaje viene con la <strong>IP de R1</strong>. Traceroute mide el RTT y escribe la línea 1 en la terminal.',
   },
   {
     from: PC, to: R1, text: 'UDP :33435 · TTL=2',
@@ -119,7 +119,7 @@ const EN: typeof ES = {
     'Traceroute wants to discover <strong>the route hop by hop</strong>. Its trick: send UDP datagrams (to an unlikely port, e.g. 33434) with an <strong>increasing TTL</strong>, and make them "die on purpose" at each router along the way.',
     'First datagram: <strong>TTL=1</strong>. Every router decrements the TTL by 1…',
     'R1 decrements: <strong>TTL=0 → it DISCARDS the datagram</strong>. But it doesn’t discard it silently: it notifies the source…',
-    '<strong>ICMP Time Exceeded</strong>, and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal →',
+    '<strong>ICMP Time Exceeded</strong>, and that message carries <strong>R1’s IP</strong>. Traceroute measures the RTT and writes line 1 in the terminal.',
     'Second datagram, <strong>TTL=2</strong>: this one survives R1…',
     '…R1 decrements it to 1 and forwards it…',
     '…and it dies at R2. Same mechanism: discard + ICMP notice.',

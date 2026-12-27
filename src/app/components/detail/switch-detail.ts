@@ -167,9 +167,9 @@ const EN: typeof ES = {
           </svg>
 
           <!-- etiquetas de puerto -->
-          <div class="port" style="left: 28%; top: 28%">{{ t().port }} 1</div>
+          <div class="port p1" style="left: 28%; top: 28%">{{ t().port }} 1</div>
           <div class="port" style="left: 28%; top: 62%">{{ t().port }} 2</div>
-          <div class="port" style="left: 66%; top: 45%">{{ t().port }} 3</div>
+          <div class="port p3" style="left: 67%; top: 45%">{{ t().port }} 3</div>
 
           <div class="node host" [class.active]="active(a)" [style.left.%]="a.x" [style.top.%]="a.y">
             <strong>Host A</strong><small>AA:…:11</small>
@@ -248,6 +248,9 @@ const EN: typeof ES = {
 
     @media (max-width: 640px) {
       .swbox { max-width: 112px; }
+      /* these two links are too short for their label: it goes above them */
+      .port.p1 { margin: -14px 0 0 22px; }
+      .port.p3 { margin-top: -38px; }
     }
   `,
 })

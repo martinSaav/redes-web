@@ -219,7 +219,7 @@ const EN: typeof ES = {
     .trilbl { position: absolute; transform: translate(-50%,-50%); z-index: 2; text-align: center; font-size: 0.66rem; font-weight: 800; color: var(--st-wait-fg); background: var(--st-wait-bg); border: 1px solid var(--st-wait); border-radius: 8px; padding: 3px 8px; line-height: 1.2; }
     .trilbl small { font-weight: 600; color: var(--text-dim); font-size: 0.56rem; }
 
-    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; min-width: 96px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: box-shadow 0.25s, border-color 0.25s; }
+    .node { position: absolute; transform: translate(-50%,-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 10px; padding: 7px 11px; width: max-content; min-width: 96px; background: var(--w-card); border: 1.5px solid var(--st-idle-line); transition: box-shadow 0.25s, border-color 0.25s; }
     .node strong { font-size: 0.76rem; color: var(--text); } .node small { font-size: 0.58rem; color: var(--st-idle); }
     .node.active { border-color: var(--st-act); background: var(--st-act-bg); }
 
@@ -230,6 +230,11 @@ const EN: typeof ES = {
     .legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 10px; padding: 8px 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 8px; font-size: 0.68rem; color: var(--text-dim); }
     .lg b { color: var(--text); font-family: Consolas, monospace; }
 
+    /* on a phone they have to fit in the box of their network */
+    @media (max-width: 640px) {
+      .node { width: auto; }
+      .netbox.foreign span { top: auto; bottom: 100%; }
+    }
   `,
 })
 export class MobilityDetail extends SteppedAnim implements OnDestroy {

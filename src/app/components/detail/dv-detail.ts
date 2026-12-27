@@ -205,7 +205,7 @@ const EN: typeof ES = {
             c(x,y) = {{ costLabel() }}
           </div>
           <div class="wlabel" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y - 9">c(y,z) = 1</div>
-          <div class="wlabel" [style.left.%]="50" [style.top.%]="86">c(x,z) = 50</div>
+          <div class="wlabel" [style.left.%]="50" [style.top.%]="77">c(x,z) = 50</div>
 
           @if (loopOn()) {
             <div class="loopbadge" [style.left.%]="(y.x + z.x) / 2" [style.top.%]="y.y + 16">

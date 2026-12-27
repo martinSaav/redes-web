@@ -261,6 +261,7 @@ const EN: typeof ES = {
     .zone { position: absolute; top: 8px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; padding: 2px 10px; border-radius: 10px; z-index: 1; color: var(--st-idle); background: var(--w-card); border: 1px solid var(--st-idle-line); }
     .zone.z1 { left: 10px; }
     .zone.z2 { right: 10px; }
+    .zone.z1, .zone.z2 { max-width: calc(50% - 13px); }
     /* the public Internet: untrusted, dashed */
     .zone.net { left: 50%; transform: translateX(-50%); top: auto; bottom: 8px; border-style: dashed; }
 

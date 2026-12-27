@@ -227,7 +227,10 @@ const EN: typeof ES = {
     .tfoot { margin-top: auto; color: var(--st-idle); font-size: 0.6rem; font-style: italic; padding-top: 8px; line-height: 1.55; }
     .tfoot ::ng-deep b { color: var(--text-dim); }
 
-    @media (max-width: 640px) { .node { width: max-content; min-width: 0; max-width: 132px; } }
+    @media (max-width: 640px) {
+      .node { width: max-content; min-width: 0; max-width: 132px; }
+      .secband { margin-top: -12px; }
+    }
   `,
 })
 export class WpaDetail extends SteppedAnim implements OnDestroy {

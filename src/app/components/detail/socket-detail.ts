@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from 
 import { SteppedAnim } from './stepped';
 import { injectText } from '../../i18n';
 import { COMMON_EN, COMMON_ES } from '../kit/text';
+import { injectNarrow } from '../kit/narrow';
 import { StepControls } from '../kit/step-controls';
 import { StepFooter } from '../kit/step-footer';
 
@@ -156,13 +157,31 @@ const TCP: Step[] = [
   },
 ];
 
-const POS: Record<Anchor, { x: number; y: number }> = {
-  c: { x: 100, y: 128 },
-  c2: { x: 100, y: 196 },
-  srv: { x: 322, y: 110 },
-  w: { x: 322, y: 62 },
-  s1: { x: 322, y: 128 },
-  s2: { x: 322, y: 196 },
+/** The drawing's measurements: its width, the two processes, the sockets, the handshake's label and
+    how wide a message is. On a phone the processes get closer, so that the text keeps its size. */
+interface Map {
+  w: number;
+  client: { x: number; rx: number };
+  server: { x: number; rx: number };
+  at: Record<Anchor, { x: number; y: number }>;
+  hs: { x: number; y: number; angle: number };
+  msg: number;
+}
+const sockets = (client: number, server: number): Map['at'] => ({
+  c: { x: client, y: 128 },
+  c2: { x: client, y: 196 },
+  srv: { x: server, y: 110 },
+  w: { x: server, y: 62 },
+  s1: { x: server, y: 128 },
+  s2: { x: server, y: 196 },
+});
+const WIDE: Map = {
+  w: 420, client: { x: 100, rx: 70 }, server: { x: 322, rx: 78 },
+  at: sockets(100, 322), hs: { x: 208, y: 86, angle: -15 }, msg: 140,
+};
+const SLIM: Map = {
+  w: 304, client: { x: 62, rx: 58 }, server: { x: 229, rx: 71 },
+  at: sockets(106, 200), hs: { x: 147, y: 89, angle: -45 }, msg: 148,
 };
 
 const ES = {
@@ -253,15 +272,24 @@ const EN: typeof ES = {
       </div>
 
       <div class="viz">
-        <svg viewBox="0 0 420 232" preserveAspectRatio="xMidYMid meet">
-          <ellipse cx="100" cy="132" rx="70" ry="96" class="proc" />
-          <ellipse cx="322" cy="132" rx="78" ry="96" class="proc" />
-          <text x="100" y="22" class="pname">{{ t().client }}</text>
-          <text x="322" y="22" class="pname">{{ t().server }}</text>
+        @let m = map();
+        @let pos = m.at;
+        <svg [attr.viewBox]="'0 0 ' + m.w + ' 232'" preserveAspectRatio="xMidYMid meet">
+          <ellipse [attr.cx]="m.client.x" cy="132" [attr.rx]="m.client.rx" ry="96" class="proc" />
+          <ellipse [attr.cx]="m.server.x" cy="132" [attr.rx]="m.server.rx" ry="96" class="proc" />
+          <text [attr.x]="m.client.x" y="22" class="pname">{{ t().client }}</text>
+          <text [attr.x]="m.server.x" y="22" class="pname">{{ t().server }}</text>
 
           @if (on('hs')) {
             <line [attr.x1]="pos.c.x + 14" [attr.y1]="pos.c.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" [class.past]="on('pipe')" />
-            <text x="208" y="86" class="hsl" [class.past]="on('pipe')" transform="rotate(-15 208 86)">three-way handshake</text>
+            <text class="hsl" [class.past]="on('pipe')"
+                  [attr.transform]="'translate(' + m.hs.x + ',' + m.hs.y + ') rotate(' + m.hs.angle + ')'">
+              @if (slim()) {
+                <tspan x="0" y="-10">three-way</tspan><tspan x="0" y="0">handshake</tspan>
+              } @else {
+                three-way handshake
+              }
+            </text>
           }
           @if (on('hs2')) {
             <line [attr.x1]="pos.c2.x + 14" [attr.y1]="pos.c2.y" [attr.x2]="pos.w.x - 14" [attr.y2]="pos.w.y" class="hs" [class.past]="on('pipe2')" />
@@ -283,7 +311,7 @@ const EN: typeof ES = {
 
           @for (p of pkts(); track $index) {
             <g [attr.transform]="'translate(' + p.x + ',' + p.y + ')'">
-              <rect x="-62" y="-9" width="124" height="18" rx="5" class="pk" />
+              <rect [attr.x]="-m.msg / 2" y="-9" [attr.width]="m.msg" height="18" rx="5" class="pk" />
               <text y="4" class="pkt">{{ word(p.text) }}</text>
             </g>
           }
@@ -340,7 +368,7 @@ const EN: typeof ES = {
     .code { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .col { background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 8px; min-width: 0; overflow-x: auto; }
     .chead { font-size: 0.72rem; font-weight: 700; color: var(--text); margin-bottom: 6px; font-family: Consolas, monospace; }
-    .ln { margin: 0; padding: 2px 6px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--st-idle); white-space: pre; border-left: 3px solid transparent; border-radius: 3px; transition: background 0.25s, color 0.25s; }
+    .ln { width: max-content; min-width: 100%; margin: 0; padding: 2px 6px; font-family: Consolas, monospace; font-size: 0.68rem; color: var(--st-idle); white-space: pre; border-left: 3px solid transparent; border-radius: 3px; transition: background 0.25s, color 0.25s; }
     .ln.hi { background: var(--st-act-bg); color: var(--st-act-fg); border-left-color: var(--st-act); }
 
     .tbl { margin-top: 10px; background: var(--w-card); border: 1px solid var(--w-line); border-radius: 10px; padding: 9px; }
@@ -354,6 +382,12 @@ const EN: typeof ES = {
       .code { grid-template-columns: 1fr; }
       .tr { grid-template-columns: 1fr 1fr; }
     }
+    @media (max-width: 640px) {
+      .pname { font-size: 12px; }
+      .sl { font-size: 10px; }
+      .ss { font-size: 9.5px; }
+      .pkt { font-size: 9px; }
+    }
   `,
 })
 export class SocketDetail extends SteppedAnim implements OnDestroy {
@@ -366,7 +400,8 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
   readonly steps = computed<Step[]>(() => (this.mode() === 'udp' ? UDP : TCP));
   readonly cCode = computed(() => (this.mode() === 'udp' ? UDP_C : TCP_C));
   readonly sCode = computed(() => (this.mode() === 'udp' ? UDP_S : TCP_S));
-  readonly pos = POS;
+  readonly slim = injectNarrow();
+  readonly map = computed(() => (this.slim() ? SLIM : WIDE));
 
   protected stepCount(): number {
     return this.steps().length;
@@ -405,7 +440,7 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
       s2: ['connection', '↔ :60001'],
     };
     return this.cur().show.map((id) => {
-      const p = POS[id];
+      const p = this.map().at[id];
       const left = id === 'c' || id === 'c2';
       return {
         id, x: p.x, y: p.y,
@@ -422,8 +457,8 @@ export class SocketDetail extends SteppedAnim implements OnDestroy {
     const st = this.steps()[i];
     const t = this.ease(this.progress());
     return (st.pkts ?? []).map((k) => {
-      const a = POS[k.from];
-      const b = POS[k.to];
+      const a = this.map().at[k.from];
+      const b = this.map().at[k.to];
       return { text: k.text, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 22 }; // clear of the sockets' labels
     });
   });

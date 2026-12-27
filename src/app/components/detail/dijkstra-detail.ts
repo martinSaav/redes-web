@@ -120,7 +120,7 @@ const FWD = [
 const ES = {
   ...COMMON_ES,
   title: 'Dijkstra (Link-State): el árbol de caminos mínimos desde u',
-  caption: 'Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer →',
+  caption: 'Cada iteración mete a N′ el nodo de menor D y relaja a sus vecinos. Mirá la tabla crecer.',
   table: 'Tabla de Dijkstra · D(·),p(·)',
   step: 'Paso',
   fwdHead: 'Forwarding table en u (próximo salto)',
@@ -134,7 +134,7 @@ const ES = {
 const EN: typeof ES = {
   ...COMMON_EN,
   title: 'Dijkstra (link-state): the shortest-path tree from u',
-  caption: 'Each iteration adds the node with the smallest D to N′ and relaxes its neighbors. Watch the table grow →',
+  caption: 'Each iteration adds the node with the smallest D to N′ and relaxes its neighbors. Watch the table grow.',
   table: 'Dijkstra table · D(·),p(·)',
   step: 'Step',
   fwdHead: 'Forwarding table at u (next hop)',
@@ -295,7 +295,7 @@ const EN: typeof ES = {
     .fh { color: var(--text); font-weight: 700; text-align: center; }
     .fc { color: var(--text-dim); text-align: center; }
 
-    .legend { padding: 4px 2px; }
+    .legend { padding: 4px 2px; align-content: flex-start; }
     .chip.src { border-width: 2px; }
     .sw.tree { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--st-ok); }
   `,

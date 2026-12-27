@@ -38,7 +38,7 @@ const S4: Pos = { x: 84, y: 62 };
 const STEPS: SStep[] = [
   {
     cards: [], static: true, table: 'none',
-    msg: 'La arquitectura SDN en tres pisos: abajo, <strong>switches "tontos"</strong> que solo hacen match+action; en el medio, el <strong>controlador</strong> lógicamente centralizado (replicado físicamente) con la <strong>vista global</strong>; arriba, las <strong>apps de red</strong> (¡Dijkstra como app!) sobre la API northbound. Las líneas punteadas violetas son el canal <strong>OpenFlow (southbound)</strong>.',
+    msg: 'La arquitectura SDN en tres pisos: abajo, <strong>switches "tontos"</strong> que solo hacen match+action; en el medio, el <strong>controlador</strong> lógicamente centralizado (replicado físicamente) con la <strong>vista global</strong>; arriba, las <strong>apps de red</strong> (¡Dijkstra como app!) sobre la API northbound. Las líneas punteadas son el canal <strong>OpenFlow (southbound)</strong>.',
   },
   {
     cards: [{ from: { x: -5, y: 62 }, to: S1, text: 'dst 10.0.4.7' }], table: 'none',
@@ -59,7 +59,7 @@ const STEPS: SStep[] = [
       { from: CTRL, to: S4, text: 'FLOW-MOD', color: 'var(--st-ok)' },
     ],
     table: 'v1flash', pkts: 0,
-    msg: '<strong>FLOW-MOD</strong>: instala la regla <code>match: dst 10.0.4/24 → action: forward</code> en <strong>TODOS los switches del camino</strong> de una sola vez. Mirá la flow table de s1 →',
+    msg: '<strong>FLOW-MOD</strong>: instala la regla <code>match: dst 10.0.4/24 → action: forward</code> en <strong>TODOS los switches del camino</strong> de una sola vez. Mirá la flow table de s1.',
   },
   {
     cards: [{ from: S1, to: S2, text: 'match' }], table: 'v1', pkts: 1, path: 'a',
@@ -87,7 +87,7 @@ const STEPS: SStep[] = [
       { from: CTRL, to: S3, text: 'FLOW-MOD', color: 'var(--st-ok)' },
     ],
     linkDown: true, table: 'v2flash', pkts: 412,
-    msg: 'Nuevas <strong>flow-mods</strong>: en s1 la regla <strong>cambia el action</strong> (ahora sale por el puerto hacia s3) y s3 recibe la suya. La tabla de s1 se actualiza →',
+    msg: 'Nuevas <strong>flow-mods</strong>: en s1 la regla <strong>cambia el action</strong> (ahora sale por el puerto hacia s3) y s3 recibe la suya. La tabla de s1 se actualiza.',
   },
   {
     cards: [{ from: S1, to: S3, text: 'match' }], linkDown: true, table: 'v2', pkts: 413, path: 'b',
@@ -149,17 +149,17 @@ const EN: typeof ES = {
     'forward → puerto 3 (s3)': 'forward → port 3 (s3)',
   },
   steps: [
-    'The SDN architecture in three floors: at the bottom, <strong>"dumb" switches</strong> that only do match+action; in the middle, the logically centralized <strong>controller</strong> (physically replicated) with the <strong>global view</strong>; on top, the <strong>network apps</strong> (Dijkstra as an app!) over the northbound API. The dashed purple lines are the <strong>OpenFlow (southbound)</strong> channel.',
+    'The SDN architecture in three floors: at the bottom, <strong>"dumb" switches</strong> that only do match+action; in the middle, the logically centralized <strong>controller</strong> (physically replicated) with the <strong>global view</strong>; on top, the <strong>network apps</strong> (Dijkstra as an app!) over the northbound API. The dashed lines are the <strong>OpenFlow (southbound)</strong> channel.',
     'A packet arrives at <strong>s1</strong>… and its flow table is <strong>EMPTY</strong>: no entry matches. What does a switch that doesn’t know do?',
     '<strong>PACKET-IN</strong>: it sends the packet to the controller over the OpenFlow channel: "what do I do with this?" (It only happens with the FIRST packet of the flow.)',
     'The controller checks its <strong>global view of the topology</strong> and the <strong>routing app</strong> (northbound) runs Dijkstra: the best path to 10.0.4/24 is <strong>s1 → s2 → s4</strong>.',
-    '<strong>FLOW-MOD</strong>: it installs the rule <code>match: dst 10.0.4/24 → action: forward</code> on <strong>ALL the switches along the path</strong> in one go. Look at s1’s flow table →',
+    '<strong>FLOW-MOD</strong>: it installs the rule <code>match: dst 10.0.4/24 → action: forward</code> on <strong>ALL the switches along the path</strong> in one go. Look at s1’s flow table.',
     'Now the packet (and ALL the following ones in the flow) <strong>match in hardware</strong> and fly through without bothering the controller…',
     '…s2 → s4 and out. Conceptual bonus: with other rules, the <strong>same box</strong> is a router (match IP), a switch (match MAC), a firewall (action: drop) or a NAT (action: modify-field).',
     '<strong>The s2–s4 link goes down!</strong> In the classic world, OSPF’s distributed reconvergence would now kick in. Here…',
     '…the switch reports it with <strong>PORT-STATUS</strong>: "one of my ports died". The controller updates its view of the topology.',
     'The routing app <strong>recomputes</strong> with the new topology: the path is now <strong>s1 → s3 → s4</strong>. One program with the full picture, no distributed negotiation.',
-    'New <strong>flow-mods</strong>: on s1 the rule <strong>changes its action</strong> (it now goes out the port towards s3) and s3 gets its own. s1’s table is updated →',
+    'New <strong>flow-mods</strong>: on s1 the rule <strong>changes its action</strong> (it now goes out the port towards s3) and s3 gets its own. s1’s table is updated.',
     'Traffic keeps flowing along the new path…',
     '…s3 → s4. Failure detected, route recomputed and installed, <strong>without any switch having "talked" to another switch</strong>. What a thousand negotiating routers used to do, one program did.',
   ],

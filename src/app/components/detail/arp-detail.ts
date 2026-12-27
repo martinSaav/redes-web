@@ -36,7 +36,7 @@ const SRV: Pos = { x: 88, y: 36 };
 const STEPS: ArpStep[] = [
   {
     cards: [{ from: A, to: A, text: 'IP destino: 93.184.216.34 (remota)' }], static: true,
-    msg: 'A quiere mandar a una IP <strong>FUERA de su subred</strong> (93.184.216.34). Para armar la trama necesita una MAC destino… pero <strong>NO la del servidor remoto</strong>: el broadcast ARP no sale de la LAN. Necesita la MAC de su <strong>GATEWAY</strong>. Su tabla ARP está vacía →',
+    msg: 'A quiere mandar a una IP <strong>FUERA de su subred</strong> (93.184.216.34). Para armar la trama necesita una MAC destino… pero <strong>NO la del servidor remoto</strong>: el broadcast ARP no sale de la LAN. Necesita la MAC de su <strong>GATEWAY</strong>. Su tabla ARP está vacía.',
   },
   {
     cards: [{ from: A, to: SW, text: 'ARP query: ¿quién tiene 192.168.1.1?' }],
@@ -120,7 +120,7 @@ const EN: typeof ES = {
     'trama NUEVA': 'NEW frame',
   },
   steps: [
-    'A wants to send to an IP <strong>OUTSIDE its subnet</strong> (93.184.216.34). To build the frame it needs a destination MAC… but <strong>NOT the remote server’s</strong>: the ARP broadcast doesn’t leave the LAN. It needs its <strong>GATEWAY</strong>’s MAC. Its ARP table is empty →',
+    'A wants to send to an IP <strong>OUTSIDE its subnet</strong> (93.184.216.34). To build the frame it needs a destination MAC… but <strong>NOT the remote server’s</strong>: the ARP broadcast doesn’t leave the LAN. It needs its <strong>GATEWAY</strong>’s MAC. Its ARP table is empty.',
     '<strong>ARP query as a broadcast</strong> (destination MAC FF:FF:FF:FF:FF:FF): "who has IP 192.168.1.1? tell me your MAC".',
     'The switch <strong>floods</strong> the broadcast out of every port except the incoming one (and learns where A lives along the way). It reaches the gateway… and B too.',
     'B looks at the query: "192.168.1.1? that’s not me" → it <strong>discards it silently</strong>. Only the owner of the IP replies.',

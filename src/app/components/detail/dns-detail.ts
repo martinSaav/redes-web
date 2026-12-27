@@ -400,7 +400,7 @@ const EN: typeof ES = {
     .node {
       position: absolute; transform: translate(-50%, -50%); z-index: 2;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      border-radius: 10px; padding: 7px 11px; min-width: 104px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
+      border-radius: 10px; padding: 7px 11px; width: max-content; min-width: 104px; background: var(--w-card); border: 1.5px solid var(--st-idle-line);
       transition: box-shadow 0.25s, border-color 0.25s;
     }
     .node strong { font-size: 0.78rem; color: var(--text); }
@@ -437,10 +437,11 @@ const EN: typeof ES = {
     .trow.hrow { grid-template-columns: 1.3fr 0.35fr 1.2fr; font-size: 0.6rem; padding: 3px 6px; margin-bottom: 2px; }
     .hnote { font-size: 0.6rem; color: var(--st-idle); font-style: italic; padding-top: 4px; }
 
+    /* the root server is where it goes on a wide screen */
+    @media (max-width: 1100px) { .zone { right: auto; left: 10px; } }
     @media (max-width: 640px) {
-      .zone { right: auto; left: 10px; } /* the root server is where it goes on a wide screen */
       .canvas { min-height: 352px; }
-      .node { width: max-content; min-width: 90px; padding: 7px 8px; }
+      .node { min-width: 90px; padding: 7px 8px; }
       .qcard { margin-top: 36px; }
     }
   `,

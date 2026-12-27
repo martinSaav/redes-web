@@ -470,7 +470,7 @@ const EN: typeof ES = {
       .seq { padding: 4px 0; }
       .host { font-size: 14px; } .time { font-size: 11px; }
       .msg text { font-size: 11px; }
-      .br text, .mk { font-size: 10.5px; }
+      .br text, .mk, .msg .xl { font-size: 10.5px; }
     }
   `,
 })

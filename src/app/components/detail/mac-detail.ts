@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
 import { injectText } from '../../i18n';
 import { EventLog } from '../kit/event-log';
 import { Icon } from '../kit/icon';
@@ -157,20 +157,20 @@ type Text = typeof ES;
       </div>
 
       <div class="board">
+        <div class="tlhead">
+          {{ mode() === 'tdma' ? t().headTdma : mode() === 'fdma' ? t().headFdma : t().headAloha }}
+        </div>
         <!-- eje de nodos -->
         <div class="axis">
-          <div class="axhead">{{ mode() === 'fdma' ? t().bands : t().nodes }}</div>
           @for (nd of [0,1,2,3]; track nd) {
             <div class="axnode">{{ mode() === 'fdma' ? 'f' : 'n' }}{{ nd }}</div>
           }
+          <div class="axfoot">{{ mode() === 'fdma' ? t().bands : t().nodes }}</div>
         </div>
 
         <!-- timeline de slots -->
         <div class="timeline">
-          <div class="tlhead">
-            {{ mode() === 'tdma' ? t().headTdma : mode() === 'fdma' ? t().headFdma : t().headAloha }}
-          </div>
-          <div class="grid">
+          <div class="grid" #grid (scroll)="onGridScroll()">
             @for (col of shown(); track col.n) {
               <div class="slotcol" [class]="'oc-' + col.outcome">
                 @for (nd of [0,1,2,3]; track nd) {
@@ -211,13 +211,13 @@ type Text = typeof ES;
     .mval.ok { color: var(--st-ok-fg); } .mval.col { color: var(--st-dead-fg); }
     .mval.formula { font-size: 0.82rem; color: var(--text-dim); }
 
-    .board { display: flex; gap: 10px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
-    .axis { flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 22px; }
-    .axhead { position: absolute; font-size: 0.6rem; color: var(--st-idle); margin-top: -20px; }
+    .board { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; background: var(--w-stage); border: 1px solid var(--w-line); border-radius: 10px; padding: 12px; }
+    .axis { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; }
+    .axfoot { font-size: 0.6rem; line-height: 16px; color: var(--st-idle); text-align: center; }
     .axnode { width: 40px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-family: Consolas, monospace; font-weight: 800; font-size: 0.72rem; background: var(--w-card); color: var(--text); border: 1px solid var(--st-idle-line); }
 
-    .timeline { flex: 1; min-width: 0; }
-    .tlhead { font-size: 0.66rem; color: var(--text-dim); margin-bottom: 6px; height: 16px; }
+    .timeline { min-width: 0; }
+    .tlhead { grid-column: 1 / -1; font-size: 0.66rem; color: var(--text-dim); }
     .grid { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 6px; }
     .slotcol { flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; border-radius: 5px; padding: 2px; }
     .slotcol.oc-collision { background: var(--st-dead-bg); }
@@ -245,6 +245,10 @@ export class MacDetail implements OnDestroy {
   /** the last slots, the ones the timeline draws */
   readonly shown = computed(() => this.slots().slice(-MAX_SLOTS));
 
+  private readonly grid = viewChild.required<ElementRef<HTMLDivElement>>('grid');
+  /** false while the reader is looking at older slots */
+  private stick = true;
+
   private tdmaTurn = 0;
   /** slots left in the current automatic run */
   private roundLeft = ROUND;
@@ -265,6 +269,19 @@ export class MacDetail implements OnDestroy {
     const n = this.slots().length * (this.mode() === 'fdma' ? NODES : 1);
     return n === 0 ? 0 : Math.round((this.successes() / n) * 100);
   });
+
+  constructor() {
+    afterRenderEffect(() => {
+      const el = this.grid().nativeElement;
+      if (this.slots().length === 0) this.stick = true;
+      if (this.stick) el.scrollLeft = el.scrollWidth;
+    });
+  }
+
+  onGridScroll(): void {
+    const el = this.grid().nativeElement;
+    this.stick = el.scrollLeft + el.clientWidth >= el.scrollWidth - 20;
+  }
 
   /** each line is kept as a function of the texts, so the whole log follows the language */
   private readonly events = signal<((t: Text) => string)[]>([]);
